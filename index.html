@@ -168,6 +168,8 @@ details.plan_mais > summary { cursor: pointer; color: var(--plan_azul); font-wei
 .plan_faixa_hora { flex: none; width: 104px; font-variant-numeric: tabular-nums; }
 .plan_faixa_livre { background: transparent; border: 1.5px dashed var(--plan_verde); color: var(--plan_verde); font-weight: 600; }
 
+.plan_encerrar { margin: 0 0 14px; }
+
 /* =========================================================
    6. AVISO RÁPIDO E ENTRAR
    ========================================================= */
@@ -291,10 +293,15 @@ function plan_textoDias(dias) {
   if (chave === "06") return "sáb e dom";
   return d.map(n => plan_DIAS[n].toLowerCase()).join(", ");
 }
-function plan_hojeTexto() {
+// A data de hoje, ou de daqui a alguns dias, no formato do banco: "2026-12-22"
+function plan_dataEm(dias) {
   const d = new Date(), dois = n => String(n).padStart(2, "0");
+  d.setHours(12, 0, 0, 0);
+  d.setDate(d.getDate() + dias);
   return `${d.getFullYear()}-${dois(d.getMonth() + 1)}-${dois(d.getDate())}`;
 }
+function plan_hojeTexto() { return plan_dataEm(0); }
+function plan_diaDaSemana(data) { return new Date(data + "T12:00:00").getDay(); }
 function plan_dataCurta(data) { const [, m, d] = data.split("-"); return `${d}/${m}`; }
 
 // "20:30" vira 1230 (minutos desde a meia-noite), para fazer contas
@@ -303,16 +310,29 @@ function plan_paraHora(min) {
   return `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
 }
 
+// Férias: o horário está parado nesta data? (fim vazio = ainda sem data para voltar)
+function plan_emPausa(h, data) {
+  return !!h.pausa_inicio && h.pausa_inicio <= data && (!h.pausa_fim || data <= h.pausa_fim);
+}
+// Tem férias acontecendo agora ou marcadas para depois?
+function plan_temPausa(h) { return !!h.pausa_inicio && (!h.pausa_fim || h.pausa_fim >= plan_hojeTexto()); }
+function plan_textoPausa(h) {
+  const comeco = h.pausa_inicio > plan_hojeTexto() ? `Férias a partir de ${plan_dataCurta(h.pausa_inicio)}` : "De férias";
+  return h.pausa_fim ? `${comeco} até ${plan_dataCurta(h.pausa_fim)}` : `${comeco}, sem data para voltar`;
+}
+
 // Monta um dia em faixas: ocupadas (horários fixos) e livres (o que sobra).
 // Se o fim é menor que o início (sono 23:00 às 06:30), o horário atravessa
 // a meia-noite: um pedaço fica neste dia e o outro no dia seguinte.
-function plan_faixasDoDia(dia, horarios) {
-  const ontem = (dia + 6) % 7, ocupadas = [];
+// Horários de férias naquela data não ocupam nada.
+function plan_faixasDoDia(quantosDias, horarios) {
+  const data = plan_dataEm(quantosDias), vespera = plan_dataEm(quantosDias - 1), ocupadas = [];
+  const vale = (h, d) => h.dias_semana.includes(plan_diaDaSemana(d)) && !plan_emPausa(h, d);
   horarios.filter(h => !h.arquivado_em).forEach(h => {
     const ini = plan_paraMinutos(h.inicio), fim = plan_paraMinutos(h.fim);
     const atravessa = fim <= ini;
-    if (h.dias_semana.includes(dia)) ocupadas.push({ ini, fim: atravessa ? 1440 : fim, nome: h.nome });
-    if (atravessa && fim > 0 && h.dias_semana.includes(ontem)) ocupadas.push({ ini: 0, fim, nome: h.nome });
+    if (vale(h, data)) ocupadas.push({ ini, fim: atravessa ? 1440 : fim, nome: h.nome });
+    if (atravessa && fim > 0 && vale(h, vespera)) ocupadas.push({ ini: 0, fim, nome: h.nome });
   });
   ocupadas.sort((a, b) => a.ini - b.ini || a.fim - b.fim);
   const faixas = [];
@@ -386,6 +406,28 @@ function plan_salvarHorario() {
   });
 }
 
+// Férias: grava o período em cada horário escolhido
+function plan_salvarPausa() {
+  const r = plan_rascunho;
+  if (!r.ids.length) return plan_mostrarErro("Escolha pelo menos um horário.");
+  if (!r.pausa_inicio) return plan_mostrarErro("Falta o primeiro dia de férias.");
+  if (r.pausa_fim && r.pausa_fim < r.pausa_inicio) return plan_mostrarErro("O último dia está antes do primeiro.");
+  plan_acao(async () => {
+    for (const id of r.ids) {
+      await plan_gravar("plan_horarios_fixos", id, { pausa_inicio: r.pausa_inicio, pausa_fim: r.pausa_fim || null });
+    }
+    plan_ir("semana");
+    plan_avisar("Férias guardadas");
+  });
+}
+function plan_encerrarPausa(id) {
+  plan_acao(async () => {
+    const ficha = await plan_gravar("plan_horarios_fixos", id, { pausa_inicio: null, pausa_fim: null });
+    plan_desenhar();
+    plan_avisar(`${ficha.nome}: de volta`);
+  });
+}
+
 // Arquivar = guardar no armário. Nada é apagado: a ficha só ganha a data
 // em que foi arquivada. Restaurar é esvaziar essa data.
 const plan_CAMPO_ARQUIVO = { plan_tarefas: "arquivada_em", plan_horarios_fixos: "arquivado_em" };
@@ -401,7 +443,7 @@ function plan_arquivar(tabela, id, arquivar) {
 /* =========================================================
    5. NAVEGAÇÃO ENTRE TELAS
    ========================================================= */
-const plan_estado = { tela: "carregando", dia: new Date().getDay(), email: "", mensagem: "", mais: false };
+const plan_estado = { tela: "carregando", dia: 0, email: "", mensagem: "", mais: false };
 const plan_TELAS_SEM_BARRA = ["login", "carregando", "erro"];
 
 function plan_ir(tela) {
@@ -413,13 +455,13 @@ function plan_desenhar() {
   const telas = {
     login: plan_telaLogin, carregando: plan_telaCarregando, erro: plan_telaErro,
     tarefas: plan_telaTarefas, tarefa: plan_telaTarefa,
-    semana: plan_telaSemana, horario: plan_telaHorario
+    semana: plan_telaSemana, horario: plan_telaHorario, pausa: plan_telaPausa
   };
   const tela = plan_estado.tela;
   document.body.classList.toggle("plan_sem_barra", plan_TELAS_SEM_BARRA.includes(tela));
   document.getElementById("plan_tela").innerHTML = telas[tela]();
   document.getElementById("plan_nav_tarefas").classList.toggle("plan_ativo", tela === "tarefas" || tela === "tarefa");
-  document.getElementById("plan_nav_semana").classList.toggle("plan_ativo", tela === "semana" || tela === "horario");
+  document.getElementById("plan_nav_semana").classList.toggle("plan_ativo", ["semana", "horario", "pausa"].includes(tela));
 }
 
 /* =========================================================
@@ -552,6 +594,15 @@ function plan_abrirHorario(id = null) {
     : { id: null, nome: "", tipo: "trabalho", dias_semana: [1, 2, 3, 4, 5], inicio: "", fim: "" };
   plan_ir("horario");
 }
+function plan_abrirPausa() {
+  plan_rascunho = { id: null, ids: [], pausa_inicio: plan_hojeTexto(), pausa_fim: "" };
+  plan_ir("pausa");
+}
+function plan_alternarPausa(id) {
+  const ids = plan_rascunho.ids;
+  plan_rascunho.ids = ids.includes(id) ? ids.filter(x => x !== id) : [...ids, id];
+  plan_desenhar();
+}
 function plan_escolher(campo, valor) { plan_rascunho[campo] = valor; plan_desenhar(); }
 function plan_alternarDia(dia) {
   const d = plan_rascunho.dias_semana;
@@ -625,10 +676,10 @@ function plan_telaSemana() {
   const faixas = plan_faixasDoDia(plan_estado.dia, ativos);
   const livre = faixas.filter(f => f.livre).reduce((soma, f) => soma + f.fim - f.ini, 0);
   const dia = ativos.length ? `
-    <h2 class="plan_titulo_secao">Como fica o dia</h2>
-    <div class="plan_dias">${plan_DIAS.map((nome, d) =>
-      `<button class="plan_chip ${d === plan_estado.dia ? "plan_escolhido" : ""}" aria-pressed="${d === plan_estado.dia}" onclick="plan_estado.dia=${d}; plan_desenhar()">${nome}</button>`).join("")}</div>
-    <p><strong>${plan_textoMinutos(livre)} livres</strong></p>
+    <h2 class="plan_titulo_secao">Seus próximos 7 dias</h2>
+    <div class="plan_dias">${[0, 1, 2, 3, 4, 5, 6].map(d =>
+      `<button class="plan_chip ${d === plan_estado.dia ? "plan_escolhido" : ""}" aria-pressed="${d === plan_estado.dia}" onclick="plan_estado.dia=${d}; plan_desenhar()">${plan_DIAS[plan_diaDaSemana(plan_dataEm(d))]}<br>${plan_dataEm(d).slice(8)}</button>`).join("")}</div>
+    <p><strong>${plan_estado.dia === 0 ? "Hoje: " : ""}${plan_textoMinutos(livre)} livres</strong></p>
     ${faixas.map(f => `<div class="plan_faixa ${f.livre ? "plan_faixa_livre" : ""}">
       <span class="plan_faixa_hora">${plan_paraHora(f.ini)}–${plan_paraHora(f.fim)}</span>
       <span>${f.livre ? `Livre · ${plan_textoMinutos(f.fim - f.ini)}` : plan_esc(f.nome)}</span></div>`).join("")}` : "";
@@ -638,11 +689,32 @@ function plan_telaSemana() {
       <button class="plan_cartao" onclick="plan_abrirHorario('${h.id}')">
         <strong>${plan_esc(h.nome)}</strong>
         <span class="plan_detalhes">${h.inicio.slice(0, 5)} às ${h.fim.slice(0, 5)} · ${plan_textoDias(h.dias_semana)}</span>
-      </button>`).join("")
+        ${plan_temPausa(h) ? `<span class="plan_passo">🏖️ ${plan_textoPausa(h)}</span>` : ""}
+      </button>
+      ${plan_temPausa(h) ? `<button class="plan_botao plan_botao_contorno plan_botao_pequeno plan_encerrar" onclick="plan_encerrarPausa('${h.id}')">Encerrar férias: ${plan_esc(h.nome)}</button>` : ""}`).join("")
+      + `<button class="plan_botao plan_botao_contorno plan_botao_largo" onclick="plan_abrirPausa()">🏖️ Estou de férias</button>`
       : `<div class="plan_vazio"><p><strong>Nenhum horário fixo ainda.</strong></p>
          <p>Cadastre trabalho, aulas, almoço e sono. O que sobrar é o seu tempo livre.</p></div>`}
     ${dia}
     ${plan_listaArquivados("plan_horarios_fixos", plan_dados.horarios.filter(h => h.arquivado_em))}`;
+}
+function plan_telaPausa() {
+  const ativos = plan_dados.horarios.filter(h => !h.arquivado_em);
+  return `
+    <button class="plan_voltar" onclick="plan_ir('semana')">‹ Voltar</button>
+    <form class="plan_cartao" onsubmit="event.preventDefault(); plan_salvarPausa()">
+      <fieldset class="plan_campo"><legend>De férias de quê?</legend><div class="plan_chips">
+        ${ativos.map(h => {
+          const sim = plan_rascunho.ids.includes(h.id);
+          return `<button type="button" class="plan_chip ${sim ? "plan_escolhido" : ""}" aria-pressed="${sim}" onclick="plan_alternarPausa('${h.id}')">${plan_esc(h.nome)}</button>`;
+        }).join("")}</div></fieldset>
+      <div class="plan_duas">
+        ${plan_campoTexto("pausa_inicio", "Primeiro dia", "", "date")}
+        ${plan_campoTexto("pausa_fim", "Último dia", "", "date")}
+      </div>
+      <p class="plan_suave" style="margin:0">Depois do último dia, o horário volta sozinho. Se ainda não sabe a data, deixe o último dia vazio.</p>
+      ${plan_botoesFormulario("plan_horarios_fixos")}
+    </form>`;
 }
 function plan_telaHorario() {
   return `

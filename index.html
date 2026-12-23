@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Planejador</title>
+
+<!-- Etiqueta do app: nome, cor e ícone na tela inicial do celular -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1E3A8A">
+<link rel="icon" href="icone-192.png">
+<link rel="apple-touch-icon" href="icone-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Planejador">
+
+<style>
+/* =========================================================
+   1. CORES (as mesmas da Costura, com o prefixo plan_)
+   Para trocar uma cor, troque só aqui.
+   ========================================================= */
+:root {
+  --plan_fundo: #F3F6FC;
+  --plan_cartao: #FFFFFF;
+  --plan_texto: #0E1A33;
+  --plan_suave: #5A6A86;
+  --plan_borda: #DDE4F0;
+  --plan_azul: #1D4ED8;
+  --plan_azul_forte: #1E3A8A;
+  --plan_azul_claro: #E3EBFB;
+  --plan_botao: #1D4ED8;
+  --plan_amarelo: #FFE81A;
+  --plan_texto_no_amarelo: #1F1A00;
+  --plan_verde: #15803D;
+  --plan_vermelho: #B91C1C;
+  --plan_aviso_fundo: #0E1A33;
+}
+/* Tema escuro: automático (segue o celular) */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-plan-tema="claro"]) {
+    --plan_fundo: #0A1324; --plan_cartao: #121F38; --plan_texto: #E7EEFA;
+    --plan_suave: #9AABC8; --plan_borda: #24355A; --plan_azul: #7FB0FF;
+    --plan_azul_claro: #1A2D52; --plan_botao: #2563EB;
+    --plan_verde: #4ADE80; --plan_vermelho: #F87171; --plan_aviso_fundo: #2E4673;
+  }
+}
+/* Tema escuro escolhido à mão */
+:root[data-plan-tema="escuro"] {
+  --plan_fundo: #0A1324; --plan_cartao: #121F38; --plan_texto: #E7EEFA;
+  --plan_suave: #9AABC8; --plan_borda: #24355A; --plan_azul: #7FB0FF;
+  --plan_azul_claro: #1A2D52; --plan_botao: #2563EB;
+  --plan_verde: #4ADE80; --plan_vermelho: #F87171; --plan_aviso_fundo: #2E4673;
+}
+
+/* =========================================================
+   2. ESTRUTURA DA PÁGINA
+   ========================================================= */
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 16px; line-height: 1.4;
+  background: var(--plan_fundo); color: var(--plan_texto);
+  -webkit-tap-highlight-color: transparent;
+}
+button, input, select, textarea { font: inherit; color: inherit; }
+button:focus-visible, summary:focus-visible { outline: 3px solid var(--plan_azul); outline-offset: 2px; }
+
+.plan_topo {
+  position: sticky; top: 0; z-index: 5;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: calc(10px + env(safe-area-inset-top)) 16px 10px;
+  background: var(--plan_azul_forte); color: #fff;
+}
+.plan_topo h1 { margin: 0; font-size: 20px; }
+.plan_topo h1 span { color: var(--plan_amarelo); }
+.plan_botao_tema {
+  border: 1px solid rgba(255,255,255,.35); background: transparent; color: #fff;
+  border-radius: 999px; padding: 6px 12px; font-size: 14px; cursor: pointer;
+}
+.plan_offline {
+  display: none; background: var(--plan_amarelo); color: var(--plan_texto_no_amarelo);
+  text-align: center; padding: 8px 12px; font-size: 14px; font-weight: 600;
+}
+.plan_offline.plan_visivel { display: block; }
+.plan_tela {
+  max-width: 640px; margin: 0 auto;
+  padding: 16px 16px calc(96px + env(safe-area-inset-bottom));
+}
+.plan_barra {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 5;
+  display: flex; justify-content: center;
+  background: var(--plan_cartao); border-top: 1px solid var(--plan_borda);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.plan_barra button {
+  flex: 1; max-width: 200px;
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  border: 0; border-top: 3px solid transparent; background: transparent;
+  padding: 10px 0 12px; color: var(--plan_suave); font-size: 13px; cursor: pointer;
+}
+.plan_barra .plan_icone_barra { font-size: 22px; line-height: 1; }
+.plan_barra button.plan_ativo { color: var(--plan_azul); font-weight: 600; border-top-color: var(--plan_amarelo); }
+body.plan_sem_barra .plan_barra { display: none; }
+
+/* =========================================================
+   3. PEÇAS REUTILIZÁVEIS (cartões, botões, etiquetas)
+   ========================================================= */
+.plan_titulo_secao {
+  font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px;
+  color: var(--plan_suave); margin: 24px 4px 8px;
+}
+.plan_cartao {
+  display: block; width: 100%; text-align: left;
+  background: var(--plan_cartao); border: 1px solid var(--plan_borda);
+  border-radius: 14px; padding: 14px 16px; margin-bottom: 10px;
+}
+button.plan_cartao { cursor: pointer; }
+button.plan_cartao:active { background: var(--plan_azul_claro); }
+.plan_cartao strong { font-size: 17px; overflow-wrap: anywhere; }
+.plan_passo { display: block; margin-top: 2px; overflow-wrap: anywhere; }
+.plan_suave { color: var(--plan_suave); font-size: 14px; }
+.plan_detalhes { display: block; margin-top: 6px; color: var(--plan_suave); font-size: 14px; }
+.plan_atrasada { color: var(--plan_vermelho); font-weight: 600; }
+
+.plan_botao {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 44px; padding: 10px 16px; border-radius: 12px;
+  border: 0; background: var(--plan_botao); color: #fff; font-weight: 600; cursor: pointer;
+}
+.plan_botao:active { filter: brightness(.92); }
+.plan_botao_largo { width: 100%; }
+.plan_botao_contorno { background: transparent; color: var(--plan_azul); border: 1.5px solid var(--plan_azul); }
+.plan_botao_pequeno { min-height: 40px; padding: 6px 12px; font-size: 14px; }
+.plan_voltar { border: 0; background: none; color: var(--plan_azul); font-weight: 600; min-height: 44px; padding: 0 12px 0 0; cursor: pointer; }
+.plan_linha { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.plan_vazio { text-align: center; padding: 32px 16px; color: var(--plan_suave); }
+.plan_grupo_botoes { display: grid; gap: 10px; margin-top: 16px; }
+.plan_arquivadas summary { cursor: pointer; padding: 12px 4px; color: var(--plan_suave); font-weight: 600; }
+
+/* =========================================================
+   4. FORMULÁRIOS
+   ========================================================= */
+.plan_campo { display: block; margin: 0 0 16px; border: 0; padding: 0; min-width: 0; }
+.plan_campo > span, .plan_campo > legend { display: block; font-size: 14px; font-weight: 600; margin-bottom: 6px; padding: 0; }
+.plan_entrada {
+  width: 100%; min-height: 44px; padding: 10px 12px; border-radius: 10px;
+  border: 1.5px solid var(--plan_borda); background: var(--plan_cartao); color: var(--plan_texto);
+}
+.plan_entrada:focus { outline: none; border-color: var(--plan_azul); }
+.plan_chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.plan_chip {
+  border: 1.5px solid var(--plan_azul); background: transparent; color: var(--plan_azul);
+  border-radius: 999px; min-height: 44px; padding: 8px 14px; font-weight: 600; cursor: pointer;
+}
+.plan_chip.plan_escolhido { background: var(--plan_botao); border-color: var(--plan_botao); color: #fff; }
+.plan_dias { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+.plan_dias .plan_chip { padding: 8px 0; font-size: 14px; border-radius: 10px; }
+.plan_duas { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.plan_erro { color: var(--plan_vermelho); font-weight: 600; margin: 10px 0 0; min-height: 1.4em; }
+details.plan_mais { margin: 16px 0 4px; }
+details.plan_mais > summary { cursor: pointer; color: var(--plan_azul); font-weight: 600; padding: 12px 0; }
+
+/* =========================================================
+   5. MINHA SEMANA (o dia em faixas)
+   ========================================================= */
+.plan_faixa { display: flex; gap: 12px; padding: 10px 12px; border-radius: 10px; margin-top: 6px; background: var(--plan_azul_claro); }
+.plan_faixa_hora { flex: none; width: 104px; font-variant-numeric: tabular-nums; }
+.plan_faixa_livre { background: transparent; border: 1.5px dashed var(--plan_verde); color: var(--plan_verde); font-weight: 600; }
+
+/* =========================================================
+   6. AVISO RÁPIDO E ENTRAR
+   ========================================================= */
+.plan_aviso {
+  position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 10;
+  transform: translateX(-50%); opacity: 0; visibility: hidden; transition: opacity .2s;
+  display: flex; align-items: center; gap: 14px;
+  background: var(--plan_aviso_fundo); color: #fff; border-radius: 12px; padding: 12px 16px;
+  width: calc(100% - 32px); max-width: 480px; font-size: 15px; box-shadow: 0 6px 20px rgba(0,0,0,.25);
+}
+.plan_aviso.plan_visivel { opacity: 1; visibility: visible; }
+.plan_aviso span { flex: 1; }
+.plan_aviso button { border: 0; background: none; color: var(--plan_amarelo); font-weight: 700; cursor: pointer; padding: 4px; }
+body.plan_salvando .plan_tela button { opacity: .7; }
+.plan_login { max-width: 400px; margin: 24px auto 0; }
+.plan_login h2 { text-align: center; margin: 12px 0 16px; }
+.plan_login img { display: block; width: 72px; height: 72px; border-radius: 18px; margin: 0 auto; }
+</style>
+</head>
+<body>
+
+<header class="plan_topo">
+  <h1>Planejado<span>r</span></h1>
+  <button class="plan_botao_tema" id="plan_botao_tema" onclick="plan_trocarTema()">🌓 Automático</button>
+</header>
+<div class="plan_offline" id="plan_offline">Sem internet: tente de novo quando a conexão voltar</div>
+
+<!-- Aqui dentro o JavaScript desenha a tela atual -->
+<main class="plan_tela" id="plan_tela"></main>
+
+<nav class="plan_barra">
+  <button id="plan_nav_tarefas" onclick="plan_ir('tarefas')"><span class="plan_icone_barra">✅</span>Tarefas</button>
+  <button id="plan_nav_semana" onclick="plan_ir('semana')"><span class="plan_icone_barra">🗓️</span>Minha semana</button>
+</nav>
+
+<div class="plan_aviso" id="plan_aviso" role="status"><span id="plan_aviso_texto"></span><button id="plan_aviso_desfazer">Desfazer</button></div>
+
+<!-- Biblioteca oficial do Supabase: a "ponte" entre o app e o banco -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+"use strict";
+
+/* =========================================================
+   0. LIGAÇÃO COM O SUPABASE (o mesmo "armário" da Costura)
+   Estes dois valores são PÚBLICOS: podem ficar aqui.
+   Quem protege os dados são as regras de segurança (RLS).
+   A chave secreta (secret / service_role) NUNCA vem para cá.
+   ========================================================= */
+const plan_SUPABASE_URL = "https://tvkpgfmpfkwhnfvofusd.supabase.co";
+const plan_SUPABASE_CHAVE = "sb_publishable_hhJlrHpNXVbSAopHQ4oAQQ_gpbEJLQM";
+let plan_banco = null;
+
+/* =========================================================
+   1. LISTAS DE ESCOLHA
+   À esquerda, o que fica gravado no banco.
+   À direita, o que aparece na tela.
+   ========================================================= */
+const plan_CATEGORIAS = { estudo: "Estudo", casa: "Casa", criar: "Criar", lazer: "Lazer", descanso: "Descanso", outro: "Outro" };
+const plan_PRIORIDADES = { 1: "Alta", 2: "Normal", 3: "Baixa" };
+const plan_ENERGIAS = { leve: "Leve", normal: "Normal", exigente: "Exigente" };
+const plan_REPETICOES = { uma_vez: "Uma vez só", dias_fixos: "Em dias fixos", vezes_por_semana: "Vezes por semana" };
+const plan_PERIODOS = { qualquer: "Qualquer hora", manha: "Manhã", almoco: "Almoço", tarde: "Tarde", noite: "Noite" };
+const plan_TIPOS_HORARIO = { trabalho: "Trabalho", aula: "Aula", almoco: "Almoço", sono: "Sono", outro: "Outro" };
+const plan_MINUTOS = { 15: "15 min", 25: "25 min", 45: "45 min", 60: "1h", 90: "1h30", 120: "2h" };
+const plan_VEZES = { 1: "1", 2: "2", 3: "3", 4: "4", 5: "5", 6: "6", 7: "7" };
+const plan_DIAS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"]; // 0 = domingo
+
+/* =========================================================
+   2. DADOS
+   Ao entrar, o app traz as fichas do armário (Supabase) para
+   a "mesa" (plan_dados). As telas leem da mesa, que é rápido.
+   Cada mudança é gravada primeiro no armário; só depois que
+   ele confirma, a mesa é atualizada.
+   ========================================================= */
+const plan_dados = { tarefas: [], horarios: [] };
+const plan_LISTA_DA_TABELA = { plan_tarefas: "tarefas", plan_horarios_fixos: "horarios" };
+
+async function plan_executar(consulta) {
+  const { data, error } = await consulta;
+  if (error) throw error;
+  return data;
+}
+async function plan_carregarTudo() {
+  const [tarefas, horarios] = await Promise.all([
+    plan_executar(plan_banco.from("plan_tarefas").select("*").order("criado_em")),
+    plan_executar(plan_banco.from("plan_horarios_fixos").select("*").order("inicio"))
+  ]);
+  Object.assign(plan_dados, { tarefas, horarios });
+}
+// Sem id: cria uma ficha nova. Com id: altera a ficha que já existe.
+async function plan_gravar(tabela, id, campos) {
+  const pedido = id
+    ? plan_banco.from(tabela).update(campos).eq("id", id).select()
+    : plan_banco.from(tabela).insert([campos]).select();
+  const linhas = await plan_executar(pedido);
+  if (!linhas || !linhas.length) throw new Error("O banco não devolveu a ficha gravada");
+  const lista = plan_dados[plan_LISTA_DA_TABELA[tabela]];
+  const i = lista.findIndex(l => l.id === linhas[0].id);
+  if (i >= 0) lista[i] = linhas[0]; else lista.push(linhas[0]);
+  return linhas[0];
+}
+
+/* =========================================================
+   3. AJUDANTES
+   ========================================================= */
+// Protege contra textos que poderiam virar código na tela
+function plan_esc(texto) {
+  return String(texto ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+function plan_textoMinutos(m) {
+  if (m < 60) return `${m} min`;
+  const h = Math.floor(m / 60), resto = m % 60;
+  return resto ? `${h}h${String(resto).padStart(2, "0")}` : `${h}h`;
+}
+function plan_textoDias(dias) {
+  const d = [...(dias || [])].sort((a, b) => a - b);
+  const chave = d.join("");
+  if (chave === "0123456") return "todo dia";
+  if (chave === "12345") return "seg a sex";
+  if (chave === "06") return "sáb e dom";
+  return d.map(n => plan_DIAS[n].toLowerCase()).join(", ");
+}
+function plan_hojeTexto() {
+  const d = new Date(), dois = n => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${dois(d.getMonth() + 1)}-${dois(d.getDate())}`;
+}
+function plan_dataCurta(data) { const [, m, d] = data.split("-"); return `${d}/${m}`; }
+
+// "20:30" vira 1230 (minutos desde a meia-noite), para fazer contas
+function plan_paraMinutos(hora) { const [h, m] = hora.split(":").map(Number); return h * 60 + m; }
+function plan_paraHora(min) {
+  return `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
+}
+
+// Monta um dia em faixas: ocupadas (horários fixos) e livres (o que sobra).
+// Se o fim é menor que o início (sono 23:00 às 06:30), o horário atravessa
+// a meia-noite: um pedaço fica neste dia e o outro no dia seguinte.
+function plan_faixasDoDia(dia, horarios) {
+  const ontem = (dia + 6) % 7, ocupadas = [];
+  horarios.filter(h => !h.arquivado_em).forEach(h => {
+    const ini = plan_paraMinutos(h.inicio), fim = plan_paraMinutos(h.fim);
+    const atravessa = fim <= ini;
+    if (h.dias_semana.includes(dia)) ocupadas.push({ ini, fim: atravessa ? 1440 : fim, nome: h.nome });
+    if (atravessa && fim > 0 && h.dias_semana.includes(ontem)) ocupadas.push({ ini: 0, fim, nome: h.nome });
+  });
+  ocupadas.sort((a, b) => a.ini - b.ini || a.fim - b.fim);
+  const faixas = [];
+  let ate = 0; // até que minuto do dia já olhamos
+  ocupadas.forEach(o => {
+    if (o.ini > ate) faixas.push({ ini: ate, fim: o.ini, livre: true });
+    faixas.push(o);
+    ate = Math.max(ate, o.fim);
+  });
+  if (ate < 1440) faixas.push({ ini: ate, fim: 1440, livre: true });
+  return faixas;
+}
+
+/* =========================================================
+   4. AÇÕES
+   Toda ação passa por plan_acao, que não deixa um toque duplo
+   salvar duas vezes e avisa se der erro. O que você digitou
+   continua na tela, para tentar de novo.
+   ========================================================= */
+let plan_ocupado = false;
+async function plan_acao(trabalho) {
+  if (plan_ocupado) return;
+  plan_ocupado = true;
+  document.body.classList.add("plan_salvando");
+  try {
+    await trabalho();
+  } catch (erro) {
+    console.error("[plan] erro:", erro);
+    plan_avisar(navigator.onLine ? "Não consegui salvar. Tente de novo." : "Sem internet: nada foi salvo.");
+  } finally {
+    plan_ocupado = false;
+    document.body.classList.remove("plan_salvando");
+  }
+}
+
+function plan_salvarTarefa() {
+  const r = plan_rascunho;
+  const nome = r.nome.trim(), passo = r.primeiro_passo.trim();
+  if (!nome) return plan_mostrarErro("Falta o nome da tarefa.");
+  if (!passo) return plan_mostrarErro("Falta o primeiro passo. Pense em algo que você faz em 1 minuto.");
+  if (r.repeticao === "dias_fixos" && !r.dias_semana.length) return plan_mostrarErro("Escolha pelo menos um dia da semana.");
+  const campos = {
+    nome, primeiro_passo: passo,
+    onde_parei: r.onde_parei.trim() || null,
+    categoria: r.categoria, prioridade: Number(r.prioridade),
+    minutos_estimados: Number(r.minutos_estimados), energia: r.energia,
+    repeticao: r.repeticao,
+    dias_semana: r.repeticao === "dias_fixos" ? r.dias_semana : null,
+    vezes_por_semana: r.repeticao === "vezes_por_semana" ? Number(r.vezes_por_semana) : null,
+    periodo_preferido: r.periodo_preferido,
+    prazo: r.repeticao === "uma_vez" && r.prazo ? r.prazo : null
+  };
+  plan_acao(async () => {
+    await plan_gravar("plan_tarefas", r.id, campos);
+    plan_ir("tarefas");
+    plan_avisar(r.id ? "Tarefa alterada" : "Tarefa guardada");
+  });
+}
+
+function plan_salvarHorario() {
+  const r = plan_rascunho;
+  const nome = r.nome.trim() || plan_TIPOS_HORARIO[r.tipo];
+  if (!r.dias_semana.length) return plan_mostrarErro("Escolha pelo menos um dia da semana.");
+  if (!r.inicio || !r.fim) return plan_mostrarErro("Preencha a hora em que começa e a hora em que termina.");
+  if (r.inicio === r.fim) return plan_mostrarErro("O começo e o fim estão iguais.");
+  const campos = { nome, tipo: r.tipo, dias_semana: r.dias_semana, inicio: r.inicio, fim: r.fim };
+  plan_acao(async () => {
+    await plan_gravar("plan_horarios_fixos", r.id, campos);
+    plan_ir("semana");
+    plan_avisar(r.id ? "Horário alterado" : "Horário guardado");
+  });
+}
+
+// Arquivar = guardar no armário. Nada é apagado: a ficha só ganha a data
+// em que foi arquivada. Restaurar é esvaziar essa data.
+const plan_CAMPO_ARQUIVO = { plan_tarefas: "arquivada_em", plan_horarios_fixos: "arquivado_em" };
+function plan_arquivar(tabela, id, arquivar) {
+  plan_acao(async () => {
+    const ficha = await plan_gravar(tabela, id, { [plan_CAMPO_ARQUIVO[tabela]]: arquivar ? new Date().toISOString() : null });
+    plan_ir(tabela === "plan_tarefas" ? "tarefas" : "semana");
+    plan_avisar(`${ficha.nome}: ${arquivar ? "arquivado" : "de volta"}`,
+      arquivar ? () => plan_arquivar(tabela, id, false) : null);
+  });
+}
+
+/* =========================================================
+   5. NAVEGAÇÃO ENTRE TELAS
+   ========================================================= */
+const plan_estado = { tela: "carregando", dia: new Date().getDay(), email: "", mensagem: "", mais: false };
+const plan_TELAS_SEM_BARRA = ["login", "carregando", "erro"];
+
+function plan_ir(tela) {
+  plan_estado.tela = tela;
+  plan_desenhar();
+  window.scrollTo(0, 0);
+}
+function plan_desenhar() {
+  const telas = {
+    login: plan_telaLogin, carregando: plan_telaCarregando, erro: plan_telaErro,
+    tarefas: plan_telaTarefas, tarefa: plan_telaTarefa,
+    semana: plan_telaSemana, horario: plan_telaHorario
+  };
+  const tela = plan_estado.tela;
+  document.body.classList.toggle("plan_sem_barra", plan_TELAS_SEM_BARRA.includes(tela));
+  document.getElementById("plan_tela").innerHTML = telas[tela]();
+  document.getElementById("plan_nav_tarefas").classList.toggle("plan_ativo", tela === "tarefas" || tela === "tarefa");
+  document.getElementById("plan_nav_semana").classList.toggle("plan_ativo", tela === "semana" || tela === "horario");
+}
+
+/* =========================================================
+   6. ENTRAR E SAIR (a mesma conta da Costura)
+   ========================================================= */
+function plan_telaLogin() {
+  return `
+    <section class="plan_login">
+      <img src="icone-192.png" alt="">
+      <h2>Entrar no Planejador</h2>
+      <form class="plan_cartao" onsubmit="event.preventDefault(); plan_entrar()">
+        <label class="plan_campo"><span>E-mail</span>
+          <input class="plan_entrada" id="plan_login_email" type="email" autocomplete="username" required value="${plan_esc(plan_estado.email)}"></label>
+        <label class="plan_campo"><span>Senha</span>
+          <input class="plan_entrada" id="plan_login_senha" type="password" autocomplete="current-password" required></label>
+        <button class="plan_botao plan_botao_largo" id="plan_login_botao" type="submit">Entrar</button>
+        <p class="plan_erro" role="alert">${plan_esc(plan_estado.mensagem)}</p>
+      </form>
+      <p class="plan_suave" style="text-align:center">É a mesma conta da Costura.</p>
+    </section>`;
+}
+async function plan_entrar() {
+  const email = document.getElementById("plan_login_email").value.trim();
+  const senha = document.getElementById("plan_login_senha").value;
+  const botao = document.getElementById("plan_login_botao");
+  plan_estado.email = email;
+  botao.disabled = true;
+  botao.textContent = "Entrando…";
+  const { error } = await plan_banco.auth.signInWithPassword({ email, password: senha });
+  if (error) {
+    plan_estado.mensagem = !navigator.onLine ? "Sem internet. Tente de novo quando a conexão voltar."
+      : /invalid/i.test(error.message) ? "E-mail ou senha incorretos."
+      : "Não consegui entrar. Tente de novo.";
+    plan_desenhar();
+    return;
+  }
+  plan_estado.mensagem = "";
+  await plan_iniciarSessao();
+}
+async function plan_sair() {
+  // "local" = sai só neste aparelho (os outros continuam conectados)
+  try { await plan_banco.auth.signOut({ scope: "local" }); } catch (e) { /* segue para a tela de entrar */ }
+  Object.assign(plan_dados, { tarefas: [], horarios: [] });
+  plan_ir("login");
+}
+async function plan_iniciarSessao() {
+  plan_ir("carregando");
+  try {
+    await plan_carregarTudo();
+    plan_ir("tarefas");
+  } catch (erro) {
+    console.error("[plan] carregar:", erro);
+    plan_ir("erro");
+  }
+}
+function plan_telaCarregando() { return `<div class="plan_vazio" style="padding-top:80px">Carregando…</div>`; }
+function plan_telaErro() {
+  return `<div class="plan_vazio" style="padding-top:60px">
+      <p><strong>${navigator.onLine ? "Não consegui buscar seus dados." : "Sem internet."}</strong></p>
+      <div class="plan_grupo_botoes">
+        <button class="plan_botao" onclick="plan_comecar()">Tentar de novo</button>
+        ${plan_banco ? `<button class="plan_botao plan_botao_contorno" onclick="plan_sair()">Sair e entrar de novo</button>` : ""}
+      </div>
+    </div>`;
+}
+
+/* =========================================================
+   7. TELA TAREFAS
+   ========================================================= */
+function plan_textoRepeticao(t) {
+  if (t.repeticao === "dias_fixos") return plan_textoDias(t.dias_semana);
+  if (t.repeticao === "vezes_por_semana") return `${t.vezes_por_semana}x por semana`;
+  return "uma vez";
+}
+function plan_cartaoTarefa(t) {
+  const atrasada = t.prazo && t.prazo < plan_hojeTexto();
+  const prazo = t.prazo ? ` · <span class="${atrasada ? "plan_atrasada" : ""}">${atrasada ? "venceu em" : "até"} ${plan_dataCurta(t.prazo)}</span>` : "";
+  return `
+    <button class="plan_cartao" onclick="plan_abrirTarefa('${t.id}')">
+      <strong>${plan_esc(t.nome)}</strong>
+      <span class="plan_passo">👉 ${plan_esc(t.primeiro_passo)}</span>
+      ${t.onde_parei ? `<span class="plan_passo">📍 Parei em: ${plan_esc(t.onde_parei)}</span>` : ""}
+      <span class="plan_detalhes">${plan_CATEGORIAS[t.categoria]} · ${plan_textoMinutos(t.minutos_estimados)} · ${plan_textoRepeticao(t)}${prazo}</span>
+    </button>`;
+}
+function plan_telaTarefas() {
+  const ativas = plan_dados.tarefas.filter(t => !t.arquivada_em && !t.concluida_em);
+  const grupos = [1, 2, 3].map(p => {
+    const lista = ativas.filter(t => t.prioridade === p);
+    if (!lista.length) return "";
+    return `<h2 class="plan_titulo_secao">Prioridade ${plan_PRIORIDADES[p].toLowerCase()}</h2>${lista.map(plan_cartaoTarefa).join("")}`;
+  }).join("");
+  return `
+    <button class="plan_botao plan_botao_largo" onclick="plan_abrirTarefa()">Nova tarefa</button>
+    ${grupos || `<div class="plan_vazio"><p><strong>Nenhuma tarefa ainda.</strong></p>
+      <p>Comece com uma só, a que você mais adia. Escreva um primeiro passo bem pequeno, como "abrir a apostila na pág. 34".</p></div>`}
+    ${plan_listaArquivados("plan_tarefas", plan_dados.tarefas.filter(t => t.arquivada_em))}
+    <div class="plan_vazio">
+      <p>${plan_esc(plan_estado.email)}</p>
+      <button class="plan_botao plan_botao_contorno plan_botao_pequeno" onclick="plan_sair()">Sair</button>
+      <p class="plan_suave">Sair daqui também sai da Costura neste navegador.</p>
+    </div>`;
+}
+function plan_listaArquivados(tabela, lista) {
+  if (!lista.length) return "";
+  return `<details class="plan_arquivadas"><summary>Arquivados (${lista.length})</summary>
+    ${lista.map(f => `<div class="plan_cartao plan_linha"><span>${plan_esc(f.nome)}</span>
+      <button class="plan_botao plan_botao_contorno plan_botao_pequeno" onclick="plan_arquivar('${tabela}','${f.id}',false)">Restaurar</button></div>`).join("")}
+  </details>`;
+}
+
+/* =========================================================
+   8. FORMULÁRIOS
+   O que você digita fica no "rascunho" até tocar em Guardar.
+   ========================================================= */
+let plan_rascunho = {};
+function plan_abrirTarefa(id = null) {
+  const t = plan_dados.tarefas.find(x => x.id === id);
+  plan_rascunho = t
+    ? { ...t, onde_parei: t.onde_parei || "", dias_semana: [...(t.dias_semana || [])], vezes_por_semana: t.vezes_por_semana || 3, prazo: t.prazo || "" }
+    : { id: null, nome: "", primeiro_passo: "", onde_parei: "", categoria: "outro", prioridade: 2, minutos_estimados: 25,
+        energia: "normal", repeticao: "uma_vez", dias_semana: [], vezes_por_semana: 3, periodo_preferido: "qualquer", prazo: "" };
+  plan_estado.mais = !!t;
+  plan_ir("tarefa");
+}
+function plan_abrirHorario(id = null) {
+  const h = plan_dados.horarios.find(x => x.id === id);
+  plan_rascunho = h
+    ? { ...h, dias_semana: [...h.dias_semana], inicio: h.inicio.slice(0, 5), fim: h.fim.slice(0, 5) }
+    : { id: null, nome: "", tipo: "trabalho", dias_semana: [1, 2, 3, 4, 5], inicio: "", fim: "" };
+  plan_ir("horario");
+}
+function plan_escolher(campo, valor) { plan_rascunho[campo] = valor; plan_desenhar(); }
+function plan_alternarDia(dia) {
+  const d = plan_rascunho.dias_semana;
+  plan_rascunho.dias_semana = d.includes(dia) ? d.filter(x => x !== dia) : [...d, dia].sort((a, b) => a - b);
+  plan_desenhar();
+}
+function plan_mostrarErro(texto) {
+  const lugar = document.getElementById("plan_form_erro");
+  lugar.textContent = texto;
+  lugar.scrollIntoView({ block: "center" });
+}
+
+// Peças dos formulários
+function plan_campoTexto(campo, rotulo, exemplo = "", tipo = "text") {
+  return `<label class="plan_campo"><span>${rotulo}</span>
+    <input class="plan_entrada" type="${tipo}" value="${plan_esc(plan_rascunho[campo])}" placeholder="${plan_esc(exemplo)}"
+      oninput="plan_rascunho.${campo} = this.value"></label>`;
+}
+function plan_campoChips(campo, rotulo, opcoes) {
+  return `<fieldset class="plan_campo"><legend>${rotulo}</legend><div class="plan_chips">
+    ${Object.entries(opcoes).map(([valor, texto]) => {
+      const sim = String(plan_rascunho[campo]) === valor;
+      return `<button type="button" class="plan_chip ${sim ? "plan_escolhido" : ""}" aria-pressed="${sim}" onclick="plan_escolher('${campo}','${valor}')">${texto}</button>`;
+    }).join("")}</div></fieldset>`;
+}
+function plan_campoDias() {
+  return `<fieldset class="plan_campo"><legend>Quais dias?</legend><div class="plan_dias">
+    ${plan_DIAS.map((nome, dia) => {
+      const sim = plan_rascunho.dias_semana.includes(dia);
+      return `<button type="button" class="plan_chip ${sim ? "plan_escolhido" : ""}" aria-pressed="${sim}" onclick="plan_alternarDia(${dia})">${nome}</button>`;
+    }).join("")}</div></fieldset>`;
+}
+function plan_botoesFormulario(tabela) {
+  return `<p class="plan_erro" id="plan_form_erro" role="alert"></p>
+    <button class="plan_botao plan_botao_largo" type="submit">Guardar</button>
+    ${plan_rascunho.id ? `<div class="plan_grupo_botoes"><button type="button" class="plan_botao plan_botao_contorno"
+      onclick="plan_arquivar('${tabela}','${plan_rascunho.id}',true)">Arquivar</button></div>` : ""}`;
+}
+
+function plan_telaTarefa() {
+  const r = plan_rascunho;
+  const minutos = plan_MINUTOS[r.minutos_estimados] ? plan_MINUTOS
+    : { ...plan_MINUTOS, [r.minutos_estimados]: plan_textoMinutos(r.minutos_estimados) };
+  return `
+    <button class="plan_voltar" onclick="plan_ir('tarefas')">‹ Voltar</button>
+    <form class="plan_cartao" onsubmit="event.preventDefault(); plan_salvarTarefa()">
+      ${plan_campoTexto("nome", "O que é?", "Estudar inglês")}
+      ${plan_campoTexto("primeiro_passo", "Qual o primeiro passo, bem pequeno?", "Abrir a apostila na pág. 34")}
+      <details class="plan_mais" ${plan_estado.mais ? "open" : ""} ontoggle="plan_estado.mais = this.open">
+        <summary>Mais detalhes (pode pular)</summary>
+        ${plan_campoTexto("onde_parei", "Onde parei", "Exercício 3")}
+        ${plan_campoChips("minutos_estimados", "Quanto tempo acho que leva?", minutos)}
+        ${plan_campoChips("repeticao", "Repete?", plan_REPETICOES)}
+        ${r.repeticao === "dias_fixos" ? plan_campoDias() : ""}
+        ${r.repeticao === "vezes_por_semana" ? plan_campoChips("vezes_por_semana", "Quantas vezes por semana?", plan_VEZES) : ""}
+        ${r.repeticao === "uma_vez" ? plan_campoTexto("prazo", "Tem data limite?", "", "date") : ""}
+        ${plan_campoChips("periodo_preferido", "Quando rende mais?", plan_PERIODOS)}
+        ${plan_campoChips("categoria", "Categoria", plan_CATEGORIAS)}
+        ${plan_campoChips("prioridade", "Prioridade", plan_PRIORIDADES)}
+        ${plan_campoChips("energia", "Quanta energia pede?", plan_ENERGIAS)}
+      </details>
+      ${plan_botoesFormulario("plan_tarefas")}
+    </form>`;
+}
+
+/* =========================================================
+   9. TELA MINHA SEMANA
+   ========================================================= */
+function plan_telaSemana() {
+  const ativos = plan_dados.horarios.filter(h => !h.arquivado_em).sort((a, b) => a.inicio.localeCompare(b.inicio));
+  const faixas = plan_faixasDoDia(plan_estado.dia, ativos);
+  const livre = faixas.filter(f => f.livre).reduce((soma, f) => soma + f.fim - f.ini, 0);
+  const dia = ativos.length ? `
+    <h2 class="plan_titulo_secao">Como fica o dia</h2>
+    <div class="plan_dias">${plan_DIAS.map((nome, d) =>
+      `<button class="plan_chip ${d === plan_estado.dia ? "plan_escolhido" : ""}" aria-pressed="${d === plan_estado.dia}" onclick="plan_estado.dia=${d}; plan_desenhar()">${nome}</button>`).join("")}</div>
+    <p><strong>${plan_textoMinutos(livre)} livres</strong></p>
+    ${faixas.map(f => `<div class="plan_faixa ${f.livre ? "plan_faixa_livre" : ""}">
+      <span class="plan_faixa_hora">${plan_paraHora(f.ini)}–${plan_paraHora(f.fim)}</span>
+      <span>${f.livre ? `Livre · ${plan_textoMinutos(f.fim - f.ini)}` : plan_esc(f.nome)}</span></div>`).join("")}` : "";
+  return `
+    <button class="plan_botao plan_botao_largo" onclick="plan_abrirHorario()">Novo horário fixo</button>
+    ${ativos.length ? `<h2 class="plan_titulo_secao">Horários fixos</h2>` + ativos.map(h => `
+      <button class="plan_cartao" onclick="plan_abrirHorario('${h.id}')">
+        <strong>${plan_esc(h.nome)}</strong>
+        <span class="plan_detalhes">${h.inicio.slice(0, 5)} às ${h.fim.slice(0, 5)} · ${plan_textoDias(h.dias_semana)}</span>
+      </button>`).join("")
+      : `<div class="plan_vazio"><p><strong>Nenhum horário fixo ainda.</strong></p>
+         <p>Cadastre trabalho, aulas, almoço e sono. O que sobrar é o seu tempo livre.</p></div>`}
+    ${dia}
+    ${plan_listaArquivados("plan_horarios_fixos", plan_dados.horarios.filter(h => h.arquivado_em))}`;
+}
+function plan_telaHorario() {
+  return `
+    <button class="plan_voltar" onclick="plan_ir('semana')">‹ Voltar</button>
+    <form class="plan_cartao" onsubmit="event.preventDefault(); plan_salvarHorario()">
+      ${plan_campoChips("tipo", "O que é?", plan_TIPOS_HORARIO)}
+      ${plan_campoTexto("nome", "Nome (pode deixar vazio)", plan_TIPOS_HORARIO[plan_rascunho.tipo])}
+      ${plan_campoDias()}
+      <div class="plan_duas">
+        ${plan_campoTexto("inicio", "Começa", "", "time")}
+        ${plan_campoTexto("fim", "Termina", "", "time")}
+      </div>
+      <p class="plan_suave" style="margin:0">Sono pode passar da meia-noite. Marque o dia em que você vai dormir.</p>
+      ${plan_botoesFormulario("plan_horarios_fixos")}
+    </form>`;
+}
+
+/* =========================================================
+   10. AVISO, TEMA E INTERNET
+   ========================================================= */
+let plan_timerAviso = null;
+function plan_avisar(texto, desfazer = null) {
+  document.getElementById("plan_aviso_texto").textContent = texto;
+  const botao = document.getElementById("plan_aviso_desfazer");
+  botao.style.display = desfazer ? "" : "none";
+  botao.onclick = desfazer;
+  const aviso = document.getElementById("plan_aviso");
+  aviso.classList.add("plan_visivel");
+  clearTimeout(plan_timerAviso);
+  plan_timerAviso = setTimeout(() => aviso.classList.remove("plan_visivel"), desfazer ? 5000 : 2500);
+}
+
+const plan_TEMAS = ["auto", "claro", "escuro"];
+const plan_NOME_TEMA = { auto: "🌓 Automático", claro: "☀️ Claro", escuro: "🌙 Escuro" };
+let plan_temaAtual = "auto";
+try { plan_temaAtual = localStorage.getItem("plan_tema") || "auto"; } catch (e) { /* sem memória */ }
+function plan_aplicarTema() {
+  document.documentElement.setAttribute("data-plan-tema", plan_temaAtual);
+  document.getElementById("plan_botao_tema").textContent = plan_NOME_TEMA[plan_temaAtual];
+}
+function plan_trocarTema() {
+  plan_temaAtual = plan_TEMAS[(plan_TEMAS.indexOf(plan_temaAtual) + 1) % plan_TEMAS.length];
+  try { localStorage.setItem("plan_tema", plan_temaAtual); } catch (e) { /* vale só agora */ }
+  plan_aplicarTema();
+}
+
+function plan_conferirInternet() {
+  document.getElementById("plan_offline").classList.toggle("plan_visivel", !navigator.onLine);
+}
+window.addEventListener("online", plan_conferirInternet);
+window.addEventListener("offline", plan_conferirInternet);
+
+// Ao voltar para o app, busca as novidades (menos no meio de um formulário)
+document.addEventListener("visibilitychange", async () => {
+  if (document.visibilityState !== "visible" || plan_ocupado) return;
+  if (!["tarefas", "semana"].includes(plan_estado.tela)) return;
+  try {
+    await plan_carregarTudo();
+    if (["tarefas", "semana"].includes(plan_estado.tela)) plan_desenhar();
+  } catch (e) { /* tenta na próxima vez */ }
+});
+
+/* =========================================================
+   11. COMEÇAR
+   ========================================================= */
+async function plan_comecar() {
+  plan_aplicarTema();
+  plan_conferirInternet();
+  if (!window.supabase) { // a biblioteca não carregou (sem internet)
+    if (plan_estado.tela === "erro") { location.reload(); return; }
+    plan_ir("erro");
+    return;
+  }
+  if (!plan_banco) {
+    plan_banco = window.supabase.createClient(plan_SUPABASE_URL, plan_SUPABASE_CHAVE);
+    plan_banco.auth.onAuthStateChange(evento => {
+      if (evento === "SIGNED_OUT" && plan_estado.tela !== "login") plan_ir("login");
+    });
+  }
+  const { data } = await plan_banco.auth.getSession();
+  if (data.session) {
+    plan_estado.email = data.session.user.email || "";
+    await plan_iniciarSessao();
+  } else {
+    plan_ir("login");
+  }
+}
+plan_comecar();
+</script>
+</body>
+</html>

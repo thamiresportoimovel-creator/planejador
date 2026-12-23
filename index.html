@@ -171,6 +171,38 @@ details.plan_mais > summary { cursor: pointer; color: var(--plan_azul); font-wei
 .plan_encerrar { margin: 0 0 14px; }
 
 /* =========================================================
+   5b. HOJE
+   ========================================================= */
+.plan_agora {
+  background: #1E3A8A; color: #fff; border-radius: 18px; padding: 18px;
+  border-left: 6px solid var(--plan_amarelo); margin: 12px 0 6px;
+}
+.plan_agora_hora { font-size: 14px; font-weight: 600; opacity: .9; }
+.plan_agora_nome { font-size: 16px; margin: 6px 0 2px; overflow-wrap: anywhere; }
+.plan_agora_passo { font-size: 22px; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+.plan_agora_parei { margin: 8px 0 0; overflow-wrap: anywhere; }
+.plan_agora_botoes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; }
+.plan_agora_botoes .plan_botao { background: transparent; border: 1.5px solid rgba(255,255,255,.6); }
+.plan_agora_botoes .plan_botao:first-child { background: var(--plan_amarelo); border-color: var(--plan_amarelo); color: var(--plan_texto_no_amarelo); }
+.plan_agora button:focus-visible { outline-color: #fff; }
+.plan_item { display: flex; align-items: center; gap: 12px; }
+.plan_item_hora { flex: none; width: 48px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.plan_item_texto { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.plan_motivo { display: block; font-size: 14px; font-weight: 600; color: var(--plan_azul); }
+/* Folha que sobe de baixo, para perguntas rápidas */
+.plan_fundo_folha {
+  position: fixed; inset: 0; z-index: 20; display: none;
+  background: rgba(5, 12, 30, .5); align-items: flex-end; justify-content: center;
+}
+.plan_fundo_folha.plan_visivel { display: flex; }
+.plan_folha {
+  width: 100%; max-width: 560px; max-height: 90vh; overflow: auto; background: var(--plan_cartao);
+  border-radius: 18px 18px 0 0; padding: 20px 16px calc(20px + env(safe-area-inset-bottom));
+  border-top: 5px solid var(--plan_amarelo);
+}
+.plan_folha h2 { font-size: 18px; margin: 0 0 14px; overflow-wrap: anywhere; }
+
+/* =========================================================
    6. AVISO RÁPIDO E ENTRAR
    ========================================================= */
 .plan_aviso {
@@ -201,11 +233,15 @@ body.plan_salvando .plan_tela button { opacity: .7; }
 <main class="plan_tela" id="plan_tela"></main>
 
 <nav class="plan_barra">
+  <button id="plan_nav_hoje" onclick="plan_ir('hoje')"><span class="plan_icone_barra">☀️</span>Hoje</button>
   <button id="plan_nav_tarefas" onclick="plan_ir('tarefas')"><span class="plan_icone_barra">✅</span>Tarefas</button>
   <button id="plan_nav_semana" onclick="plan_ir('semana')"><span class="plan_icone_barra">🗓️</span>Minha semana</button>
 </nav>
 
 <div class="plan_aviso" id="plan_aviso" role="status"><span id="plan_aviso_texto"></span><button id="plan_aviso_desfazer">Desfazer</button></div>
+
+<!-- Perguntas rápidas (sobem de baixo) -->
+<div class="plan_fundo_folha" id="plan_folha" onclick="if(event.target===this)plan_fecharFolha()"></div>
 
 <!-- Biblioteca oficial do Supabase: a "ponte" entre o app e o banco -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -245,8 +281,8 @@ const plan_DIAS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"]; // 0 = dom
    Cada mudança é gravada primeiro no armário; só depois que
    ele confirma, a mesa é atualizada.
    ========================================================= */
-const plan_dados = { tarefas: [], horarios: [] };
-const plan_LISTA_DA_TABELA = { plan_tarefas: "tarefas", plan_horarios_fixos: "horarios" };
+const plan_dados = { tarefas: [], horarios: [], agenda: [], registros: [] };
+const plan_LISTA_DA_TABELA = { plan_tarefas: "tarefas", plan_horarios_fixos: "horarios", plan_agenda: "agenda", plan_registros: "registros" };
 
 async function plan_executar(consulta) {
   const { data, error } = await consulta;
@@ -254,11 +290,14 @@ async function plan_executar(consulta) {
   return data;
 }
 async function plan_carregarTudo() {
-  const [tarefas, horarios] = await Promise.all([
+  const [tarefas, horarios, agenda, registros] = await Promise.all([
     plan_executar(plan_banco.from("plan_tarefas").select("*").order("criado_em")),
-    plan_executar(plan_banco.from("plan_horarios_fixos").select("*").order("inicio"))
+    plan_executar(plan_banco.from("plan_horarios_fixos").select("*").order("inicio")),
+    // Da agenda e dos registros bastam as últimas semanas
+    plan_executar(plan_banco.from("plan_agenda").select("*").gte("dia", plan_dataEm(-14)).order("hora")),
+    plan_executar(plan_banco.from("plan_registros").select("*").gte("registrado_em", plan_dataEm(-14)).order("registrado_em"))
   ]);
-  Object.assign(plan_dados, { tarefas, horarios });
+  Object.assign(plan_dados, { tarefas, horarios, agenda, registros });
 }
 // Sem id: cria uma ficha nova. Com id: altera a ficha que já existe.
 async function plan_gravar(tabela, id, campos) {
@@ -331,18 +370,22 @@ function plan_faixasDoDia(quantosDias, horarios) {
   horarios.filter(h => !h.arquivado_em).forEach(h => {
     const ini = plan_paraMinutos(h.inicio), fim = plan_paraMinutos(h.fim);
     const atravessa = fim <= ini;
-    if (vale(h, data)) ocupadas.push({ ini, fim: atravessa ? 1440 : fim, nome: h.nome });
-    if (atravessa && fim > 0 && vale(h, vespera)) ocupadas.push({ ini: 0, fim, nome: h.nome });
+    if (vale(h, data)) ocupadas.push({ ini, fim: atravessa ? 1440 : fim, nome: h.nome, tipo: h.tipo });
+    if (atravessa && fim > 0 && vale(h, vespera)) ocupadas.push({ ini: 0, fim, nome: h.nome, tipo: h.tipo });
   });
-  ocupadas.sort((a, b) => a.ini - b.ini || a.fim - b.fim);
+  // Corta o dia em pedacinhos, em cada hora em que algo começa ou termina.
+  // Se dois horários se cruzam, vale o mais curto: o almoço (1h) aparece
+  // no meio do trabalho (9h), e não separado dele.
+  ocupadas.sort((a, b) => (a.fim - a.ini) - (b.fim - b.ini) || a.ini - b.ini);
+  const cortes = [...new Set([0, 1440, ...ocupadas.flatMap(o => [o.ini, o.fim])])].sort((a, b) => a - b);
   const faixas = [];
-  let ate = 0; // até que minuto do dia já olhamos
-  ocupadas.forEach(o => {
-    if (o.ini > ate) faixas.push({ ini: ate, fim: o.ini, livre: true });
-    faixas.push(o);
-    ate = Math.max(ate, o.fim);
+  cortes.slice(0, -1).forEach((ini, i) => {
+    const fim = cortes[i + 1];
+    const dono = ocupadas.find(o => o.ini <= ini && o.fim >= fim) || null; // null = livre
+    const anterior = faixas[faixas.length - 1];
+    if (anterior && anterior.dono === dono) anterior.fim = fim; // junta pedaços iguais
+    else faixas.push({ ini, fim, dono, livre: !dono, nome: dono ? dono.nome : "" });
   });
-  if (ate < 1440) faixas.push({ ini: ate, fim: 1440, livre: true });
   return faixas;
 }
 
@@ -378,7 +421,7 @@ function plan_salvarTarefa() {
     nome, primeiro_passo: passo,
     onde_parei: r.onde_parei.trim() || null,
     categoria: r.categoria, prioridade: Number(r.prioridade),
-    minutos_estimados: Number(r.minutos_estimados), energia: r.energia,
+    minutos_estimados: Number(r.minutos_estimados), energia: r.energia, no_celular: String(r.no_celular) === "true",
     repeticao: r.repeticao,
     dias_semana: r.repeticao === "dias_fixos" ? r.dias_semana : null,
     vezes_por_semana: r.repeticao === "vezes_por_semana" ? Number(r.vezes_por_semana) : null,
@@ -443,7 +486,7 @@ function plan_arquivar(tabela, id, arquivar) {
 /* =========================================================
    5. NAVEGAÇÃO ENTRE TELAS
    ========================================================= */
-const plan_estado = { tela: "carregando", dia: 0, email: "", mensagem: "", mais: false };
+const plan_estado = { tela: "carregando", dia: 0, hojeDia: 0, foco: null, recusadas: [], extras: 0, email: "", mensagem: "", mais: false };
 const plan_TELAS_SEM_BARRA = ["login", "carregando", "erro"];
 
 function plan_ir(tela) {
@@ -454,12 +497,13 @@ function plan_ir(tela) {
 function plan_desenhar() {
   const telas = {
     login: plan_telaLogin, carregando: plan_telaCarregando, erro: plan_telaErro,
-    tarefas: plan_telaTarefas, tarefa: plan_telaTarefa,
+    hoje: plan_telaHoje, tarefas: plan_telaTarefas, tarefa: plan_telaTarefa,
     semana: plan_telaSemana, horario: plan_telaHorario, pausa: plan_telaPausa
   };
   const tela = plan_estado.tela;
   document.body.classList.toggle("plan_sem_barra", plan_TELAS_SEM_BARRA.includes(tela));
   document.getElementById("plan_tela").innerHTML = telas[tela]();
+  document.getElementById("plan_nav_hoje").classList.toggle("plan_ativo", tela === "hoje");
   document.getElementById("plan_nav_tarefas").classList.toggle("plan_ativo", tela === "tarefas" || tela === "tarefa");
   document.getElementById("plan_nav_semana").classList.toggle("plan_ativo", ["semana", "horario", "pausa"].includes(tela));
 }
@@ -504,14 +548,15 @@ async function plan_entrar() {
 async function plan_sair() {
   // "local" = sai só neste aparelho (os outros continuam conectados)
   try { await plan_banco.auth.signOut({ scope: "local" }); } catch (e) { /* segue para a tela de entrar */ }
-  Object.assign(plan_dados, { tarefas: [], horarios: [] });
+  Object.assign(plan_dados, { tarefas: [], horarios: [], agenda: [], registros: [] });
+  plan_fecharFolha();
   plan_ir("login");
 }
 async function plan_iniciarSessao() {
   plan_ir("carregando");
   try {
     await plan_carregarTudo();
-    plan_ir("tarefas");
+    plan_ir("hoje");
   } catch (erro) {
     console.error("[plan] carregar:", erro);
     plan_ir("erro");
@@ -527,6 +572,399 @@ function plan_telaErro() {
       </div>
     </div>`;
 }
+
+/* =========================================================
+   6b. O MONTADOR DO DIA
+   Propõe o dia seguindo estas regras, nesta ordem:
+   1. No almoço de um dia de trabalho: uma tarefa urgente que dê
+      no celular; se não houver, um lazer que dê no celular.
+   2. No resto do tempo livre: até 3 tarefas, primeiro as que
+      vencem, depois as de prioridade alta.
+   Nada é gravado até você tocar em "Aceitar".
+   ========================================================= */
+const plan_LIMITE_DIA = 3;       // tarefas por dia (o almoço não conta)
+const plan_MINUTOS_ALMOCO = 25;  // tempo máximo no almoço
+const plan_RESPIRO = 15;         // descanso entre uma tarefa e outra
+const plan_JANELA_PERIODO = { manha: [300, 720], almoco: [660, 840], tarde: [720, 1080], noite: [1080, 1440], qualquer: [0, 1440] };
+
+function plan_tarefa(id) { return plan_dados.tarefas.find(t => t.id === id); }
+function plan_registroDa(agendaId) { return plan_dados.registros.find(x => x.agenda_id === agendaId && !x.anulado_em); }
+function plan_dataLocal(iso) {
+  const d = new Date(iso), dois = n => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${dois(d.getMonth() + 1)}-${dois(d.getDate())}`;
+}
+function plan_agendaAberta(data) {
+  return plan_dados.agenda.filter(a => a.dia === data && a.situacao === "aceita" && plan_tarefa(a.tarefa_id))
+    .sort((a, b) => a.hora.localeCompare(b.hora));
+}
+
+// O almoço daquele dia, só quando há trabalho no mesmo dia
+function plan_almocoDoDia(dias) {
+  const faixas = plan_faixasDoDia(dias, plan_dados.horarios);
+  if (!faixas.some(f => f.dono && f.dono.tipo === "trabalho")) return null;
+  return faixas.find(f => f.dono && f.dono.tipo === "almoco") || null;
+}
+function plan_ehDoAlmoco(a, almoco) {
+  const m = plan_paraMinutos(a.hora);
+  return !!almoco && m >= almoco.ini && m < almoco.fim;
+}
+
+// Tira um pedaço ocupado (com o respiro em volta) dos espaços livres
+function plan_tirarDosEspacos(espacos, ini, fim) {
+  const a = ini - plan_RESPIRO, b = fim + plan_RESPIRO;
+  return espacos.flatMap(e => b <= e.ini || a >= e.fim ? [e]
+    : [{ ini: e.ini, fim: a }, { ini: b, fim: e.fim }].filter(x => x.fim - x.ini >= 10));
+}
+function plan_espacosLivres(dias) {
+  const agora = new Date();
+  const minimo = dias === 0 ? agora.getHours() * 60 + agora.getMinutes() + 5 : 0;
+  const faixas = plan_faixasDoDia(dias, plan_dados.horarios);
+  const temSono = faixas.some(f => f.dono && f.dono.tipo === "sono");
+  let espacos = [];
+  faixas.forEach((f, i) => {
+    if (!f.livre) return;
+    // Folga antes da primeira tarefa: 1h depois de acordar, 30 min depois do trabalho ou da aula
+    const antes = i > 0 ? faixas[i - 1].dono.tipo : "";
+    const folga = { sono: 60, trabalho: 30, aula: 30 }[antes] || 0;
+    let ini = Math.max(f.ini + folga, minimo), fim = f.fim;
+    if (!temSono) { ini = Math.max(ini, 420); fim = Math.min(fim, 1350); } // sem sono cadastrado: das 7h às 22h30
+    if (fim - ini >= 10) espacos.push({ ini, fim });
+  });
+  plan_agendaAberta(plan_dataEm(dias)).forEach(a => {
+    const ini = plan_paraMinutos(a.hora);
+    espacos = plan_tirarDosEspacos(espacos, ini, ini + a.minutos);
+  });
+  return espacos;
+}
+// Procura um lugar: primeiro no período preferido, depois em qualquer hora
+function plan_acharHora(espacos, minutos, periodo) {
+  for (const [de, ate] of [plan_JANELA_PERIODO[periodo], plan_JANELA_PERIODO.qualquer]) {
+    for (const e of espacos) {
+      const ini = Math.ceil(Math.max(e.ini, de) / 5) * 5;
+      if (ini < ate && ini + minutos <= Math.min(e.fim, ate)) return ini;
+    }
+  }
+  return null;
+}
+
+// Quais tarefas podem entrar neste dia?
+function plan_candidatas(data) {
+  const diaSemana = plan_diaDaSemana(data);
+  const distanciaSegunda = (new Date().getDay() + 6) % 7;
+  let segunda = plan_dataEm(-distanciaSegunda);
+  if (diaSemana === 1) segunda = data; // amanhã já é outra semana
+  const feitas = plan_dados.registros.filter(x => !x.anulado_em && x.resultado !== "nao_fiz");
+  return plan_dados.tarefas.filter(t => {
+    if (t.arquivada_em || t.concluida_em || plan_estado.recusadas.includes(t.id)) return false;
+    if (plan_dados.agenda.some(a => a.tarefa_id === t.id && a.dia === data && a.situacao !== "cancelada")) return false;
+    if (feitas.some(x => x.tarefa_id === t.id && plan_dataLocal(x.registrado_em) === data)) return false;
+    const marcadas = plan_dados.agenda.filter(a => a.tarefa_id === t.id && a.situacao === "aceita" && a.dia >= segunda);
+    if (t.repeticao === "dias_fixos") return t.dias_semana.includes(diaSemana);
+    if (t.repeticao === "vezes_por_semana") {
+      return feitas.filter(x => x.tarefa_id === t.id && plan_dataLocal(x.registrado_em) >= segunda).length + marcadas.length < t.vezes_por_semana;
+    }
+    return !marcadas.length; // uma vez só: não repete se já está marcada
+  });
+}
+function plan_vence(t, data) { return !!t.prazo && t.prazo <= data; }
+// Urgente = vence até este dia, ou é de hoje (dia fixo) com prioridade alta
+function plan_urgente(t, data) { return plan_vence(t, data) || (t.repeticao === "dias_fixos" && t.prioridade === 1); }
+function plan_ordenar(lista, data) {
+  const ultima = t => plan_dados.registros.filter(x => x.tarefa_id === t.id && !x.anulado_em).map(x => x.registrado_em).sort().pop() || "";
+  const rotina = t => t.repeticao === "uma_vez" ? 1 : 0;
+  return [...lista].sort((a, b) =>
+    (plan_vence(b, data) - plan_vence(a, data)) || (a.prioridade - b.prioridade) || (rotina(a) - rotina(b)) ||
+    (a.prazo || "9999").localeCompare(b.prazo || "9999") || ultima(a).localeCompare(ultima(b)));
+}
+
+function plan_montarDia(dias) {
+  const data = plan_dataEm(dias), itens = [], naoCoube = [];
+  let candidatas = plan_ordenar(plan_candidatas(data), data);
+  const doDia = plan_dados.agenda.filter(a => a.dia === data && a.situacao !== "cancelada");
+
+  // 1) Almoço: a tarefa fica no fim, para comer primeiro
+  const almoco = plan_almocoDoDia(dias);
+  if (almoco && !doDia.some(a => plan_ehDoAlmoco(a, almoco))) {
+    const agora = new Date(), passou = dias === 0 && agora.getHours() * 60 + agora.getMinutes() > almoco.fim - 30;
+    const noCelular = candidatas.filter(t => t.no_celular);
+    const urgente = noCelular.find(t => plan_urgente(t, data));
+    const t = urgente || noCelular.find(x => x.categoria === "lazer");
+    if (t && !passou) {
+      const minutos = Math.min(t.minutos_estimados, plan_MINUTOS_ALMOCO, almoco.fim - almoco.ini);
+      itens.push({ tarefa: t, hora: Math.max(almoco.ini, almoco.fim - minutos - 5), minutos,
+        motivo: urgente ? "No almoço: urgente, dá no celular" : "No almoço: um lazer no celular" });
+      candidatas = candidatas.filter(x => x !== t);
+    }
+  }
+
+  // 2) Resto do dia. O que foi adiado não ocupa vaga: quem ocupa é o novo horário
+  const usadas = doDia.filter(a => !plan_ehDoAlmoco(a, almoco) && (plan_registroDa(a.id) || {}).motivo !== "adiei").length;
+  let vagas = plan_LIMITE_DIA + plan_estado.extras - usadas;
+  let espacos = plan_espacosLivres(dias);
+  for (const t of candidatas) {
+    if (vagas <= 0) break;
+    const ini = plan_acharHora(espacos, t.minutos_estimados, t.periodo_preferido);
+    if (ini === null) { naoCoube.push(t); continue; }
+    itens.push({ tarefa: t, hora: ini, minutos: t.minutos_estimados,
+      motivo: plan_vence(t, data) ? (t.prazo < plan_hojeTexto() ? "Já venceu" : t.prazo === plan_hojeTexto() ? "Vence hoje" : "Vence amanhã") : "" });
+    espacos = plan_tirarDosEspacos(espacos, ini, ini + t.minutos_estimados);
+    vagas--;
+  }
+  itens.sort((a, b) => a.hora - b.hora);
+  return { data, itens, naoCoube, vagas, sobra: candidatas.length > 0 };
+}
+
+/* =========================================================
+   6c. TELA HOJE
+   ========================================================= */
+let plan_proposta = { itens: [] }; // o que está na tela esperando o "Aceitar"
+
+function plan_verDia(dias) {
+  Object.assign(plan_estado, { hojeDia: dias, foco: null, recusadas: [], extras: 0 });
+  plan_desenhar();
+}
+function plan_cartaoAgora(a) {
+  const t = plan_tarefa(a.tarefa_id), hoje = plan_hojeTexto();
+  const quando = a.dia < hoje ? `Ficou de ${plan_dataCurta(a.dia)}` : a.dia > hoje ? "Amanhã" : "Hoje";
+  return `
+    <section class="plan_agora">
+      <div class="plan_agora_hora">${quando} · ${a.hora.slice(0, 5)} · ${plan_textoMinutos(a.minutos)}</div>
+      <div class="plan_agora_nome">${plan_esc(t.nome)}</div>
+      <div class="plan_agora_passo">👉 ${plan_esc(t.primeiro_passo)}</div>
+      ${t.onde_parei ? `<p class="plan_agora_parei">📍 Parei em: ${plan_esc(t.onde_parei)}</p>` : ""}
+      <div class="plan_agora_botoes">
+        <button class="plan_botao" onclick="plan_fiz('${a.id}')">Fiz</button>
+        <button class="plan_botao" onclick="plan_folhaParte('${a.id}')">Fiz parte</button>
+        <button class="plan_botao" onclick="plan_folhaNaoFiz('${a.id}')">Não fiz</button>
+        <button class="plan_botao" onclick="plan_folhaHora('${t.id}','${a.id}')">Adiar</button>
+      </div>
+    </section>`;
+}
+function plan_linhaAgenda(a) {
+  return `<button class="plan_cartao plan_item" onclick="plan_estado.foco='${a.id}'; plan_desenhar(); window.scrollTo(0,0)">
+    <span class="plan_item_hora">${a.hora.slice(0, 5)}</span>
+    <span class="plan_item_texto">${plan_esc(plan_tarefa(a.tarefa_id).nome)}</span>
+    <span class="plan_suave">${a.dia < plan_hojeTexto() ? plan_dataCurta(a.dia) : plan_textoMinutos(a.minutos)}</span></button>`;
+}
+function plan_telaHoje() {
+  const dias = plan_estado.hojeDia, data = plan_dataEm(dias);
+  const abertas = plan_agendaAberta(data);
+  const atrasadas = dias === 0 ? plan_dados.agenda.filter(a => a.situacao === "aceita" && a.dia < data && plan_tarefa(a.tarefa_id)) : [];
+  const foco = [...abertas, ...atrasadas].find(a => a.id === plan_estado.foco) || abertas[0];
+  const depois = abertas.filter(a => a !== foco), semRegistro = atrasadas.filter(a => a !== foco);
+  const p = plan_proposta = plan_montarDia(dias);
+  const feitas = dias === 0 ? plan_dados.registros.filter(x => !x.anulado_em && x.resultado !== "nao_fiz"
+    && plan_dataLocal(x.registrado_em) === data && plan_tarefa(x.tarefa_id)) : [];
+  const nomeDia = dias === 0 ? "hoje" : "amanhã";
+
+  let vazio = "";
+  if (!foco && !p.itens.length) {
+    vazio = !plan_dados.tarefas.some(t => !t.arquivada_em && !t.concluida_em)
+      ? `<p><strong>Nenhuma tarefa para fazer.</strong></p><button class="plan_botao" onclick="plan_abrirTarefa()">Nova tarefa</button>`
+      : p.vagas <= 0 ? `<p><strong>Você já cuidou do que estava combinado para ${nomeDia}.</strong></p><p>Descansar também vale.</p>`
+      : p.naoCoube.length ? `<p><strong>Não cabe mais nada no tempo livre de ${nomeDia}.</strong></p>`
+      : `<p><strong>Nada para propor ${nomeDia}.</strong></p>`;
+    if (dias === 0 && plan_dados.tarefas.length) vazio += `<button class="plan_botao plan_botao_contorno" onclick="plan_verDia(1)">Deixar amanhã pronto</button>`;
+    vazio = `<div class="plan_vazio">${vazio}</div>`;
+  }
+  return `
+    <div class="plan_chips">${["Hoje", "Amanhã"].map((n, d) =>
+      `<button class="plan_chip ${d === dias ? "plan_escolhido" : ""}" aria-pressed="${d === dias}" onclick="plan_verDia(${d})">${n}, ${plan_dataCurta(plan_dataEm(d))}</button>`).join("")}</div>
+    ${foco ? plan_cartaoAgora(foco) : ""}
+    ${depois.length ? `<h2 class="plan_titulo_secao">Também combinado</h2>${depois.map(plan_linhaAgenda).join("")}` : ""}
+    ${p.itens.length ? `<h2 class="plan_titulo_secao">Minha proposta para ${nomeDia}</h2>
+      ${p.itens.map(i => `<div class="plan_cartao plan_item">
+        <span class="plan_item_hora">${plan_paraHora(i.hora)}</span>
+        <span class="plan_item_texto"><strong>${plan_esc(i.tarefa.nome)}</strong>
+          <span class="plan_suave" style="display:block">${plan_textoMinutos(i.minutos)}</span>
+          ${i.motivo ? `<span class="plan_motivo">${i.motivo}</span>` : ""}</span>
+        <button class="plan_botao plan_botao_contorno plan_botao_pequeno" aria-label="Trocar ${plan_esc(i.tarefa.nome)}" onclick="plan_trocar('${i.tarefa.id}')">Trocar</button></div>`).join("")}
+      <button class="plan_botao plan_botao_largo" onclick="plan_aceitar()">${p.itens.length === 1 ? "Aceitar" : `Aceitar as ${p.itens.length}`}</button>` : ""}
+    ${plan_estado.recusadas.length ? `<button class="plan_voltar" onclick="plan_estado.recusadas=[]; plan_desenhar()">Trazer de volta as que troquei</button>` : ""}
+    ${vazio}
+    ${p.vagas <= 0 && !p.itens.length && p.sobra ? `<button class="plan_botao plan_botao_contorno plan_botao_largo" onclick="plan_estado.extras++; plan_desenhar()">Me dá mais uma</button>` : ""}
+    ${p.naoCoube.length && (foco || p.itens.length) ? `<p class="plan_suave">Não coube no tempo livre: ${p.naoCoube.map(t => `${plan_esc(t.nome)} (${plan_textoMinutos(t.minutos_estimados)})`).join(", ")}.</p>` : ""}
+    ${semRegistro.length ? `<h2 class="plan_titulo_secao">Ficou sem registro</h2>${semRegistro.map(plan_linhaAgenda).join("")}` : ""}
+    ${feitas.length ? `<h2 class="plan_titulo_secao">Feito hoje</h2>${feitas.map(x => `
+      <button class="plan_cartao plan_item" onclick="plan_folhaTempo('${x.id}')">
+        <span class="plan_item_texto">✓ ${plan_esc(plan_tarefa(x.tarefa_id).nome)}${x.resultado === "fiz_parte" ? " (parte)" : ""}</span>
+        <span class="plan_suave">${x.minutos_reais ? plan_textoMinutos(x.minutos_reais) : "pôr o tempo"}</span></button>`).join("")}` : ""}`;
+}
+function plan_trocar(tarefaId) { plan_estado.recusadas.push(tarefaId); plan_desenhar(); }
+function plan_aceitar() {
+  const { data, itens } = plan_proposta;
+  plan_acao(async () => {
+    const novas = await plan_executar(plan_banco.from("plan_agenda").insert(itens.map(i => ({
+      tarefa_id: i.tarefa.id, dia: data, hora: plan_paraHora(i.hora), minutos: i.minutos, situacao: "aceita"
+    }))).select());
+    plan_dados.agenda.push(...novas);
+    plan_desenhar();
+    window.scrollTo(0, 0);
+    plan_avisar("Combinado!");
+  });
+}
+
+/* ----- Registrar o que aconteceu ----- */
+// Grava o registro, encerra o horário e atualiza a tarefa.
+// Se este horário já tinha um registro anulado, ele é reaproveitado.
+async function plan_registrar(agendaId, campos, camposTarefa = null) {
+  const a = plan_dados.agenda.find(x => x.id === agendaId);
+  const velho = plan_dados.registros.find(x => x.agenda_id === agendaId);
+  const registro = await plan_gravar("plan_registros", velho && velho.id, {
+    tarefa_id: a.tarefa_id, agenda_id: a.id, motivo: null, minutos_reais: null, onde_parei: null,
+    anulado_em: null, registrado_em: new Date().toISOString(), ...campos
+  });
+  if (camposTarefa) await plan_gravar("plan_tarefas", a.tarefa_id, camposTarefa);
+  await plan_gravar("plan_agenda", a.id, { situacao: "encerrada" });
+  plan_estado.foco = null;
+  return registro;
+}
+function plan_desfazerRegistro(registro, tarefaAntes, agendaNova = null) {
+  plan_acao(async () => {
+    if (agendaNova) await plan_gravar("plan_agenda", agendaNova.id, { situacao: "cancelada" });
+    await plan_gravar("plan_agenda", registro.agenda_id, { situacao: "aceita" });
+    await plan_gravar("plan_tarefas", registro.tarefa_id, tarefaAntes);
+    await plan_gravar("plan_registros", registro.id, { anulado_em: new Date().toISOString() });
+    plan_fecharFolha();
+    plan_desenhar();
+    plan_avisar("Desfeito");
+  });
+}
+function plan_antes(agendaId) {
+  const t = plan_tarefa(plan_dados.agenda.find(a => a.id === agendaId).tarefa_id);
+  return { onde_parei: t.onde_parei, concluida_em: t.concluida_em };
+}
+
+// FIZ: guarda na hora, com 1 toque. O tempo é perguntado depois, e dá para pular.
+function plan_fiz(agendaId) {
+  plan_acao(async () => {
+    const antes = plan_antes(agendaId);
+    const t = plan_tarefa(plan_dados.agenda.find(a => a.id === agendaId).tarefa_id);
+    const registro = await plan_registrar(agendaId, { resultado: "fiz" },
+      t.repeticao === "uma_vez" ? { concluida_em: new Date().toISOString() } : null);
+    plan_desenhar();
+    plan_folhaTempo(registro.id, () => plan_desfazerRegistro(registro, antes));
+  });
+}
+let plan_aoDesfazerFolha = null;
+function plan_folhaTempo(registroId, desfazer = null) {
+  const x = plan_dados.registros.find(y => y.id === registroId);
+  plan_aoDesfazerFolha = desfazer;
+  plan_abrirFolha(`
+    <h2>${desfazer ? "Feito! 🎉 " : ""}Quanto tempo levou ${plan_esc(plan_tarefa(x.tarefa_id).nome)}?</h2>
+    <div class="plan_chips">${[5, 15, 25, 45, 60, 90, 120, 180].map(m =>
+      `<button class="plan_chip ${x.minutos_reais === m ? "plan_escolhido" : ""}" onclick="plan_guardarTempo('${x.id}',${m})">${plan_textoMinutos(m)}</button>`).join("")}</div>
+    <div class="plan_grupo_botoes">
+      <button class="plan_botao plan_botao_contorno" onclick="plan_fecharFolha()">${desfazer ? "Pular" : "Fechar"}</button>
+      ${desfazer ? `<button class="plan_voltar" onclick="plan_aoDesfazerFolha()">Desfazer, ainda não fiz</button>` : ""}
+    </div>`);
+}
+function plan_guardarTempo(registroId, minutos) {
+  plan_acao(async () => {
+    await plan_gravar("plan_registros", registroId, { minutos_reais: minutos });
+    plan_fecharFolha(); plan_desenhar(); plan_avisar(`Guardado: ${plan_textoMinutos(minutos)}`);
+  });
+}
+
+// FIZ PARTE: pergunta onde parou
+function plan_folhaParte(agendaId) {
+  const t = plan_tarefa(plan_dados.agenda.find(a => a.id === agendaId).tarefa_id);
+  plan_abrirFolha(`
+    <h2>Fazer parte também conta. Onde você parou?</h2>
+    <form onsubmit="event.preventDefault(); plan_fizParte('${agendaId}')">
+      <input class="plan_entrada" id="plan_parte_texto" aria-label="Onde parei" value="${plan_esc(t.onde_parei || "")}" placeholder="Exercício 3">
+      <div class="plan_grupo_botoes"><button class="plan_botao" type="submit">Guardar</button>
+      <button class="plan_botao plan_botao_contorno" type="button" onclick="plan_fecharFolha()">Cancelar</button></div>
+    </form>`);
+  document.getElementById("plan_parte_texto").focus();
+}
+function plan_fizParte(agendaId) {
+  const texto = document.getElementById("plan_parte_texto").value.trim() || null;
+  plan_acao(async () => {
+    const antes = plan_antes(agendaId);
+    const registro = await plan_registrar(agendaId, { resultado: "fiz_parte", onde_parei: texto }, { onde_parei: texto });
+    plan_fecharFolha(); plan_desenhar();
+    plan_avisar("Guardado", () => plan_desfazerRegistro(registro, antes));
+  });
+}
+
+// NÃO FIZ: só o motivo. "Adiei" leva para a escolha da nova hora.
+const plan_MOTIVOS = { cansada: "Cansada", sem_tempo: "Sem tempo", imprevisto: "Imprevisto", esqueci: "Esqueci" };
+function plan_folhaNaoFiz(agendaId) {
+  const a = plan_dados.agenda.find(x => x.id === agendaId);
+  plan_abrirFolha(`
+    <h2>Tudo bem. O que aconteceu?</h2>
+    <div class="plan_chips">${Object.entries(plan_MOTIVOS).map(([v, n]) =>
+      `<button class="plan_chip" onclick="plan_naoFiz('${agendaId}','${v}')">${n}</button>`).join("")}
+      <button class="plan_chip" onclick="plan_folhaHora('${a.tarefa_id}','${agendaId}')">Adiei</button></div>
+    <div class="plan_grupo_botoes"><button class="plan_botao plan_botao_contorno" onclick="plan_fecharFolha()">Cancelar</button></div>`);
+}
+function plan_naoFiz(agendaId, motivo) {
+  plan_acao(async () => {
+    const antes = plan_antes(agendaId);
+    const registro = await plan_registrar(agendaId, { resultado: "nao_fiz", motivo });
+    plan_fecharFolha(); plan_desenhar();
+    plan_avisar("Anotado", () => plan_desfazerRegistro(registro, antes));
+  });
+}
+
+// ADIAR (ou marcar hora para uma tarefa): sempre com dia e hora certos
+function plan_folhaHora(tarefaId, agendaId = "") {
+  const d = new Date(), agora = d.getHours() * 60 + d.getMinutes();
+  const redondo = m => Math.ceil((agora + m) / 5) * 5;
+  const rapidas = [[30, "Em 30 min"], [60, "Em 1 hora"], [120, "Em 2 horas"]].filter(([m]) => redondo(m) < 1440)
+    .map(([m, n]) => `<button class="plan_chip" onclick="plan_marcar('${tarefaId}','${agendaId}','${plan_hojeTexto()}','${plan_paraHora(redondo(m))}')">${n} (${plan_paraHora(redondo(m))})</button>`).join("");
+  plan_abrirFolha(`
+    <h2>${agendaId ? "Adiar" : "Marcar"} ${plan_esc(plan_tarefa(tarefaId).nome)} para quando?</h2>
+    <div class="plan_chips">${rapidas}</div>
+    <form style="margin-top:16px" onsubmit="event.preventDefault(); plan_marcar('${tarefaId}','${agendaId}',document.getElementById('plan_hora_dia').value,document.getElementById('plan_hora_hora').value)">
+      <div class="plan_duas">
+        <label class="plan_campo"><span>Dia</span><input class="plan_entrada" id="plan_hora_dia" type="date" required min="${plan_hojeTexto()}" value="${plan_dataEm(1)}"></label>
+        <label class="plan_campo"><span>Hora</span><input class="plan_entrada" id="plan_hora_hora" type="time" required value="20:00"></label>
+      </div>
+      <div class="plan_grupo_botoes" style="margin-top:0"><button class="plan_botao" type="submit">Marcar neste dia e hora</button>
+      <button class="plan_botao plan_botao_contorno" type="button" onclick="plan_fecharFolha()">Cancelar</button></div>
+    </form>`);
+}
+function plan_marcar(tarefaId, agendaId, dia, hora) {
+  plan_acao(async () => {
+    const velha = plan_dados.agenda.find(a => a.id === agendaId);
+    const nova = await plan_gravar("plan_agenda", null, {
+      tarefa_id: tarefaId, dia, hora, minutos: velha ? velha.minutos : plan_tarefa(tarefaId).minutos_estimados,
+      situacao: "aceita", adiada_de: velha ? velha.id : null
+    });
+    let desfazer = () => plan_acao(async () => {
+      await plan_gravar("plan_agenda", nova.id, { situacao: "cancelada" });
+      plan_desenhar(); plan_avisar("Desfeito");
+    });
+    if (velha) {
+      const antes = plan_antes(agendaId);
+      const registro = await plan_registrar(agendaId, { resultado: "nao_fiz", motivo: "adiei" });
+      desfazer = () => plan_desfazerRegistro(registro, antes, nova);
+    }
+    plan_fecharFolha();
+    plan_ir("hoje");
+    const quando = dia === plan_hojeTexto() ? "hoje" : dia === plan_dataEm(1) ? "amanhã" : plan_dataCurta(dia);
+    plan_avisar(`Marcado: ${quando} às ${hora.slice(0, 5)}`, desfazer);
+  });
+}
+
+// A folha que sobe de baixo
+function plan_abrirFolha(html) {
+  const lugar = document.getElementById("plan_folha");
+  lugar.innerHTML = `<div class="plan_folha" role="dialog" aria-modal="true">${html}</div>`;
+  lugar.classList.add("plan_visivel");
+}
+function plan_fecharFolha() {
+  const lugar = document.getElementById("plan_folha");
+  lugar.classList.remove("plan_visivel");
+  lugar.innerHTML = "";
+}
+document.addEventListener("keydown", e => { if (e.key === "Escape") plan_fecharFolha(); });
+// A cada minuto, a proposta se ajusta ao relógio
+setInterval(() => {
+  if (plan_estado.tela === "hoje" && !plan_ocupado && document.visibilityState === "visible") plan_desenhar();
+}, 60000);
 
 /* =========================================================
    7. TELA TAREFAS
@@ -583,7 +1021,7 @@ function plan_abrirTarefa(id = null) {
   plan_rascunho = t
     ? { ...t, onde_parei: t.onde_parei || "", dias_semana: [...(t.dias_semana || [])], vezes_por_semana: t.vezes_por_semana || 3, prazo: t.prazo || "" }
     : { id: null, nome: "", primeiro_passo: "", onde_parei: "", categoria: "outro", prioridade: 2, minutos_estimados: 25,
-        energia: "normal", repeticao: "uma_vez", dias_semana: [], vezes_por_semana: 3, periodo_preferido: "qualquer", prazo: "" };
+        energia: "normal", repeticao: "uma_vez", dias_semana: [], vezes_por_semana: 3, periodo_preferido: "qualquer", prazo: "", no_celular: false };
   plan_estado.mais = !!t;
   plan_ir("tarefa");
 }
@@ -662,9 +1100,11 @@ function plan_telaTarefa() {
         ${plan_campoChips("periodo_preferido", "Quando rende mais?", plan_PERIODOS)}
         ${plan_campoChips("categoria", "Categoria", plan_CATEGORIAS)}
         ${plan_campoChips("prioridade", "Prioridade", plan_PRIORIDADES)}
+        ${plan_campoChips("no_celular", "Dá para fazer no celular, no trabalho?", { true: "Sim", false: "Não" })}
         ${plan_campoChips("energia", "Quanta energia pede?", plan_ENERGIAS)}
       </details>
       ${plan_botoesFormulario("plan_tarefas")}
+      ${r.id ? `<div class="plan_grupo_botoes"><button type="button" class="plan_botao plan_botao_contorno" onclick="plan_folhaHora('${r.id}')">Marcar dia e hora</button></div>` : ""}
     </form>`;
 }
 
@@ -770,10 +1210,10 @@ window.addEventListener("offline", plan_conferirInternet);
 // Ao voltar para o app, busca as novidades (menos no meio de um formulário)
 document.addEventListener("visibilitychange", async () => {
   if (document.visibilityState !== "visible" || plan_ocupado) return;
-  if (!["tarefas", "semana"].includes(plan_estado.tela)) return;
+  if (!["hoje", "tarefas", "semana"].includes(plan_estado.tela)) return;
   try {
     await plan_carregarTudo();
-    if (["tarefas", "semana"].includes(plan_estado.tela)) plan_desenhar();
+    if (["hoje", "tarefas", "semana"].includes(plan_estado.tela)) plan_desenhar();
   } catch (e) { /* tenta na próxima vez */ }
 });
 

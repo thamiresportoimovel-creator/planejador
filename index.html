@@ -78,6 +78,12 @@ button:focus-visible, summary:focus-visible { outline: 3px solid var(--plan_azul
   border: 1px solid rgba(255,255,255,.35); background: transparent; color: #fff;
   border-radius: 999px; padding: 6px 12px; font-size: 14px; cursor: pointer;
 }
+.plan_topo_lado { display: flex; align-items: center; gap: 8px; }
+.plan_inicio {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 6px;
+  color: #fff; text-decoration: none; font-size: 14px; font-weight: 600; white-space: nowrap;
+}
+.plan_inicio:focus-visible { outline: 3px solid #fff; border-radius: 8px; }
 .plan_offline {
   display: none; background: var(--plan_amarelo); color: var(--plan_texto_no_amarelo);
   text-align: center; padding: 8px 12px; font-size: 14px; font-weight: 600;
@@ -282,7 +288,10 @@ body.plan_salvando .plan_tela button { opacity: .7; }
 
 <header class="plan_topo">
   <h1>Planejado<span>r</span></h1>
-  <button class="plan_botao_tema" id="plan_botao_tema" onclick="plan_trocarTema()">🌓 Automático</button>
+  <div class="plan_topo_lado">
+    <a class="plan_inicio" href="../inicio/">🏠 Início</a>
+    <button class="plan_botao_tema" id="plan_botao_tema" onclick="plan_trocarTema()">🌓 Automático</button>
+  </div>
 </header>
 <div class="plan_offline" id="plan_offline">Sem internet: tente de novo quando a conexão voltar</div>
 
@@ -709,7 +718,10 @@ async function plan_iniciarSessao() {
   try {
     await plan_carregarTudo();
     const ligada = plan_dados.agenda.find(a => a.situacao === "aceita" && a.foco_inicio);
-    if (ligada) plan_abrirFoco(ligada.id); else plan_ir("hoje"); // o relógio estava ligado: volta para ele
+    const querAgora = location.hash === "#agora"; // veio do painel de entrada, pelo endereço /planejador/#agora
+    if (querAgora) history.replaceState(null, "", location.pathname + location.search); // usa uma vez só
+    if (ligada) plan_abrirFoco(ligada.id); // o relógio estava ligado: volta para ele
+    else plan_ir(querAgora ? "agora" : "hoje");
   } catch (erro) {
     console.error("[plan] carregar:", erro);
     plan_ir("erro");

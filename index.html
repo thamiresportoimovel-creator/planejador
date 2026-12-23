@@ -215,6 +215,14 @@ details.plan_mais > summary { cursor: pointer; color: var(--plan_azul); font-wei
 .plan_agora a.plan_botao { text-decoration: none; }
 .plan_resumo_gravar { background: var(--plan_azul_claro); border-radius: 10px; padding: 12px 14px; margin: 0 0 8px; }
 .plan_resumo_gravar ul { margin: 6px 0 0; padding-left: 20px; }
+/* Compras */
+.plan_compra { display: flex; align-items: center; gap: 4px; padding: 4px 12px 4px 4px; }
+.plan_compra_marcar { flex: none; width: 48px; height: 48px; border: 0; background: none; cursor: pointer; padding: 11px; }
+.plan_compra_marcar span { display: block; width: 26px; height: 26px; border: 2.5px solid var(--plan_azul); border-radius: 50%; }
+.plan_compra_marcar:active span { background: var(--plan_azul); }
+.plan_compra_nome { flex: 1; min-width: 0; min-height: 48px; border: 0; background: none; text-align: left; cursor: pointer; padding: 6px 0; overflow-wrap: anywhere; }
+.plan_compra_urgente { border-left: 6px solid var(--plan_vermelho); }
+.plan_compra_nova { display: grid; gap: 10px; }
 /* Modo foco: só a tarefa, mais nada */
 body.plan_em_foco { background: #1E3A8A; }
 body.plan_em_foco .plan_topo { display: none; }
@@ -274,7 +282,8 @@ body.plan_salvando .plan_tela button { opacity: .7; }
   <button id="plan_nav_hoje" onclick="plan_ir('hoje')"><span class="plan_icone_barra">☀️</span>Hoje</button>
   <button id="plan_nav_agora" onclick="plan_ir('agora')"><span class="plan_icone_barra">⚡</span>E agora?</button>
   <button id="plan_nav_tarefas" onclick="plan_ir('tarefas')"><span class="plan_icone_barra">✅</span>Tarefas</button>
-  <button id="plan_nav_semana" onclick="plan_ir('semana')"><span class="plan_icone_barra">🗓️</span>Minha semana</button>
+  <button id="plan_nav_compras" onclick="plan_ir('compras')"><span class="plan_icone_barra">🛒</span>Compras</button>
+  <button id="plan_nav_mais" onclick="plan_ir('mais')"><span class="plan_icone_barra">☰</span>Mais</button>
 </nav>
 
 <div class="plan_aviso" id="plan_aviso" role="status"><span id="plan_aviso_texto"></span><button id="plan_aviso_desfazer">Desfazer</button></div>
@@ -320,8 +329,8 @@ const plan_DIAS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"]; // 0 = dom
    Cada mudança é gravada primeiro no armário; só depois que
    ele confirma, a mesa é atualizada.
    ========================================================= */
-const plan_dados = { tarefas: [], horarios: [], agenda: [], registros: [], costura: [], costuraFalhou: false, estudo: [], estudoFalhou: false, sugestoes: [] };
-const plan_LISTA_DA_TABELA = { plan_tarefas: "tarefas", plan_horarios_fixos: "horarios", plan_agenda: "agenda", plan_registros: "registros" };
+const plan_dados = { tarefas: [], horarios: [], agenda: [], registros: [], costura: [], costuraFalhou: false, estudo: [], estudoFalhou: false, compras: [], comprasFalhou: false, sugestoes: [] };
+const plan_LISTA_DA_TABELA = { plan_tarefas: "tarefas", plan_horarios_fixos: "horarios", plan_agenda: "agenda", plan_registros: "registros", plan_compras: "compras" };
 
 async function plan_executar(consulta) {
   const { data, error } = await consulta;
@@ -329,7 +338,7 @@ async function plan_executar(consulta) {
   return data;
 }
 async function plan_carregarTudo() {
-  const costura = Promise.all([plan_lerCostura(), plan_lerEstudo(), plan_lerSugestoes()]);
+  const costura = Promise.all([plan_lerCostura(), plan_lerEstudo(), plan_lerSugestoes(), plan_lerCompras()]);
   const [tarefas, horarios, agenda, registros] = await Promise.all([
     plan_executar(plan_banco.from("plan_tarefas").select("*").order("criado_em")),
     plan_executar(plan_banco.from("plan_horarios_fixos").select("*").order("inicio")),
@@ -345,6 +354,17 @@ async function plan_lerSugestoes() {
   try {
     plan_dados.sugestoes = await plan_executar(plan_banco.from("plan_sugestoes").select("*").gte("criado_em", plan_dataEm(-30)).order("criado_em"));
   } catch (erro) { console.error("[plan] sugestões:", erro); plan_dados.sugestoes = []; }
+}
+// Compras: o que falta e o que foi comprado nos últimos 60 dias
+async function plan_lerCompras() {
+  try {
+    plan_dados.compras = await plan_executar(plan_banco.from("plan_compras").select("*")
+      .or(`comprado_em.is.null,comprado_em.gte.${plan_dataEm(-60)}`).order("criado_em"));
+    plan_dados.comprasFalhou = false;
+  } catch (erro) {
+    console.error("[plan] compras:", erro);
+    plan_dados.comprasFalhou = true;
+  }
 }
 // Inglês e Obi: SÓ LEITURA, pela janela est_resumo. Se falhar, o app avisa e segue.
 async function plan_lerEstudo() {
@@ -546,11 +566,12 @@ function plan_encerrarPausa(id) {
 
 // Arquivar = guardar no armário. Nada é apagado: a ficha só ganha a data
 // em que foi arquivada. Restaurar é esvaziar essa data.
-const plan_CAMPO_ARQUIVO = { plan_tarefas: "arquivada_em", plan_horarios_fixos: "arquivado_em" };
+const plan_CAMPO_ARQUIVO = { plan_tarefas: "arquivada_em", plan_horarios_fixos: "arquivado_em", plan_compras: "arquivado_em" };
+const plan_TELA_DA_TABELA = { plan_tarefas: "tarefas", plan_horarios_fixos: "semana", plan_compras: "compras" };
 function plan_arquivar(tabela, id, arquivar) {
   plan_acao(async () => {
     const ficha = await plan_gravar(tabela, id, { [plan_CAMPO_ARQUIVO[tabela]]: arquivar ? new Date().toISOString() : null });
-    plan_ir(tabela === "plan_tarefas" ? "tarefas" : "semana");
+    plan_ir(plan_TELA_DA_TABELA[tabela]);
     plan_avisar(`${ficha.nome}: ${arquivar ? "arquivado" : "de volta"}`,
       arquivar ? () => plan_arquivar(tabela, id, false) : null);
   });
@@ -559,7 +580,7 @@ function plan_arquivar(tabela, id, arquivar) {
 /* =========================================================
    5. NAVEGAÇÃO ENTRE TELAS
    ========================================================= */
-const plan_estado = { tela: "carregando", dia: 0, hojeDia: 0, foco: null, recusadas: [], extras: 0, encomenda: null, tempo: 0, energia: "", agoraRecusadas: [], descansando: false, revelado: "", email: "", mensagem: "", mais: false };
+const plan_estado = { tela: "carregando", dia: 0, hojeDia: 0, foco: null, recusadas: [], extras: 0, encomenda: null, tempo: 0, energia: "", agoraRecusadas: [], descansando: false, revelado: "", compra: { nome: "", urgencia: "preciso", tipo: "dia_a_dia" }, email: "", mensagem: "", mais: false };
 const plan_TELAS_SEM_BARRA = ["login", "carregando", "erro", "foco"];
 
 function plan_ir(tela) {
@@ -572,7 +593,8 @@ function plan_desenhar() {
   const telas = {
     login: plan_telaLogin, carregando: plan_telaCarregando, erro: plan_telaErro,
     hoje: plan_telaHoje, foco: plan_telaFoco, agora: plan_telaAgora, tarefas: plan_telaTarefas, tarefa: plan_telaTarefa, estudo: plan_telaEstudo,
-    semana: plan_telaSemana, horario: plan_telaHorario, pausa: plan_telaPausa
+    semana: plan_telaSemana, horario: plan_telaHorario, pausa: plan_telaPausa,
+    compras: plan_telaCompras, compra: plan_telaCompra, mais: plan_telaMais
   };
   // Se a tarefa do foco já foi encerrada (aqui ou em outro aparelho), volta ao Hoje
   if (plan_estado.tela === "foco" && !plan_agendaDoFoco()) { plan_estado.tela = "hoje"; plan_soltarTela(); }
@@ -583,7 +605,8 @@ function plan_desenhar() {
   document.getElementById("plan_nav_hoje").classList.toggle("plan_ativo", tela === "hoje");
   document.getElementById("plan_nav_agora").classList.toggle("plan_ativo", tela === "agora");
   document.getElementById("plan_nav_tarefas").classList.toggle("plan_ativo", ["tarefas", "tarefa", "estudo"].includes(tela));
-  document.getElementById("plan_nav_semana").classList.toggle("plan_ativo", ["semana", "horario", "pausa"].includes(tela));
+  document.getElementById("plan_nav_compras").classList.toggle("plan_ativo", ["compras", "compra"].includes(tela));
+  document.getElementById("plan_nav_mais").classList.toggle("plan_ativo", ["mais", "semana", "horario", "pausa"].includes(tela));
 }
 
 /* =========================================================
@@ -626,7 +649,7 @@ async function plan_entrar() {
 async function plan_sair() {
   // "local" = sai só neste aparelho (os outros continuam conectados)
   try { await plan_banco.auth.signOut({ scope: "local" }); } catch (e) { /* segue para a tela de entrar */ }
-  Object.assign(plan_dados, { tarefas: [], horarios: [], agenda: [], registros: [], costura: [], costuraFalhou: false, estudo: [], estudoFalhou: false, sugestoes: [] });
+  Object.assign(plan_dados, { tarefas: [], horarios: [], agenda: [], registros: [], costura: [], costuraFalhou: false, estudo: [], estudoFalhou: false, compras: [], comprasFalhou: false, sugestoes: [] });
   plan_fecharFolha();
   plan_ir("login");
 }
@@ -1051,6 +1074,7 @@ function plan_telaHoje() {
     <div class="plan_chips">${["Hoje", "Amanhã"].map((n, d) =>
       `<button class="plan_chip ${d === dias ? "plan_escolhido" : ""}" aria-pressed="${d === dias}" onclick="plan_verDia(${d})">${n}, ${plan_dataCurta(plan_dataEm(d))}</button>`).join("")}</div>
     ${dias === 0 ? plan_blocoCostura() : ""}
+    ${dias === 0 ? plan_avisoCompras() : ""}
     ${dias === 0 && plan_dados.estudoFalhou ? `<p class="plan_suave">Não consegui ler o Estudo agora. O resto funciona normalmente.</p>` : ""}
     ${plan_convitePraLigar()}
     ${foco ? plan_cartaoAgora(foco) : ""}
@@ -1533,12 +1557,7 @@ function plan_telaTarefas() {
     ${plan_listaEstudos()}
     ${grupos || `<div class="plan_vazio"><p><strong>Nenhuma tarefa ainda.</strong></p>
       <p>Comece com uma só, a que você mais adia. Escreva um primeiro passo bem pequeno, como "abrir a apostila na pág. 34".</p></div>`}
-    ${plan_listaArquivados("plan_tarefas", plan_dados.tarefas.filter(t => t.arquivada_em))}
-    <div class="plan_vazio">
-      <p>${plan_esc(plan_estado.email)}</p>
-      <button class="plan_botao plan_botao_contorno plan_botao_pequeno" onclick="plan_sair()">Sair</button>
-      <p class="plan_suave">Sair daqui também sai da Costura neste navegador.</p>
-    </div>`;
+    ${plan_listaArquivados("plan_tarefas", plan_dados.tarefas.filter(t => t.arquivada_em))}`;
 }
 function plan_listaArquivados(tabela, lista) {
   if (!lista.length) return "";
@@ -1885,6 +1904,124 @@ function plan_salvarEstudo() {
 }
 
 /* =========================================================
+   8c. COMPRAS
+   A lista vai do mais urgente ao menos urgente. Um toque no
+   círculo marca como comprado; nada é apagado.
+   ========================================================= */
+const plan_URGENCIAS = { urgente: "Urgente", preciso: "Preciso", quero: "Quero" };
+const plan_TIPOS_COMPRA = { dia_a_dia: "Dia a dia", casa: "Casa", pessoal: "Pessoal", livro: "Livro" };
+const plan_ORIGENS_COMPRA = { marmita: "das marmitas", leitura: "das leituras" };
+
+function plan_faltaComprar(urgencia) {
+  return plan_dados.compras.filter(c => !c.comprado_em && !c.arquivado_em && (!urgencia || c.urgencia === urgencia));
+}
+// No Hoje, só aparece quando há algo urgente
+function plan_avisoCompras() {
+  const urgentes = plan_faltaComprar("urgente");
+  if (!urgentes.length) return "";
+  return `<button class="plan_cartao plan_compra_urgente" style="margin-top:12px" onclick="plan_ir('compras')">
+    <strong>🛒 ${urgentes.length === 1 ? "1 compra urgente" : `${urgentes.length} compras urgentes`}</strong>
+    <span class="plan_detalhes">${plan_esc(urgentes.slice(0, 3).map(c => c.nome).join(", "))}${urgentes.length > 3 ? "…" : ""}</span></button>`;
+}
+function plan_linhaCompra(c) {
+  return `<div class="plan_cartao plan_compra ${c.urgencia === "urgente" ? "plan_compra_urgente" : ""}">
+    <button class="plan_compra_marcar" aria-label="Comprei ${plan_esc(c.nome)}" onclick="plan_comprei('${c.id}')"><span></span></button>
+    <button class="plan_compra_nome" onclick="plan_abrirCompra('${c.id}')">${plan_esc(c.nome)}
+      <span class="plan_suave" style="display:block">${plan_TIPOS_COMPRA[c.tipo]}${plan_ORIGENS_COMPRA[c.origem] ? ` · ${plan_ORIGENS_COMPRA[c.origem]}` : ""}</span></button></div>`;
+}
+function plan_telaCompras() {
+  if (plan_dados.comprasFalhou) return `<div class="plan_vazio"><p><strong>Não consegui abrir as compras.</strong></p>
+    <button class="plan_botao plan_botao_contorno" onclick="plan_recarregarCompras()">Tentar de novo</button></div>`;
+  const nova = plan_estado.compra;
+  const comprados = plan_dados.compras.filter(c => c.comprado_em && !c.arquivado_em).sort((a, b) => b.comprado_em.localeCompare(a.comprado_em));
+  return `
+    <form class="plan_cartao plan_compra_nova" onsubmit="event.preventDefault(); plan_porCompra()">
+      <input class="plan_entrada" id="plan_compra_nome" aria-label="O que falta comprar" placeholder="O que falta comprar?" autocomplete="off"
+        value="${plan_esc(nova.nome)}" oninput="plan_estado.compra.nome = this.value">
+      <div class="plan_chips">${Object.entries(plan_URGENCIAS).map(([v, n]) =>
+        `<button type="button" class="plan_chip ${nova.urgencia === v ? "plan_escolhido" : ""}" aria-pressed="${nova.urgencia === v}" onclick="plan_estado.compra.urgencia='${v}'; plan_desenhar()">${n}</button>`).join("")}</div>
+      <div class="plan_duas">
+        <select class="plan_entrada" aria-label="Tipo" onchange="plan_estado.compra.tipo = this.value">${Object.entries(plan_TIPOS_COMPRA).map(([v, n]) =>
+          `<option value="${v}" ${nova.tipo === v ? "selected" : ""}>${n}</option>`).join("")}</select>
+        <button class="plan_botao" type="submit">Pôr na lista</button></div>
+    </form>
+    ${Object.entries(plan_URGENCIAS).map(([v, n]) => {
+      const lista = plan_faltaComprar(v);
+      return lista.length ? `<h2 class="plan_titulo_secao">${n} (${lista.length})</h2>${lista.map(plan_linhaCompra).join("")}` : "";
+    }).join("") || `<div class="plan_vazio"><p><strong>Nada para comprar.</strong></p></div>`}
+    ${comprados.length ? `<details class="plan_arquivadas"><summary>Comprados nos últimos 60 dias (${comprados.length})</summary>${comprados.map(c => `
+      <div class="plan_cartao plan_linha"><span style="min-width:0;overflow-wrap:anywhere">✓ ${plan_esc(c.nome)} <span class="plan_suave">${plan_dataCurta(plan_dataLocal(c.comprado_em))}</span></span>
+      <button class="plan_botao plan_botao_contorno plan_botao_pequeno" onclick="plan_voltarParaLista('${c.id}')">Voltar à lista</button></div>`).join("")}</details>` : ""}
+    ${plan_listaArquivados("plan_compras", plan_dados.compras.filter(c => c.arquivado_em))}`;
+}
+function plan_recarregarCompras() { plan_acao(async () => { await plan_lerCompras(); plan_desenhar(); }); }
+function plan_porCompra() {
+  const c = plan_estado.compra, nome = c.nome.trim();
+  if (!nome) return document.getElementById("plan_compra_nome").focus();
+  const igual = plan_faltaComprar().find(x => plan_palavras(x.nome).join(" ") === plan_palavras(nome).join(" "));
+  if (igual) return plan_avisar(`"${igual.nome}" já está na lista`);
+  plan_acao(async () => {
+    await plan_gravar("plan_compras", null, { nome, urgencia: c.urgencia, tipo: c.tipo });
+    c.nome = ""; // urgência e tipo ficam, para pôr vários seguidos
+    plan_desenhar();
+    document.getElementById("plan_compra_nome").focus();
+  });
+}
+function plan_comprei(id) {
+  plan_acao(async () => {
+    const c = await plan_gravar("plan_compras", id, { comprado_em: new Date().toISOString() });
+    plan_desenhar();
+    plan_avisar(`Comprado: ${c.nome}`, () => plan_voltarParaLista(id));
+  });
+}
+function plan_voltarParaLista(id) {
+  plan_acao(async () => {
+    const c = await plan_gravar("plan_compras", id, { comprado_em: null });
+    plan_desenhar();
+    plan_avisar(`${c.nome}: de volta à lista`);
+  });
+}
+function plan_abrirCompra(id) {
+  plan_rascunho = { ...plan_dados.compras.find(c => c.id === id) };
+  plan_ir("compra");
+}
+function plan_telaCompra() {
+  return `
+    <button class="plan_voltar" onclick="plan_ir('compras')">‹ Voltar</button>
+    <form class="plan_cartao" onsubmit="event.preventDefault(); plan_salvarCompra()">
+      ${plan_campoTexto("nome", "O que é?")}
+      ${plan_campoChips("urgencia", "Urgência", plan_URGENCIAS)}
+      ${plan_campoChips("tipo", "Tipo", plan_TIPOS_COMPRA)}
+      <p class="plan_erro" id="plan_form_erro" role="alert"></p>
+      <button class="plan_botao plan_botao_largo" type="submit">Guardar</button>
+      <div class="plan_grupo_botoes"><button type="button" class="plan_botao plan_botao_contorno" onclick="plan_arquivar('plan_compras','${plan_rascunho.id}',true)">Desisti, tirar da lista</button></div>
+    </form>`;
+}
+function plan_salvarCompra() {
+  const r = plan_rascunho, nome = r.nome.trim();
+  if (!nome) return plan_mostrarErro("Falta o nome.");
+  plan_acao(async () => {
+    await plan_gravar("plan_compras", r.id, { nome, urgencia: r.urgencia, tipo: r.tipo });
+    plan_ir("compras");
+    plan_avisar("Guardado");
+  });
+}
+
+/* =========================================================
+   8d. MAIS: as seções usadas de vez em quando
+   ========================================================= */
+function plan_telaMais() {
+  return `
+    <button class="plan_cartao" onclick="plan_ir('semana')"><strong>🗓️ Minha semana</strong>
+      <span class="plan_detalhes">Horários fixos, férias e tempo livre</span></button>
+    <div class="plan_vazio">
+      <p>${plan_esc(plan_estado.email)}</p>
+      <button class="plan_botao plan_botao_contorno plan_botao_pequeno" onclick="plan_sair()">Sair</button>
+      <p class="plan_suave">Sair daqui também sai da Costura e do Estudo neste navegador.</p>
+    </div>`;
+}
+
+/* =========================================================
    9. TELA MINHA SEMANA
    ========================================================= */
 function plan_telaSemana() {
@@ -1900,6 +2037,7 @@ function plan_telaSemana() {
       <span class="plan_faixa_hora">${plan_paraHora(f.ini)}–${plan_paraHora(f.fim)}</span>
       <span>${f.livre ? `Livre · ${plan_textoMinutos(f.fim - f.ini)}` : plan_esc(f.nome)}</span></div>`).join("")}` : "";
   return `
+    <button class="plan_voltar" onclick="plan_ir('mais')">‹ Voltar</button>
     <button class="plan_botao plan_botao_largo" onclick="plan_abrirHorario()">Novo horário fixo</button>
     ${ativos.length ? `<h2 class="plan_titulo_secao">Horários fixos</h2>` + ativos.map(h => `
       <button class="plan_cartao" onclick="plan_abrirHorario('${h.id}')">
@@ -1986,10 +2124,10 @@ window.addEventListener("offline", plan_conferirInternet);
 // Ao voltar para o app, busca as novidades (menos no meio de um formulário)
 document.addEventListener("visibilitychange", async () => {
   if (document.visibilityState !== "visible" || plan_ocupado) return;
-  if (!["hoje", "foco", "tarefas", "semana"].includes(plan_estado.tela)) return;
+  if (!["hoje", "foco", "tarefas", "semana", "compras"].includes(plan_estado.tela)) return;
   try {
     await plan_carregarTudo();
-    if (["hoje", "foco", "tarefas", "semana"].includes(plan_estado.tela)) plan_desenhar();
+    if (["hoje", "foco", "tarefas", "semana", "compras"].includes(plan_estado.tela)) plan_desenhar();
   } catch (e) { /* tenta na próxima vez */ }
 });
 

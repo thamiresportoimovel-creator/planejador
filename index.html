@@ -201,6 +201,15 @@ details.plan_mais > summary { cursor: pointer; color: var(--plan_azul); font-wei
 .plan_parte_linha span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .plan_parte_linha button { flex: none; width: 44px; height: 44px; border: 0; background: none; color: var(--plan_suave); cursor: pointer; font-size: 18px; }
 .plan_parte_nova { display: flex; gap: 8px; margin: 8px 0; }
+/* Encomendas da Costura */
+.plan_costura { border-left: 6px solid var(--plan_amarelo); }
+.plan_costura a { margin-top: 12px; text-decoration: none; }
+.plan_costura_passo { display: block; font-size: 20px; font-weight: 700; line-height: 1.25; margin: 2px 0; overflow-wrap: anywhere; }
+/* E agora? */
+.plan_opcao { border: 1.5px solid var(--plan_borda); }
+.plan_opcao_passo { display: block; font-size: 18px; margin: 2px 0; overflow-wrap: anywhere; }
+.plan_opcao .plan_botao { margin-top: 12px; }
+.plan_foco a.plan_botao { text-decoration: none; }
 /* Modo foco: só a tarefa, mais nada */
 body.plan_em_foco { background: #1E3A8A; }
 body.plan_em_foco .plan_topo { display: none; }
@@ -258,6 +267,7 @@ body.plan_salvando .plan_tela button { opacity: .7; }
 
 <nav class="plan_barra">
   <button id="plan_nav_hoje" onclick="plan_ir('hoje')"><span class="plan_icone_barra">☀️</span>Hoje</button>
+  <button id="plan_nav_agora" onclick="plan_ir('agora')"><span class="plan_icone_barra">⚡</span>E agora?</button>
   <button id="plan_nav_tarefas" onclick="plan_ir('tarefas')"><span class="plan_icone_barra">✅</span>Tarefas</button>
   <button id="plan_nav_semana" onclick="plan_ir('semana')"><span class="plan_icone_barra">🗓️</span>Minha semana</button>
 </nav>
@@ -305,7 +315,7 @@ const plan_DIAS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"]; // 0 = dom
    Cada mudança é gravada primeiro no armário; só depois que
    ele confirma, a mesa é atualizada.
    ========================================================= */
-const plan_dados = { tarefas: [], horarios: [], agenda: [], registros: [] };
+const plan_dados = { tarefas: [], horarios: [], agenda: [], registros: [], costura: [], costuraFalhou: false, sugestoes: [] };
 const plan_LISTA_DA_TABELA = { plan_tarefas: "tarefas", plan_horarios_fixos: "horarios", plan_agenda: "agenda", plan_registros: "registros" };
 
 async function plan_executar(consulta) {
@@ -314,6 +324,7 @@ async function plan_executar(consulta) {
   return data;
 }
 async function plan_carregarTudo() {
+  const costura = Promise.all([plan_lerCostura(), plan_lerSugestoes()]);
   const [tarefas, horarios, agenda, registros] = await Promise.all([
     plan_executar(plan_banco.from("plan_tarefas").select("*").order("criado_em")),
     plan_executar(plan_banco.from("plan_horarios_fixos").select("*").order("inicio")),
@@ -322,6 +333,26 @@ async function plan_carregarTudo() {
     plan_executar(plan_banco.from("plan_registros").select("*").gte("registrado_em", plan_dataEm(-14)).order("registrado_em"))
   ]);
   Object.assign(plan_dados, { tarefas, horarios, agenda, registros });
+  await costura;
+}
+// O histórico do "E agora?" só melhora as sugestões: se falhar, segue sem ele
+async function plan_lerSugestoes() {
+  try {
+    plan_dados.sugestoes = await plan_executar(plan_banco.from("plan_sugestoes").select("*").gte("criado_em", plan_dataEm(-30)).order("criado_em"));
+  } catch (erro) { console.error("[plan] sugestões:", erro); plan_dados.sugestoes = []; }
+}
+// Encomendas da Costura: SÓ LEITURA, pela janela cos_resumo.
+// Se a Costura der erro, o Planejador continua funcionando sem ela.
+async function plan_lerCostura() {
+  try {
+    const linhas = await plan_executar(plan_banco.from("cos_resumo").select("*"));
+    plan_dados.costura = linhas.filter(e => e.situacao !== "entregue")
+      .sort((a, b) => (a.situacao === "pronto") - (b.situacao === "pronto") || (a.prazo || "9999").localeCompare(b.prazo || "9999"));
+    plan_dados.costuraFalhou = false;
+  } catch (erro) {
+    console.error("[plan] costura:", erro);
+    plan_dados.costuraFalhou = true;
+  }
 }
 // Sem id: cria uma ficha nova. Com id: altera a ficha que já existe.
 async function plan_gravar(tabela, id, campos) {
@@ -513,7 +544,7 @@ function plan_arquivar(tabela, id, arquivar) {
 /* =========================================================
    5. NAVEGAÇÃO ENTRE TELAS
    ========================================================= */
-const plan_estado = { tela: "carregando", dia: 0, hojeDia: 0, foco: null, recusadas: [], extras: 0, email: "", mensagem: "", mais: false };
+const plan_estado = { tela: "carregando", dia: 0, hojeDia: 0, foco: null, recusadas: [], extras: 0, encomenda: null, tempo: 0, energia: "", agoraRecusadas: [], descansando: false, email: "", mensagem: "", mais: false };
 const plan_TELAS_SEM_BARRA = ["login", "carregando", "erro", "foco"];
 
 function plan_ir(tela) {
@@ -524,7 +555,7 @@ function plan_ir(tela) {
 function plan_desenhar() {
   const telas = {
     login: plan_telaLogin, carregando: plan_telaCarregando, erro: plan_telaErro,
-    hoje: plan_telaHoje, foco: plan_telaFoco, tarefas: plan_telaTarefas, tarefa: plan_telaTarefa,
+    hoje: plan_telaHoje, foco: plan_telaFoco, agora: plan_telaAgora, tarefas: plan_telaTarefas, tarefa: plan_telaTarefa,
     semana: plan_telaSemana, horario: plan_telaHorario, pausa: plan_telaPausa
   };
   // Se a tarefa do foco já foi encerrada (aqui ou em outro aparelho), volta ao Hoje
@@ -534,6 +565,7 @@ function plan_desenhar() {
   document.body.classList.toggle("plan_sem_barra", plan_TELAS_SEM_BARRA.includes(tela));
   document.getElementById("plan_tela").innerHTML = telas[tela]();
   document.getElementById("plan_nav_hoje").classList.toggle("plan_ativo", tela === "hoje");
+  document.getElementById("plan_nav_agora").classList.toggle("plan_ativo", tela === "agora");
   document.getElementById("plan_nav_tarefas").classList.toggle("plan_ativo", tela === "tarefas" || tela === "tarefa");
   document.getElementById("plan_nav_semana").classList.toggle("plan_ativo", ["semana", "horario", "pausa"].includes(tela));
 }
@@ -578,7 +610,7 @@ async function plan_entrar() {
 async function plan_sair() {
   // "local" = sai só neste aparelho (os outros continuam conectados)
   try { await plan_banco.auth.signOut({ scope: "local" }); } catch (e) { /* segue para a tela de entrar */ }
-  Object.assign(plan_dados, { tarefas: [], horarios: [], agenda: [], registros: [] });
+  Object.assign(plan_dados, { tarefas: [], horarios: [], agenda: [], registros: [], costura: [], costuraFalhou: false, sugestoes: [] });
   plan_fecharFolha();
   plan_ir("login");
 }
@@ -622,8 +654,33 @@ function plan_tarefa(id) { return plan_dados.tarefas.find(t => t.id === id); }
 function plan_partes(t) { return t.partes || []; }
 function plan_faltam(t) { return plan_partes(t).filter(p => !p.feita); }
 function plan_comecou(t) { return plan_partes(t).some(p => p.feita) && plan_faltam(t).length > 0; }
+/* Hora da costura: existe UMA tarefa especial (origem = "costura") para reservar
+   o horário. O passo mostrado nela vem sempre da cos_resumo. */
+const plan_MINUTOS_COSTURA = 60;
+function plan_encomendasAbertas() { return plan_dados.costura.filter(e => e.situacao !== "pronto" && e.proxima_peca); }
+function plan_encomendaDaVez() {
+  const abertas = plan_encomendasAbertas();
+  return abertas.find(e => e.projeto_id === plan_estado.encomenda) || abertas[0];
+}
+function plan_tarefaCostura() {
+  return plan_dados.tarefas.find(t => t.origem === "costura") || {
+    id: "costura", origem: "costura", nome: "Costurar encomendas", primeiro_passo: "Abrir o Ateliê", categoria: "criar",
+    prioridade: 1, minutos_estimados: plan_MINUTOS_COSTURA, repeticao: "dias_fixos", dias_semana: [0, 1, 2, 3, 4, 5, 6], periodo_preferido: "qualquer"
+  };
+}
+// Na primeira vez, cria a tarefa especial no banco
+async function plan_garantirCostura() {
+  const { id, ...campos } = plan_tarefaCostura();
+  return id === "costura" ? plan_gravar("plan_tarefas", null, campos) : plan_tarefa(id);
+}
 // O próximo passo: a primeira parte que falta ou, sem partes, o primeiro passo
-function plan_proximoPasso(t) { const f = plan_faltam(t); return f.length ? f[0].nome : t.primeiro_passo; }
+function plan_proximoPasso(t) {
+  if (t.origem === "costura") {
+    const e = plan_encomendaDaVez();
+    return e ? `${plan_passoCostura(e)} (${e.cliente})` : t.primeiro_passo;
+  }
+  const f = plan_faltam(t); return f.length ? f[0].nome : t.primeiro_passo;
+}
 // Tarefa feita aos poucos: tem um número de partes por dia
 function plan_aosPoucos(t) { return t.partes_por_dia > 0 && t.partes_por_dia < plan_partes(t).length; }
 // Tempo para as partes de hoje (2 de 6 partes = um terço do tempo)
@@ -726,7 +783,7 @@ function plan_candidatas(data) {
   if (diaSemana === 1) segunda = data; // amanhã já é outra semana
   const feitas = plan_dados.registros.filter(x => !x.anulado_em && x.resultado !== "nao_fiz");
   return plan_dados.tarefas.filter(t => {
-    if (t.arquivada_em || t.concluida_em || plan_estado.recusadas.includes(t.id)) return false;
+    if (t.origem || t.arquivada_em || t.concluida_em || plan_estado.recusadas.includes(t.id)) return false;
     if (plan_dados.agenda.some(a => a.tarefa_id === t.id && a.dia === data && a.situacao !== "cancelada")) return false;
     if (feitas.some(x => x.tarefa_id === t.id && plan_diaDoEsforco(x.registrado_em) === data)) return false;
     // Pendente volta no dia seguinte, seja qual for o dia da repetição
@@ -781,6 +838,18 @@ function plan_montarDia(dias) {
   const atrasadas = dias === 0 ? plan_atrasadas().length : 0;
   let vagas = plan_LIMITE_DIA + plan_estado.extras - usadas - atrasadas;
   let espacos = plan_espacosLivres(dias);
+  // A costura vem antes de tudo: 1 hora ou, se não couber, 30 minutos
+  const costura = plan_tarefaCostura();
+  if (vagas > 0 && plan_encomendasAbertas().length && !plan_estado.recusadas.includes(costura.id) && !doDia.some(a => a.tarefa_id === costura.id)) {
+    for (const minutos of [plan_MINUTOS_COSTURA, 30]) {
+      const ini = plan_acharHora(espacos, minutos, "qualquer");
+      if (ini === null) continue;
+      itens.push({ tarefa: costura, hora: ini, minutos, motivo: plan_proximoPasso(costura) });
+      espacos = plan_tirarDosEspacos(espacos, ini, ini + minutos);
+      vagas--;
+      break;
+    }
+  }
   for (const t of candidatas) {
     if (vagas <= 0) break;
     const minutos = plan_minutosQueFaltam(t);
@@ -799,6 +868,35 @@ function plan_montarDia(dias) {
 /* =========================================================
    6c. TELA HOJE
    ========================================================= */
+const plan_ENDERECO_COSTURA = "../atelie/";
+const plan_VERBO_COSTURA = { cortar: "Cortar", costurar: "Costurar", acabamento: "Acabamento de" };
+const plan_ENERGIA_COSTURA = { leve: "energia leve", media: "energia média", pesada: "energia pesada" };
+
+function plan_passoCostura(e) {
+  if (e.situacao === "pronto" || !e.proxima_peca) return "Tudo pronto, falta entregar";
+  return `${plan_VERBO_COSTURA[e.proximo_passo] || e.proximo_passo} ${e.proxima_peca}`;
+}
+function plan_prazoCostura(e) {
+  if (!e.prazo) return "sem prazo";
+  const dias = Math.round((new Date(e.prazo + "T12:00:00") - new Date(plan_hojeTexto() + "T12:00:00")) / 86400000);
+  const texto = dias < 0 ? `atrasada ${-dias} ${dias === -1 ? "dia" : "dias"}` : dias === 0 ? "entrega hoje" : dias === 1 ? "entrega amanhã" : `faltam ${dias} dias`;
+  return dias <= 3 ? `<span class="plan_atrasada">${texto}</span>` : texto;
+}
+function plan_blocoCostura() {
+  if (plan_dados.costuraFalhou) return `<p class="plan_suave">Não consegui ler as encomendas da Costura agora. O resto funciona normalmente.</p>`;
+  if (!plan_dados.costura.length) return "";
+  const cartao = (e, i) => `
+    <div class="plan_cartao plan_costura">
+      <span class="plan_suave">${plan_esc(e.cliente)}</span>
+      <span class="plan_costura_passo">${plan_esc(plan_passoCostura(e))}</span>
+      <span class="plan_suave">${e.pecas_prontas} de ${e.pecas_total} prontas · ${plan_prazoCostura(e)}${e.situacao !== "pronto" && plan_ENERGIA_COSTURA[e.energia] ? ` · ${plan_ENERGIA_COSTURA[e.energia]}` : ""}</span>
+      ${i === 0 ? `<br><a class="plan_botao plan_botao_pequeno" href="${plan_ENDERECO_COSTURA}">Abrir no Ateliê</a>` : ""}
+    </div>`;
+  const [primeira, ...outras] = plan_dados.costura;
+  return `<h2 class="plan_titulo_secao">Encomendas primeiro</h2>${cartao(primeira, 0)}
+    ${outras.length ? `<details class="plan_arquivadas"><summary>Mais ${outras.length} ${outras.length === 1 ? "encomenda" : "encomendas"}</summary>${outras.map((e, i) => cartao(e, i + 1)).join("")}</details>` : ""}`;
+}
+
 let plan_proposta = { itens: [] }; // o que está na tela esperando o "Aceitar"
 
 function plan_verDia(dias) {
@@ -895,6 +993,7 @@ function plan_telaHoje() {
   return `
     <div class="plan_chips">${["Hoje", "Amanhã"].map((n, d) =>
       `<button class="plan_chip ${d === dias ? "plan_escolhido" : ""}" aria-pressed="${d === dias}" onclick="plan_verDia(${d})">${n}, ${plan_dataCurta(plan_dataEm(d))}</button>`).join("")}</div>
+    ${dias === 0 ? plan_blocoCostura() : ""}
     ${foco ? plan_cartaoAgora(foco) : ""}
     ${depois.length ? `<h2 class="plan_titulo_secao">Também combinado</h2>${depois.map(plan_linhaAgenda).join("")}` : ""}
     ${semRegistro.length ? `<h2 class="plan_titulo_secao">Pendente de outro dia</h2>${semRegistro.map(plan_linhaAgenda).join("")}` : ""}
@@ -903,7 +1002,7 @@ function plan_telaHoje() {
         <span class="plan_item_hora">${plan_paraHora(i.hora)}</span>
         <span class="plan_item_texto"><strong>${plan_esc(i.tarefa.nome)}</strong>
           <span class="plan_suave" style="display:block">${plan_textoMinutos(i.minutos)}</span>
-          ${i.motivo ? `<span class="plan_motivo">${i.motivo}</span>` : ""}</span>
+          ${i.motivo ? `<span class="plan_motivo">${plan_esc(i.motivo)}</span>` : ""}</span>
         <button class="plan_botao plan_botao_contorno plan_botao_pequeno" aria-label="Trocar ${plan_esc(i.tarefa.nome)}" onclick="plan_trocar('${i.tarefa.id}')">Trocar</button></div>`).join("")}
       <button class="plan_botao plan_botao_largo" onclick="plan_aceitar()">${p.itens.length === 1 ? "Aceitar" : `Aceitar as ${p.itens.length}`}</button>` : ""}
     ${plan_estado.recusadas.length ? `<button class="plan_voltar" onclick="plan_estado.recusadas=[]; plan_desenhar()">Trazer de volta as que troquei</button>` : ""}
@@ -919,6 +1018,10 @@ function plan_trocar(tarefaId) { plan_estado.recusadas.push(tarefaId); plan_dese
 function plan_aceitar() {
   const { data, itens } = plan_proposta;
   plan_acao(async () => {
+    if (itens.some(i => i.tarefa.id === "costura")) {
+      const criada = await plan_garantirCostura();
+      itens.forEach(i => { if (i.tarefa.id === "costura") i.tarefa = criada; });
+    }
     const novas = await plan_executar(plan_banco.from("plan_agenda").insert(itens.map(i => ({
       tarefa_id: i.tarefa.id, dia: data, hora: plan_paraHora(i.hora), minutos: i.minutos, situacao: "aceita"
     }))).select());
@@ -990,6 +1093,7 @@ function plan_telaFoco() {
           ? `<button class="plan_botao" onclick="plan_pausarFoco('${a.id}')">Pausar</button>`
           : `<button class="plan_botao" onclick="plan_comecarFoco('${a.id}')">Continuar</button>`}
         <button class="plan_botao" onclick="${temPartes ? "plan_pareiAqui" : "plan_folhaParte"}('${a.id}')">Parei por aqui</button>
+        ${t.origem === "costura" ? `<a class="plan_botao" href="${plan_ENDERECO_COSTURA}">Abrir no Ateliê</a>` : ""}
       </div>
       <button class="plan_voltar" onclick="plan_sairDoFoco()">Ver o meu dia</button>
     </section>`;
@@ -1211,6 +1315,121 @@ setInterval(() => {
 }, 60000);
 
 /* =========================================================
+   6d. "E AGORA?"
+   Você diz o tempo e a energia; o app dá no máximo 3 opções,
+   de categorias diferentes, nesta ordem:
+   1) costura, 2) estudo e o que vence, 3) casa e o resto,
+   4) lazer e descanso.
+   ========================================================= */
+const plan_CASA_ATE = 21; // depois desta hora, nada de casa
+const plan_TEMPOS = { 15: "15 min", 30: "30 min", 60: "1 hora", 240: "A noite toda" };
+const plan_DISPOSICAO = { cansada: "Cansada", normal: "Normal", disposta: "Disposta" };
+const plan_NIVEL = { leve: 1, normal: 2, media: 2, exigente: 3, pesada: 3, cansada: 1, disposta: 3 };
+
+function plan_periodoAgora() { const h = new Date().getHours(); return h >= 4 && h < 12 ? "manha" : h >= 12 && h < 18 ? "tarde" : "noite"; }
+// Aprendizado: recusas menos escolhas desta tarefa, neste período do dia, no último mês
+function plan_recusas(tarefaId) {
+  return plan_dados.sugestoes.filter(x => x.tarefa_id === tarefaId && x.periodo === plan_periodoAgora())
+    .reduce((soma, x) => soma + (x.escolhida ? -2 : 1), 0);
+}
+function plan_opcoesAgora() {
+  const { tempo, energia } = plan_estado, hoje = plan_hojeTexto(), hora = new Date().getHours();
+  const alvo = plan_NIVEL[energia], semCasa = hora >= plan_CASA_ATE || hora < 5;
+  const distancia = o => Math.abs(o.nivel - alvo);
+  const nova = o => !plan_estado.agoraRecusadas.includes(o.chave);
+
+  // 1) Costura: sempre primeiro. Entre as encomendas, a etapa que combina com a sua energia
+  const costura = plan_encomendasAbertas().map(e => ({
+    chave: `costura:${e.projeto_id}`, encomenda: e.projeto_id, categoria: "costura", nivel: plan_NIVEL[e.energia] || 2,
+    titulo: `Encomenda: ${e.cliente}`, passo: plan_passoCostura(e), minutos: Math.min(tempo, 120)
+  })).filter(nova).sort((a, b) => (energia === "cansada" ? Math.max(a.nivel, 2) - Math.max(b.nivel, 2) : 0));
+
+  // 2) Tarefas que podem ser feitas agora
+  const marcadas = plan_dados.agenda.filter(a => a.situacao === "aceita" && a.dia <= hoje && plan_tarefa(a.tarefa_id) && !plan_tarefa(a.tarefa_id).origem);
+  const lista = [...new Set([...marcadas.map(a => plan_tarefa(a.tarefa_id)), ...plan_candidatas(hoje)])];
+  const tarefas = lista.map(t => {
+    const vence = plan_vence(t, hoje), partes = plan_partes(t).length, umaParte = partes ? Math.max(5, Math.round(t.minutos_estimados / partes / 5) * 5) : 0;
+    let minutos = plan_minutosQueFaltam(t), titulo = t.nome;
+    if (minutos > tempo) {
+      if (partes && umaParte <= tempo) { minutos = umaParte; titulo = `${t.nome}: só uma parte`; }
+      else if (["estudo", "lazer"].includes(t.categoria)) { minutos = tempo; titulo = `${t.nome}: só um pouco`; }
+      else return null; // não cabe no tempo
+    }
+    const recusas = plan_recusas(t.id);
+    const grupo = recusas >= 3 && !vence ? 5 : vence || t.categoria === "estudo" ? 2 : ["lazer", "descanso"].includes(t.categoria) ? 4 : 3;
+    return { chave: t.id, tarefa: t, agenda: marcadas.find(a => a.tarefa_id === t.id), categoria: t.categoria, nivel: plan_NIVEL[t.energia] || 2, titulo, passo: plan_proximoPasso(t), minutos, grupo, vence };
+  }).filter(o => o && nova(o) && !(semCasa && o.categoria === "casa") && !(energia === "cansada" && o.nivel === 3))
+    .sort((a, b) => a.grupo - b.grupo || b.vence - a.vence || distancia(a) - distancia(b) || a.tarefa.prioridade - b.tarefa.prioridade);
+
+  // 3) Descansar de verdade é uma opção: garantida se você está cansada, e completa a lista nos outros casos
+  const descanso = { chave: "descanso", categoria: "descanso", titulo: "Descansar de verdade", passo: "Deixar o celular longe e não fazer nada", minutos: tempo };
+  const vagas = energia === "cansada" && nova(descanso) ? 2 : 3;
+  const escolhidas = costura.slice(0, 1);
+  tarefas.forEach(o => { if (escolhidas.length < vagas && !escolhidas.some(e => e.categoria === o.categoria)) escolhidas.push(o); });
+  tarefas.forEach(o => { if (escolhidas.length < vagas && !escolhidas.includes(o)) escolhidas.push(o); });
+  if (escolhidas.length < 3 && nova(descanso)) escolhidas.push(descanso);
+  return escolhidas;
+}
+
+let plan_opcoes = [];
+function plan_telaAgora() {
+  const e = plan_estado;
+  const chips = (campo, opcoes) => Object.entries(opcoes).map(([v, n]) =>
+    `<button class="plan_chip ${String(e[campo]) === v ? "plan_escolhido" : ""}" aria-pressed="${String(e[campo]) === v}" onclick="plan_responderAgora('${campo}','${v}')">${n}</button>`).join("");
+  if (e.descansando) return `<div class="plan_vazio" style="padding-top:60px"><p><strong>Bom descanso!</strong></p><p>Descansar também estava na lista. Pode fechar o app.</p>
+    <button class="plan_botao plan_botao_contorno" onclick="plan_estado.descansando=false; plan_desenhar()">Voltar</button></div>`;
+  plan_opcoes = e.tempo && e.energia ? plan_opcoesAgora() : [];
+  return `
+    <h2 class="plan_titulo_secao">Quanto tempo você tem?</h2><div class="plan_chips">${chips("tempo", plan_TEMPOS)}</div>
+    <h2 class="plan_titulo_secao">Como está a energia?</h2><div class="plan_chips">${chips("energia", plan_DISPOSICAO)}</div>
+    ${!e.tempo || !e.energia ? "" : `<h2 class="plan_titulo_secao">Escolha uma</h2>
+      ${plan_opcoes.map((o, i) => `<div class="plan_cartao plan_opcao ${o.categoria === "costura" ? "plan_costura" : ""}">
+        <strong>${plan_esc(o.titulo)}</strong><span class="plan_opcao_passo">👉 ${plan_esc(o.passo)}</span>
+        <span class="plan_suave">${o.categoria === "costura" ? "Costura" : plan_CATEGORIAS[o.categoria]} · ${o.minutos === 240 ? "a noite toda" : plan_textoMinutos(o.minutos)}${o.categoria === "costura" && e.energia === "cansada" && o.nivel === 3 ? " · etapa pesada, vá com calma" : ""}</span><br>
+        <button class="plan_botao plan_botao_pequeno" onclick="plan_vamos(${i})">Vamos!</button></div>`).join("")}
+      ${plan_opcoes.length ? `<button class="plan_botao plan_botao_contorno plan_botao_largo" onclick="plan_nenhuma()">Nenhuma destas</button>`
+        : `<div class="plan_vazio"><p><strong>Acabaram as ideias para agora.</strong></p><button class="plan_botao plan_botao_contorno" onclick="plan_estado.agoraRecusadas=[]; plan_desenhar()">Ver de novo</button></div>`}`}`;
+}
+function plan_responderAgora(campo, valor) {
+  plan_estado[campo] = campo === "tempo" ? Number(valor) : valor;
+  plan_estado.agoraRecusadas = [];
+  plan_desenhar();
+}
+async function plan_guardarSugestoes(opcoes, escolhida) {
+  const novas = await plan_executar(plan_banco.from("plan_sugestoes").insert(opcoes.map(o => ({
+    tarefa_id: o.tarefa ? o.tarefa.id : null, categoria: o.categoria, escolhida,
+    periodo: plan_periodoAgora(), energia: plan_estado.energia, minutos: plan_estado.tempo
+  }))).select());
+  plan_dados.sugestoes.push(...novas);
+}
+function plan_nenhuma() {
+  const mostradas = plan_opcoes;
+  plan_acao(async () => {
+    await plan_guardarSugestoes(mostradas, false);
+    plan_estado.agoraRecusadas.push(...mostradas.map(o => o.chave));
+    plan_desenhar();
+    window.scrollTo(0, 0);
+  });
+}
+// "Vamos!": marca a tarefa para agora e já abre o modo foco
+function plan_vamos(i) {
+  const o = plan_opcoes[i];
+  plan_prepararSom();
+  plan_acao(async () => {
+    await plan_guardarSugestoes([o], true);
+    if (o.chave === "descanso") { plan_estado.descansando = true; plan_desenhar(); return; }
+    const t = o.categoria === "costura" ? await plan_garantirCostura() : o.tarefa;
+    if (o.encomenda) plan_estado.encomenda = o.encomenda;
+    for (const outra of plan_dados.agenda.filter(x => x.foco_inicio && x.situacao === "aceita")) await plan_guardarPausa(outra);
+    const agora = new Date(), ligar = { foco_inicio: agora.toISOString() };
+    const marcada = plan_dados.agenda.find(a => a.tarefa_id === t.id && a.situacao === "aceita" && a.dia <= plan_hojeTexto());
+    const a = marcada ? await plan_gravar("plan_agenda", marcada.id, { ...ligar, minutos: o.minutos })
+      : await plan_gravar("plan_agenda", null, { tarefa_id: t.id, dia: plan_hojeTexto(), hora: plan_paraHora(agora.getHours() * 60 + agora.getMinutes()), minutos: o.minutos, situacao: "aceita", ...ligar });
+    plan_abrirFoco(a.id);
+  });
+}
+
+/* =========================================================
    7. TELA TAREFAS
    ========================================================= */
 function plan_textoRepeticao(t) {
@@ -1230,7 +1449,7 @@ function plan_cartaoTarefa(t) {
     </button>`;
 }
 function plan_telaTarefas() {
-  const ativas = plan_dados.tarefas.filter(t => !t.arquivada_em && !t.concluida_em);
+  const ativas = plan_dados.tarefas.filter(t => !t.origem && !t.arquivada_em && !t.concluida_em);
   const grupos = [1, 2, 3].map(p => {
     const lista = ativas.filter(t => t.prioridade === p);
     if (!lista.length) return "";

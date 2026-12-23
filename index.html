@@ -223,6 +223,9 @@ details.plan_mais > summary { cursor: pointer; color: var(--plan_azul); font-wei
 .plan_compra_nome { flex: 1; min-width: 0; min-height: 48px; border: 0; background: none; text-align: left; cursor: pointer; padding: 6px 0; overflow-wrap: anywhere; }
 .plan_compra_urgente { border-left: 6px solid var(--plan_vermelho); }
 .plan_compra_nova { display: grid; gap: 10px; }
+/* Marmitas */
+textarea.plan_entrada { min-height: 120px; resize: vertical; }
+.plan_receita_texto { white-space: pre-line; overflow-wrap: anywhere; margin: 4px 0 12px; }
 /* Modo foco: só a tarefa, mais nada */
 body.plan_em_foco { background: #1E3A8A; }
 body.plan_em_foco .plan_topo { display: none; }
@@ -329,8 +332,8 @@ const plan_DIAS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"]; // 0 = dom
    Cada mudança é gravada primeiro no armário; só depois que
    ele confirma, a mesa é atualizada.
    ========================================================= */
-const plan_dados = { tarefas: [], horarios: [], agenda: [], registros: [], costura: [], costuraFalhou: false, estudo: [], estudoFalhou: false, compras: [], comprasFalhou: false, sugestoes: [] };
-const plan_LISTA_DA_TABELA = { plan_tarefas: "tarefas", plan_horarios_fixos: "horarios", plan_agenda: "agenda", plan_registros: "registros", plan_compras: "compras" };
+const plan_dados = { tarefas: [], horarios: [], agenda: [], registros: [], costura: [], costuraFalhou: false, estudo: [], estudoFalhou: false, compras: [], comprasFalhou: false, receitas: [], cardapio: [], cozinhas: [], marmitasFalhou: false, sugestoes: [] };
+const plan_LISTA_DA_TABELA = { plan_tarefas: "tarefas", plan_horarios_fixos: "horarios", plan_agenda: "agenda", plan_registros: "registros", plan_compras: "compras", plan_receitas: "receitas", plan_cardapio: "cardapio" };
 
 async function plan_executar(consulta) {
   const { data, error } = await consulta;
@@ -338,7 +341,7 @@ async function plan_executar(consulta) {
   return data;
 }
 async function plan_carregarTudo() {
-  const costura = Promise.all([plan_lerCostura(), plan_lerEstudo(), plan_lerSugestoes(), plan_lerCompras()]);
+  const costura = Promise.all([plan_lerCostura(), plan_lerEstudo(), plan_lerSugestoes(), plan_lerCompras(), plan_lerMarmitas()]);
   const [tarefas, horarios, agenda, registros] = await Promise.all([
     plan_executar(plan_banco.from("plan_tarefas").select("*").order("criado_em")),
     plan_executar(plan_banco.from("plan_horarios_fixos").select("*").order("inicio")),
@@ -354,6 +357,29 @@ async function plan_lerSugestoes() {
   try {
     plan_dados.sugestoes = await plan_executar(plan_banco.from("plan_sugestoes").select("*").gte("criado_em", plan_dataEm(-30)).order("criado_em"));
   } catch (erro) { console.error("[plan] sugestões:", erro); plan_dados.sugestoes = []; }
+}
+// Cria várias fichas de uma vez
+async function plan_gravarVarias(tabela, linhas) {
+  if (!linhas.length) return [];
+  const novas = await plan_executar(plan_banco.from(tabela).insert(linhas).select());
+  plan_dados[plan_LISTA_DA_TABELA[tabela]].push(...novas);
+  return novas;
+}
+// Marmitas: receitas, cardápio dos últimos 4 meses e o tempo que cada preparo levou
+async function plan_lerMarmitas() {
+  try {
+    const [receitas, cardapio] = await Promise.all([
+      plan_executar(plan_banco.from("plan_receitas").select("*").order("criado_em")),
+      plan_executar(plan_banco.from("plan_cardapio").select("*").gte("dia", plan_dataEm(-120)).order("dia"))
+    ]);
+    const tarefas = [...new Set(cardapio.map(c => c.tarefa_id))];
+    const cozinhas = tarefas.length
+      ? await plan_executar(plan_banco.from("plan_registros").select("*").in("tarefa_id", tarefas).order("registrado_em")) : [];
+    Object.assign(plan_dados, { receitas, cardapio, cozinhas, marmitasFalhou: false });
+  } catch (erro) {
+    console.error("[plan] marmitas:", erro);
+    plan_dados.marmitasFalhou = true;
+  }
 }
 // Compras: o que falta e o que foi comprado nos últimos 60 dias
 async function plan_lerCompras() {
@@ -455,13 +481,13 @@ function plan_textoPausa(h) {
 // a meia-noite: um pedaço fica neste dia e o outro no dia seguinte.
 // Horários de férias naquela data não ocupam nada.
 function plan_faixasDoDia(quantosDias, horarios) {
-  const data = plan_dataEm(quantosDias), vespera = plan_dataEm(quantosDias - 1), ocupadas = [];
+  const data = plan_dataEm(quantosDias), adiantar = plan_dataEm(quantosDias - 1), ocupadas = [];
   const vale = (h, d) => h.dias_semana.includes(plan_diaDaSemana(d)) && !plan_emPausa(h, d);
   horarios.filter(h => !h.arquivado_em).forEach(h => {
     const ini = plan_paraMinutos(h.inicio), fim = plan_paraMinutos(h.fim);
     const atravessa = fim <= ini;
     if (vale(h, data)) ocupadas.push({ ini, fim: atravessa ? 1440 : fim, nome: h.nome, tipo: h.tipo });
-    if (atravessa && fim > 0 && vale(h, vespera)) ocupadas.push({ ini: 0, fim, nome: h.nome, tipo: h.tipo });
+    if (atravessa && fim > 0 && vale(h, adiantar)) ocupadas.push({ ini: 0, fim, nome: h.nome, tipo: h.tipo });
   });
   // Corta o dia em pedacinhos, em cada hora em que algo começa ou termina.
   // Se dois horários se cruzam, vale o mais curto: o almoço (1h) aparece
@@ -566,8 +592,8 @@ function plan_encerrarPausa(id) {
 
 // Arquivar = guardar no armário. Nada é apagado: a ficha só ganha a data
 // em que foi arquivada. Restaurar é esvaziar essa data.
-const plan_CAMPO_ARQUIVO = { plan_tarefas: "arquivada_em", plan_horarios_fixos: "arquivado_em", plan_compras: "arquivado_em" };
-const plan_TELA_DA_TABELA = { plan_tarefas: "tarefas", plan_horarios_fixos: "semana", plan_compras: "compras" };
+const plan_CAMPO_ARQUIVO = { plan_tarefas: "arquivada_em", plan_horarios_fixos: "arquivado_em", plan_compras: "arquivado_em", plan_receitas: "arquivada_em" };
+const plan_TELA_DA_TABELA = { plan_tarefas: "tarefas", plan_horarios_fixos: "semana", plan_compras: "compras", plan_receitas: "marmitas" };
 function plan_arquivar(tabela, id, arquivar) {
   plan_acao(async () => {
     const ficha = await plan_gravar(tabela, id, { [plan_CAMPO_ARQUIVO[tabela]]: arquivar ? new Date().toISOString() : null });
@@ -594,7 +620,8 @@ function plan_desenhar() {
     login: plan_telaLogin, carregando: plan_telaCarregando, erro: plan_telaErro,
     hoje: plan_telaHoje, foco: plan_telaFoco, agora: plan_telaAgora, tarefas: plan_telaTarefas, tarefa: plan_telaTarefa, estudo: plan_telaEstudo,
     semana: plan_telaSemana, horario: plan_telaHorario, pausa: plan_telaPausa,
-    compras: plan_telaCompras, compra: plan_telaCompra, mais: plan_telaMais
+    compras: plan_telaCompras, compra: plan_telaCompra, mais: plan_telaMais,
+    marmitas: plan_telaMarmitas, receita: plan_telaReceita, cardapio: plan_telaCardapio
   };
   // Se a tarefa do foco já foi encerrada (aqui ou em outro aparelho), volta ao Hoje
   if (plan_estado.tela === "foco" && !plan_agendaDoFoco()) { plan_estado.tela = "hoje"; plan_soltarTela(); }
@@ -606,7 +633,7 @@ function plan_desenhar() {
   document.getElementById("plan_nav_agora").classList.toggle("plan_ativo", tela === "agora");
   document.getElementById("plan_nav_tarefas").classList.toggle("plan_ativo", ["tarefas", "tarefa", "estudo"].includes(tela));
   document.getElementById("plan_nav_compras").classList.toggle("plan_ativo", ["compras", "compra"].includes(tela));
-  document.getElementById("plan_nav_mais").classList.toggle("plan_ativo", ["mais", "semana", "horario", "pausa"].includes(tela));
+  document.getElementById("plan_nav_mais").classList.toggle("plan_ativo", ["mais", "semana", "horario", "pausa", "marmitas", "receita", "cardapio"].includes(tela));
 }
 
 /* =========================================================
@@ -649,7 +676,7 @@ async function plan_entrar() {
 async function plan_sair() {
   // "local" = sai só neste aparelho (os outros continuam conectados)
   try { await plan_banco.auth.signOut({ scope: "local" }); } catch (e) { /* segue para a tela de entrar */ }
-  Object.assign(plan_dados, { tarefas: [], horarios: [], agenda: [], registros: [], costura: [], costuraFalhou: false, estudo: [], estudoFalhou: false, compras: [], comprasFalhou: false, sugestoes: [] });
+  Object.assign(plan_dados, { tarefas: [], horarios: [], agenda: [], registros: [], costura: [], costuraFalhou: false, estudo: [], estudoFalhou: false, compras: [], comprasFalhou: false, receitas: [], cardapio: [], cozinhas: [], marmitasFalhou: false, sugestoes: [] });
   plan_fecharFolha();
   plan_ir("login");
 }
@@ -994,6 +1021,7 @@ function plan_cartaoAgora(a) {
       ${plan_ehEstudo(t) ? plan_detalhesEstudo(t) : t.onde_parei ? `<p class="plan_agora_parei">📍 Parei em: ${plan_esc(t.onde_parei)}</p>` : ""}
       <div class="plan_agora_botoes">
         <button class="plan_botao plan_botao_largo" onclick="plan_comecarFoco('${a.id}')">${a.foco_inicio ? "Voltar ao foco" : a.foco_segundos ? "Continuar" : "Começar"}</button>
+        ${plan_receitasDaTarefa(t.id).length ? `<button class="plan_botao plan_botao_largo" onclick="plan_folhaReceitas('${t.id}')">Ver receitas</button>` : ""}
         ${plan_ehEstudo(t) ? `<a class="plan_botao plan_botao_largo" href="${plan_ENDERECO_ESTUDO}">Abrir o Estudo</a>` : ""}
         ${plan_partes(t).length ? `
         <button class="plan_botao plan_botao_largo" onclick="plan_alternarParte('${a.id}',${plan_partes(t).findIndex(p => !p.feita)})">${plan_faltam(t).length === 1 ? "Feito, terminei!" : plan_partesDoDia(a, t).filter(p => !p.feita).length === 1 ? "Feito por hoje!" : "Feito, próxima parte"}</button>
@@ -1074,6 +1102,7 @@ function plan_telaHoje() {
     <div class="plan_chips">${["Hoje", "Amanhã"].map((n, d) =>
       `<button class="plan_chip ${d === dias ? "plan_escolhido" : ""}" aria-pressed="${d === dias}" onclick="plan_verDia(${d})">${n}, ${plan_dataCurta(plan_dataEm(d))}</button>`).join("")}</div>
     ${dias === 0 ? plan_blocoCostura() : ""}
+    ${dias === 0 ? plan_avisoAdiantar() : ""}
     ${dias === 0 ? plan_avisoCompras() : ""}
     ${dias === 0 && plan_dados.estudoFalhou ? `<p class="plan_suave">Não consegui ler o Estudo agora. O resto funciona normalmente.</p>` : ""}
     ${plan_convitePraLigar()}
@@ -1177,6 +1206,7 @@ function plan_telaFoco() {
           : `<button class="plan_botao" onclick="plan_comecarFoco('${a.id}')">Continuar</button>`}
         <button class="plan_botao" onclick="${temPartes ? "plan_pareiAqui" : "plan_folhaParte"}('${a.id}')">Parei por aqui</button>
         ${t.origem === "costura" ? `<a class="plan_botao" href="${plan_ENDERECO_COSTURA}">Abrir no Ateliê</a>` : ""}
+        ${plan_receitasDaTarefa(t.id).length ? `<button class="plan_botao" onclick="plan_folhaReceitas('${t.id}')">Ver receitas</button>` : ""}
         ${plan_ehEstudo(t) ? `<a class="plan_botao" href="${plan_ENDERECO_ESTUDO}">Abrir o Estudo</a>` : ""}
       </div>
       <button class="plan_voltar" onclick="plan_sairDoFoco()">Ver o meu dia</button>
@@ -2008,12 +2038,268 @@ function plan_salvarCompra() {
 }
 
 /* =========================================================
+   8e. MARMITAS
+   Você escolhe as receitas; o app cria a tarefa de segunda à
+   noite e manda os ingredientes, já somados, para Compras.
+   ========================================================= */
+const plan_DIA_MARMITA = 1; // 1 = segunda-feira
+
+function plan_receita(id) { return plan_dados.receitas.find(x => x.id === id); }
+function plan_receitasDaTarefa(tarefaId) {
+  return plan_dados.cardapio.filter(c => c.tarefa_id === tarefaId && !c.cancelado_em).map(c => plan_receita(c.receita_id)).filter(Boolean);
+}
+// Preparos ainda por fazer: [{ tarefa, dia, receitas }]
+function plan_preparos() {
+  const ids = [...new Set(plan_dados.cardapio.filter(c => !c.cancelado_em).map(c => c.tarefa_id))];
+  return ids.map(id => ({ tarefa: plan_tarefa(id), dia: plan_dados.cardapio.find(c => c.tarefa_id === id).dia, receitas: plan_receitasDaTarefa(id) }))
+    .filter(p => p.tarefa && !p.tarefa.concluida_em && !p.tarefa.arquivada_em).sort((a, b) => a.dia.localeCompare(b.dia));
+}
+// Na véspera e no próprio dia, o Hoje lembra o que precisa ser adiantado
+function plan_avisoAdiantar() {
+  const hoje = plan_hojeTexto(), amanha = plan_dataEm(1);
+  return [[hoje, "Hoje tem marmita. Para adiantar:"], [amanha, "Amanhã tem marmita. Para adiantar:"]].map(([dia, titulo]) => {
+    const fazer = [...new Set(plan_preparos().filter(p => p.dia === dia).flatMap(p => p.receitas.map(x => x.adiantar)).filter(Boolean))];
+    return fazer.length ? `<div class="plan_cartao plan_costura" style="margin-top:12px"><span class="plan_suave">${titulo}</span>
+      ${fazer.map(v => `<strong style="display:block">${plan_esc(v)}</strong>`).join("")}</div>` : "";
+  }).join("");
+}
+
+/* ----- Tempo: aprende com o último preparo igual ----- */
+function plan_ultimoTempo(ids) {
+  const chave = [...ids].sort().join();
+  const registro = plan_dados.cozinhas.filter(x => !x.anulado_em && x.resultado === "fiz" && x.minutos_reais
+    && plan_receitasDaTarefa(x.tarefa_id).map(y => y.id).sort().join() === chave).pop();
+  return registro ? registro.minutos_reais : null;
+}
+function plan_tempoReceita(x) { return plan_ultimoTempo([x.id]) || x.minutos; }
+// Juntas, várias panelas cozinham ao mesmo tempo: conta 60% da soma, e nunca menos que a mais demorada
+function plan_tempoJuntas(ids) {
+  const tempos = ids.map(id => plan_tempoReceita(plan_receita(id)));
+  if (tempos.length < 2) return tempos[0] || 0;
+  return plan_ultimoTempo(ids) || Math.ceil(Math.max(Math.max(...tempos), tempos.reduce((a, b) => a + b, 0) * .6) / 15) * 15;
+}
+
+/* ----- Somar ingredientes -----
+   "0,5 cebola" + "1,5 cebola" vira "Cebola (2)"; "Sal" + "Sal" vira "Sal". */
+const plan_UNIDADES = "kg|g|ml|l|litros?|dentes?|cabeças?|folhas?|maços?|pacotes?|latas?|xícaras?|colher(?:es)?(?: \\([^)]*\\))?";
+const plan_LER_INGREDIENTE = new RegExp(`^(\\d+/\\d+|\\d+(?:[.,]\\d+)?)\\s*(?:(${plan_UNIDADES})\\s+(?:de\\s+)?)?(.+)$`, "i");
+function plan_lerIngrediente(texto) {
+  const achou = texto.trim().match(plan_LER_INGREDIENTE);
+  if (!achou) return { nome: texto.trim(), quanto: 0, unidade: "" };
+  const [a, b] = achou[1].replace(",", ".").split("/").map(Number);
+  return { quanto: b ? a / b : a, unidade: (achou[2] || "").toLowerCase(), nome: achou[3].trim() };
+}
+function plan_chaveCompra(nome) { return plan_palavras(nome.replace(/\(.*\)\s*$/, "")).map(p => p.replace(/s$/, "")).join(" "); }
+function plan_somarIngredientes(ids) {
+  const itens = new Map();
+  ids.flatMap(id => plan_receita(id).ingredientes).map(plan_lerIngrediente).forEach(({ nome, quanto, unidade }) => {
+    const chave = plan_chaveCompra(nome);
+    if (!chave) return;
+    if (!itens.has(chave)) itens.set(chave, { nome: nome[0].toUpperCase() + nome.slice(1), somas: {} });
+    if (quanto) {
+      const somas = itens.get(chave).somas, u = Object.keys(somas).find(x => x.replace(/s$/, "") === unidade.replace(/s$/, "")) ?? unidade;
+      somas[u] = (somas[u] || 0) + quanto;
+    }
+  });
+  return [...itens.values()].map(({ nome, somas }) => {
+    // Sem unidade (cebola, tomate) arredonda para cima: ninguém compra meia cebola
+    const partes = Object.entries(somas).map(([u, q]) => u ? `${String(Math.round(q * 100) / 100).replace(".", ",")} ${u}` : `${Math.ceil(q)}`);
+    return partes.length ? `${nome} (${partes.join(" + ")})` : nome;
+  });
+}
+
+/* ----- Tela principal ----- */
+function plan_telaMarmitas() {
+  if (plan_dados.marmitasFalhou) return `<button class="plan_voltar" onclick="plan_ir('mais')">‹ Voltar</button>
+    <div class="plan_vazio"><p><strong>Não consegui abrir as marmitas.</strong></p>
+    <button class="plan_botao plan_botao_contorno" onclick="plan_acao(async () => { await plan_lerMarmitas(); plan_desenhar(); })">Tentar de novo</button></div>`;
+  const receitas = plan_dados.receitas.filter(x => !x.arquivada_em), preparos = plan_preparos();
+  return `
+    <button class="plan_voltar" onclick="plan_ir('mais')">‹ Voltar</button>
+    ${receitas.length ? `<button class="plan_botao plan_botao_largo" onclick="plan_abrirCardapio()">Escolher as da semana</button>` : ""}
+    ${preparos.length ? `<h2 class="plan_titulo_secao">Combinado</h2>${preparos.map(p => `<div class="plan_cartao">
+      <strong>${plan_DIAS[plan_diaDaSemana(p.dia)]}, ${plan_dataCurta(p.dia)} · ${plan_textoMinutos(p.tarefa.minutos_estimados)}</strong>
+      <span class="plan_passo">${plan_esc(p.receitas.map(x => x.nome).join(", "))}</span>
+      <div class="plan_chips" style="margin-top:12px"><button class="plan_botao plan_botao_contorno plan_botao_pequeno" onclick="plan_folhaReceitas('${p.tarefa.id}')">Ver receitas</button>
+      <button class="plan_botao plan_botao_contorno plan_botao_pequeno" onclick="plan_cancelarPreparo('${p.tarefa.id}')">Cancelar</button></div></div>`).join("")}` : ""}
+    <h2 class="plan_titulo_secao">Receitas</h2>
+    ${receitas.map(x => `<button class="plan_cartao" onclick="plan_abrirReceita('${x.id}')"><strong>${plan_esc(x.nome)}</strong>
+      <span class="plan_detalhes">${plan_textoMinutos(plan_tempoReceita(x))}${plan_ultimoTempo([x.id]) ? " da última vez" : ""}${x.rende ? ` · rende ${x.rende}` : ""}</span></button>`).join("")}
+    <div class="plan_grupo_botoes" style="margin-top:0">
+      ${plan_dados.receitas.length ? "" : `<button class="plan_botao" onclick="plan_importarReceitas()">Trazer as ${plan_RECEITAS_PRONTAS.length} receitas do meu documento</button>`}
+      <button class="plan_botao plan_botao_contorno" onclick="plan_abrirReceita()">Nova receita</button></div>
+    ${plan_listaArquivados("plan_receitas", plan_dados.receitas.filter(x => x.arquivada_em))}`;
+}
+function plan_textoDaReceita(x) {
+  return `<h2 style="margin-top:8px">${plan_esc(x.nome)}</h2>
+    <p class="plan_receita_texto plan_suave">${plan_esc(x.ingredientes.join("\n"))}</p>
+    ${x.modo ? `<p class="plan_receita_texto">${plan_esc(x.modo)}</p>` : ""}`;
+}
+function plan_folhaReceitas(tarefaId) {
+  plan_abrirFolha(`${plan_receitasDaTarefa(tarefaId).map(plan_textoDaReceita).join("")}
+    <p><strong>Não deixe a comida mais de 2 horas fora da geladeira</strong> entre o fim do preparo e o freezer.</p>
+    <button class="plan_botao plan_botao_contorno plan_botao_largo" onclick="plan_fecharFolha()">Fechar</button>`);
+}
+
+/* ----- Receita: criar e mudar ----- */
+function plan_abrirReceita(id = null) {
+  const x = plan_receita(id);
+  plan_rascunho = x ? { ...x, ingredientes: x.ingredientes.join("\n"), modo: x.modo || "", adiantar: x.adiantar || "", rende: x.rende || "" }
+    : { id: null, nome: "", ingredientes: "", modo: "", adiantar: "", rende: "", minutos: 60 };
+  plan_ir("receita");
+}
+function plan_campoGrande(campo, rotulo, exemplo) {
+  return `<label class="plan_campo"><span>${rotulo}</span><textarea class="plan_entrada" placeholder="${plan_esc(exemplo)}"
+    oninput="plan_rascunho.${campo} = this.value">${plan_esc(plan_rascunho[campo])}</textarea></label>`;
+}
+function plan_chipsMinutos(campo, rotulo) {
+  const m = plan_rascunho[campo], opcoes = { 15: "15 min", 30: "30 min", 45: "45 min", 60: "1h", 90: "1h30", 120: "2h", 150: "2h30", 180: "3h" };
+  return plan_campoChips(campo, rotulo, opcoes[m] ? opcoes : { ...opcoes, [m]: plan_textoMinutos(Number(m)) });
+}
+function plan_telaReceita() {
+  return `
+    <button class="plan_voltar" onclick="plan_ir('marmitas')">‹ Voltar</button>
+    <form class="plan_cartao" onsubmit="event.preventDefault(); plan_salvarReceita()">
+      ${plan_campoTexto("nome", "Nome", "Frango desfiado")}
+      ${plan_campoGrande("ingredientes", "Ingredientes, um por linha", "800 g de peito de frango\n1 cebola\nSal")}
+      ${plan_chipsMinutos("minutos", "Quanto tempo leva?")}
+      ${plan_campoTexto("rende", "Rende quantas porções? (pode pular)", "5", "number")}
+      ${plan_campoGrande("modo", "Modo de preparo (pode pular)", "")}
+      ${plan_campoTexto("adiantar", "Precisa adiantar algo? (pode pular)", "De manhã, deixar o feijão de molho")}
+      ${plan_botoesFormulario("plan_receitas")}
+    </form>`;
+}
+function plan_salvarReceita() {
+  const r = plan_rascunho, nome = r.nome.trim(), rende = Number(r.rende) || null;
+  const ingredientes = r.ingredientes.split("\n").map(x => x.trim()).filter(Boolean);
+  if (!nome) return plan_mostrarErro("Falta o nome da receita.");
+  if (!ingredientes.length) return plan_mostrarErro("Falta pelo menos um ingrediente.");
+  if (rende !== null && (!Number.isInteger(rende) || rende < 1 || rende > 100)) return plan_mostrarErro("As porções precisam ser um número de 1 a 100.");
+  plan_acao(async () => {
+    await plan_gravar("plan_receitas", r.id, { nome, ingredientes, minutos: Number(r.minutos), rende, modo: r.modo.trim() || null, adiantar: r.adiantar.trim() || null });
+    plan_ir("marmitas");
+    plan_avisar("Receita guardada");
+  });
+}
+
+/* ----- Cardápio da semana ----- */
+function plan_abrirCardapio() {
+  const ate = (plan_DIA_MARMITA - new Date().getDay() + 7) % 7;
+  plan_rascunho = { id: null, receitas: [], dias: ate, jeito: "junto", minutos: 0, pronto: {} };
+  plan_ir("cardapio");
+}
+function plan_alternarReceita(id) {
+  const r = plan_rascunho;
+  r.receitas = r.receitas.includes(id) ? r.receitas.filter(x => x !== id) : [...r.receitas, id];
+  r.minutos = plan_tempoJuntas(r.receitas);
+  plan_desenhar();
+}
+function plan_telaCardapio() {
+  const r = plan_rascunho, ate = (plan_DIA_MARMITA - new Date().getDay() + 7) % 7;
+  const dias = Object.fromEntries([ate, ate + 7].map(d => [d, d === 0 ? "Hoje" : `${plan_DIAS[plan_DIA_MARMITA]}, ${plan_dataCurta(plan_dataEm(d))}`]));
+  const varias = r.receitas.length > 1;
+  return `
+    <button class="plan_voltar" onclick="plan_ir('marmitas')">‹ Voltar</button>
+    <form class="plan_cartao" onsubmit="event.preventDefault(); plan_salvarCardapio()">
+      <fieldset class="plan_campo"><legend>O que vai cozinhar?</legend><div class="plan_chips">${plan_dados.receitas.filter(x => !x.arquivada_em).map(x => {
+        const sim = r.receitas.includes(x.id);
+        return `<button type="button" class="plan_chip ${sim ? "plan_escolhido" : ""}" aria-pressed="${sim}" onclick="plan_alternarReceita('${x.id}')">${plan_esc(x.nome)}</button>`;
+      }).join("")}</div></fieldset>
+      ${plan_campoChips("dias", "Quando? Segunda, à noite", dias)}
+      ${varias ? plan_campoChips("jeito", "Como fica no Hoje?", { junto: "Uma tarefa só", separado: "Uma por receita" }) : ""}
+      ${r.receitas.length && (r.jeito === "junto" || !varias) ? plan_chipsMinutos("minutos", "Quanto tempo reservar?") : ""}
+      ${r.receitas.length ? `<div class="plan_resumo_gravar"><strong>${plan_somarIngredientes(r.receitas).length} ingredientes vão para Compras</strong><br>
+        <span class="plan_suave">O que você já tiver em casa, é só marcar lá.</span></div>` : ""}
+      <p class="plan_erro" id="plan_form_erro" role="alert"></p>
+      <button class="plan_botao plan_botao_largo" type="submit">Combinar</button>
+    </form>`;
+}
+// Começa às 18h ou assim que você estiver livre à noite
+function plan_horaDaMarmita(dias, total) {
+  const noite = plan_espacosLivres(dias).filter(e => e.fim > 1080).map(e => ({ ini: Math.ceil(Math.max(e.ini, 1080) / 5) * 5, fim: e.fim }));
+  const lugar = noite.find(e => e.fim - e.ini >= total) || noite[0];
+  return lugar ? lugar.ini : 1140;
+}
+function plan_salvarCardapio() {
+  const r = plan_rascunho, p = r.pronto;
+  if (!r.receitas.length) return plan_mostrarErro("Escolha pelo menos uma receita.");
+  const dias = Number(r.dias), dia = plan_dataEm(dias);
+  const grupos = r.jeito === "separado" ? r.receitas.map(id => [id]) : [r.receitas];
+  const minutos = grupos.map(g => grupos.length > 1 ? plan_tempoReceita(plan_receita(g[0])) : Number(r.minutos));
+  plan_acao(async () => {
+    // Cada passo fica anotado em "pronto": se a internet cair no meio, tentar de novo não repete nada
+    p.tarefas = p.tarefas || await plan_gravarVarias("plan_tarefas", grupos.map((g, i) => {
+      const nomes = g.map(id => plan_receita(id).nome);
+      return { nome: nomes.length > 2 ? `Fazer marmitas (${nomes.length} receitas)` : `Fazer marmitas: ${nomes.join(" e ")}`,
+        primeiro_passo: "Separar os ingredientes e as panelas", categoria: "casa", prioridade: 1, energia: "exigente",
+        minutos_estimados: minutos[i], repeticao: "uma_vez", periodo_preferido: "noite" };
+    }));
+    p.cardapio = p.cardapio || await plan_gravarVarias("plan_cardapio",
+      grupos.flatMap((g, i) => g.map(receita_id => ({ receita_id, tarefa_id: p.tarefas[i].id, dia }))));
+    let hora = plan_horaDaMarmita(dias, minutos.reduce((a, b) => a + b, 0));
+    p.agenda = p.agenda || await plan_gravarVarias("plan_agenda", p.tarefas.map((t, i) => {
+      const linha = { tarefa_id: t.id, dia, hora: plan_paraHora(Math.min(hora, 1435)), minutos: minutos[i], situacao: "aceita" };
+      hora += minutos[i];
+      return linha;
+    }));
+    const naLista = plan_faltaComprar().map(c => plan_chaveCompra(c.nome));
+    const itens = plan_somarIngredientes(r.receitas).filter(nome => !naLista.includes(plan_chaveCompra(nome)));
+    p.compras = p.compras || await plan_gravarVarias("plan_compras", itens.map(nome => ({ nome, urgencia: "preciso", tipo: "dia_a_dia", origem: "marmita" })));
+    plan_ir("marmitas");
+    plan_avisar(`Combinado! ${p.compras.length} ${p.compras.length === 1 ? "item novo" : "itens novos"} em Compras`);
+  });
+}
+function plan_cancelarPreparo(tarefaId) {
+  plan_acao(async () => {
+    const agora = new Date().toISOString();
+    for (const a of plan_combinadasDe([tarefaId])) await plan_gravar("plan_agenda", a.id, { situacao: "cancelada", foco_inicio: null });
+    await plan_gravar("plan_tarefas", tarefaId, { arquivada_em: agora });
+    for (const c of plan_dados.cardapio.filter(x => x.tarefa_id === tarefaId && !x.cancelado_em)) await plan_gravar("plan_cardapio", c.id, { cancelado_em: agora });
+    plan_desenhar();
+    plan_avisar("Cancelado. Os ingredientes continuam em Compras");
+  });
+}
+function plan_importarReceitas() {
+  plan_acao(async () => {
+    await plan_gravarVarias("plan_receitas", plan_RECEITAS_PRONTAS);
+    plan_desenhar();
+    plan_avisar(`${plan_RECEITAS_PRONTAS.length} receitas guardadas`);
+  });
+}
+// Do documento "Plano de marmitas saudáveis para congelar"
+const plan_RECEITAS_PRONTAS = [
+  { nome: "Feijão carioca", rende: 6, minutos: 45, adiantar: "De manhã, deixar o feijão de molho (8 a 12 horas)",
+    ingredientes: ["300 g de feijão carioca", "2 folhas de louro", "0,5 cebola", "2 dentes de alho", "Azeite", "Sal"],
+    modo: "Cozinhe o feijão com 1 litro de água e o louro na panela de pressão, por 25 a 30 minutos depois de pegar pressão.\nRefogue a cebola e o alho no azeite, junte o feijão e acerte o sal. Deixe apurar 10 minutos." },
+  { nome: "Arroz integral", rende: 6, minutos: 45, adiantar: null,
+    ingredientes: ["250 g de arroz integral", "1 dente de alho", "Azeite", "Sal"],
+    modo: "Refogue o arroz com um fio de azeite e o alho.\nJunte 625 ml de água quente e sal. Cozinhe tampado, em fogo baixo, por 35 a 40 minutos." },
+  { nome: "Frango desfiado com cúrcuma", rende: 5, minutos: 40, adiantar: null,
+    ingredientes: ["800 g de peito de frango", "1,5 cebola", "3 dentes de alho", "Louro", "Cúrcuma", "Páprica doce", "1 limão", "1 maço de cheiro-verde", "Azeite", "Sal"],
+    modo: "Cozinhe o frango em água com meia cebola, louro e sal, por 25 minutos. Desfie com dois garfos.\nRefogue 1 cebola e o alho no azeite, junte o frango, 1 colher (chá) de cúrcuma e 1 de páprica. Finalize com limão e cheiro-verde." },
+  { nome: "Carne moída com abobrinha e cenoura", rende: 5, minutos: 30, adiantar: null,
+    ingredientes: ["800 g de patinho moído", "0,5 cebola", "2 dentes de alho", "3 tomates", "1 cenoura", "2 abobrinhas", "Cominho", "Sal"],
+    modo: "Doure a carne em panela bem quente, sem mexer demais.\nJunte a cebola, o alho, o tomate picado, a cenoura ralada, a abobrinha em cubos e meia colher (chá) de cominho. Cozinhe 10 minutos e acerte o sal." },
+  { nome: "Batata-doce assada", rende: 2, minutos: 40, adiantar: null,
+    ingredientes: ["400 g de batata-doce", "Páprica doce", "Azeite", "Sal"],
+    modo: "Corte em cubos de 2 cm e tempere com azeite, sal e páprica.\nAsse a 200 °C por 30 a 35 minutos, virando na metade." },
+  { nome: "Purê de abóbora", rende: 2, minutos: 25, adiantar: null,
+    ingredientes: ["500 g de abóbora cabotiá", "1 dente de alho", "Azeite", "Sal"],
+    modo: "Cozinhe a abóbora sem casca no vapor por cerca de 15 minutos.\nAmasse com um fio de azeite, sal e um pouco de alho refogado." },
+  { nome: "Legumes branqueados", rende: 10, minutos: 15, adiantar: null,
+    ingredientes: ["2 brócolis ninja", "400 g de vagem", "4 cenouras", "Sal"],
+    modo: "Em água fervente com sal: brócolis por 2 minutos, vagem e cenoura em rodelas por 3 minutos.\nPasse direto para água com gelo." }
+];
+
+/* =========================================================
    8d. MAIS: as seções usadas de vez em quando
    ========================================================= */
 function plan_telaMais() {
   return `
     <button class="plan_cartao" onclick="plan_ir('semana')"><strong>🗓️ Minha semana</strong>
       <span class="plan_detalhes">Horários fixos, férias e tempo livre</span></button>
+    <button class="plan_cartao" onclick="plan_ir('marmitas')"><strong>🍱 Marmitas</strong>
+      <span class="plan_detalhes">Receitas e cardápio da semana</span></button>
     <div class="plan_vazio">
       <p>${plan_esc(plan_estado.email)}</p>
       <button class="plan_botao plan_botao_contorno plan_botao_pequeno" onclick="plan_sair()">Sair</button>
@@ -2124,10 +2410,10 @@ window.addEventListener("offline", plan_conferirInternet);
 // Ao voltar para o app, busca as novidades (menos no meio de um formulário)
 document.addEventListener("visibilitychange", async () => {
   if (document.visibilityState !== "visible" || plan_ocupado) return;
-  if (!["hoje", "foco", "tarefas", "semana", "compras"].includes(plan_estado.tela)) return;
+  if (!["hoje", "foco", "tarefas", "semana", "compras", "marmitas"].includes(plan_estado.tela)) return;
   try {
     await plan_carregarTudo();
-    if (["hoje", "foco", "tarefas", "semana", "compras"].includes(plan_estado.tela)) plan_desenhar();
+    if (["hoje", "foco", "tarefas", "semana", "compras", "marmitas"].includes(plan_estado.tela)) plan_desenhar();
   } catch (e) { /* tenta na próxima vez */ }
 });
 

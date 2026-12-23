@@ -201,6 +201,18 @@ details.plan_mais > summary { cursor: pointer; color: var(--plan_azul); font-wei
 .plan_parte_linha span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .plan_parte_linha button { flex: none; width: 44px; height: 44px; border: 0; background: none; color: var(--plan_suave); cursor: pointer; font-size: 18px; }
 .plan_parte_nova { display: flex; gap: 8px; margin: 8px 0; }
+/* Modo foco: só a tarefa, mais nada */
+body.plan_em_foco { background: #1E3A8A; }
+body.plan_em_foco .plan_topo { display: none; }
+.plan_foco { color: #fff; text-align: center; min-height: calc(100vh - 120px); display: flex; flex-direction: column; justify-content: center; padding-top: env(safe-area-inset-top); }
+.plan_foco_nome { font-size: 16px; opacity: .9; overflow-wrap: anywhere; }
+.plan_foco_passo { font-size: 30px; font-weight: 700; line-height: 1.2; margin: 6px 0 0; overflow-wrap: anywhere; }
+.plan_foco_relogio { font-size: 72px; font-weight: 700; line-height: 1; margin: 36px 0 8px; font-variant-numeric: tabular-nums; color: var(--plan_amarelo); }
+.plan_foco_frase { min-height: 1.4em; margin: 0 0 24px; }
+.plan_foco .plan_botao { min-height: 52px; background: transparent; border: 1.5px solid rgba(255,255,255,.6); }
+.plan_foco .plan_botao_principal { background: var(--plan_amarelo); border-color: var(--plan_amarelo); color: var(--plan_texto_no_amarelo); }
+.plan_foco .plan_voltar { color: #fff; margin-top: 12px; }
+.plan_foco button:focus-visible { outline-color: #fff; }
 /* Folha que sobe de baixo, para perguntas rápidas */
 .plan_fundo_folha {
   position: fixed; inset: 0; z-index: 20; display: none;
@@ -502,7 +514,7 @@ function plan_arquivar(tabela, id, arquivar) {
    5. NAVEGAÇÃO ENTRE TELAS
    ========================================================= */
 const plan_estado = { tela: "carregando", dia: 0, hojeDia: 0, foco: null, recusadas: [], extras: 0, email: "", mensagem: "", mais: false };
-const plan_TELAS_SEM_BARRA = ["login", "carregando", "erro"];
+const plan_TELAS_SEM_BARRA = ["login", "carregando", "erro", "foco"];
 
 function plan_ir(tela) {
   plan_estado.tela = tela;
@@ -512,10 +524,13 @@ function plan_ir(tela) {
 function plan_desenhar() {
   const telas = {
     login: plan_telaLogin, carregando: plan_telaCarregando, erro: plan_telaErro,
-    hoje: plan_telaHoje, tarefas: plan_telaTarefas, tarefa: plan_telaTarefa,
+    hoje: plan_telaHoje, foco: plan_telaFoco, tarefas: plan_telaTarefas, tarefa: plan_telaTarefa,
     semana: plan_telaSemana, horario: plan_telaHorario, pausa: plan_telaPausa
   };
+  // Se a tarefa do foco já foi encerrada (aqui ou em outro aparelho), volta ao Hoje
+  if (plan_estado.tela === "foco" && !plan_agendaDoFoco()) { plan_estado.tela = "hoje"; plan_soltarTela(); }
   const tela = plan_estado.tela;
+  document.body.classList.toggle("plan_em_foco", tela === "foco");
   document.body.classList.toggle("plan_sem_barra", plan_TELAS_SEM_BARRA.includes(tela));
   document.getElementById("plan_tela").innerHTML = telas[tela]();
   document.getElementById("plan_nav_hoje").classList.toggle("plan_ativo", tela === "hoje");
@@ -571,7 +586,8 @@ async function plan_iniciarSessao() {
   plan_ir("carregando");
   try {
     await plan_carregarTudo();
-    plan_ir("hoje");
+    const ligada = plan_dados.agenda.find(a => a.situacao === "aceita" && a.foco_inicio);
+    if (ligada) plan_abrirFoco(ligada.id); else plan_ir("hoje"); // o relógio estava ligado: volta para ele
   } catch (erro) {
     console.error("[plan] carregar:", erro);
     plan_ir("erro");
@@ -800,6 +816,7 @@ function plan_cartaoAgora(a) {
       ${plan_partes(t).length ? plan_partesDoCartao(a, t) : ""}
       ${t.onde_parei ? `<p class="plan_agora_parei">📍 Parei em: ${plan_esc(t.onde_parei)}</p>` : ""}
       <div class="plan_agora_botoes">
+        <button class="plan_botao plan_botao_largo" onclick="plan_comecarFoco('${a.id}')">${a.foco_inicio ? "Voltar ao foco" : a.foco_segundos ? "Continuar" : "Começar"}</button>
         ${plan_partes(t).length ? `
         <button class="plan_botao plan_botao_largo" onclick="plan_alternarParte('${a.id}',${plan_partes(t).findIndex(p => !p.feita)})">${plan_faltam(t).length === 1 ? "Feito, terminei!" : plan_partesDoDia(a, t).filter(p => !p.feita).length === 1 ? "Feito por hoje!" : "Feito, próxima parte"}</button>
         <button class="plan_botao" onclick="plan_fiz('${a.id}')">Fiz todas as ${plan_partes(t).length}</button>
@@ -829,7 +846,7 @@ function plan_alternarParte(agendaId, i) {
     if (completouHoje) {
       const registro = await plan_registrar(agendaId, { resultado: "fiz_parte", onde_parei: plan_proximoPasso(depois) }, { partes });
       plan_desenhar();
-      plan_folhaTempo(registro.id, () => plan_desfazerRegistro(registro, antes));
+      plan_festejar(registro, () => plan_desfazerRegistro(registro, antes));
       return;
     }
     await plan_gravar("plan_tarefas", t.id, { partes });
@@ -912,18 +929,135 @@ function plan_aceitar() {
   });
 }
 
+/* ----- Modo foco -----
+   O relógio fica guardado no banco (a hora em que foi ligado), e não na tela.
+   Por isso ele continua certo se você fechar o app ou trocar de aparelho. */
+function plan_segundosDoFoco(a) {
+  const correndo = a.foco_inicio ? Math.max(0, Math.floor((Date.now() - new Date(a.foco_inicio).getTime()) / 1000)) : 0;
+  return (a.foco_segundos || 0) + correndo;
+}
+// Minutos para o registro. Relógio esquecido (mais de 3x o previsto e de 2h) não vale: o app pergunta.
+function plan_minutosDoFoco(a) {
+  const minutos = Math.round(plan_segundosDoFoco(a) / 60);
+  if (minutos < 1 || (minutos > 120 && minutos > a.minutos * 3)) return null;
+  return minutos;
+}
+function plan_agendaDoFoco() { return plan_dados.agenda.find(a => a.id === plan_estado.foco && a.situacao === "aceita"); }
+function plan_abrirFoco(agendaId) { plan_estado.foco = agendaId; plan_prenderTela(); plan_ir("foco"); }
+function plan_comecarFoco(agendaId) {
+  plan_prepararSom(); // o celular só deixa tocar som depois de um toque seu
+  const a = plan_dados.agenda.find(x => x.id === agendaId);
+  if (a.foco_inicio) return plan_abrirFoco(agendaId);
+  plan_acao(async () => {
+    // Um relógio por vez: pausa o que estiver ligado
+    for (const outra of plan_dados.agenda.filter(x => x.foco_inicio && x.situacao === "aceita")) await plan_guardarPausa(outra);
+    await plan_gravar("plan_agenda", agendaId, { foco_inicio: new Date().toISOString() });
+    plan_abrirFoco(agendaId);
+  });
+}
+function plan_guardarPausa(a) {
+  return plan_gravar("plan_agenda", a.id, { foco_segundos: plan_segundosDoFoco(a), foco_inicio: null });
+}
+function plan_pausarFoco(agendaId) {
+  plan_acao(async () => { await plan_guardarPausa(plan_dados.agenda.find(x => x.id === agendaId)); plan_desenhar(); });
+}
+function plan_sairDoFoco() { plan_soltarTela(); plan_ir("hoje"); }
+
+function plan_textoRelogio(a) {
+  const falta = a.minutos * 60 - plan_segundosDoFoco(a), s = Math.abs(falta);
+  const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), dois = n => String(n).padStart(2, "0");
+  return `${falta < 0 ? "+" : ""}${h ? `${h}:${dois(m)}` : m}:${dois(s % 60)}`;
+}
+function plan_fraseDoFoco(a) {
+  if (plan_segundosDoFoco(a) >= a.minutos * 60) return "Deu o tempo! Pode parar ou seguir mais um pouco.";
+  return a.foco_inicio ? "Só isto agora. O resto espera." : "Pausado";
+}
+function plan_telaFoco() {
+  const a = plan_agendaDoFoco(), t = plan_tarefa(a.tarefa_id), temPartes = plan_partes(t).length > 0;
+  const restamHoje = plan_partesDoDia(a, t).filter(p => !p.feita).length;
+  return `
+    <section class="plan_foco">
+      <div class="plan_foco_nome">${plan_esc(t.nome)}</div>
+      <h2 class="plan_foco_passo">${plan_esc(plan_proximoPasso(t))}</h2>
+      ${t.onde_parei ? `<p>📍 Parei em: ${plan_esc(t.onde_parei)}</p>` : ""}
+      <div class="plan_foco_relogio" id="plan_relogio" role="timer">${plan_textoRelogio(a)}</div>
+      <p class="plan_foco_frase" id="plan_foco_frase" role="status">${plan_fraseDoFoco(a)}</p>
+      <div class="plan_grupo_botoes">
+        ${temPartes
+          ? `<button class="plan_botao plan_botao_principal" onclick="plan_alternarParte('${a.id}',${plan_partes(t).findIndex(p => !p.feita)})">${plan_faltam(t).length === 1 ? "Feito, terminei!" : restamHoje === 1 ? "Feito por hoje!" : "Feito, próxima parte"}</button>`
+          : `<button class="plan_botao plan_botao_principal" onclick="plan_fiz('${a.id}')">Terminei</button>`}
+        ${a.foco_inicio
+          ? `<button class="plan_botao" onclick="plan_pausarFoco('${a.id}')">Pausar</button>`
+          : `<button class="plan_botao" onclick="plan_comecarFoco('${a.id}')">Continuar</button>`}
+        <button class="plan_botao" onclick="${temPartes ? "plan_pareiAqui" : "plan_folhaParte"}('${a.id}')">Parei por aqui</button>
+      </div>
+      <button class="plan_voltar" onclick="plan_sairDoFoco()">Ver o meu dia</button>
+    </section>`;
+}
+// A cada segundo, só o relógio muda. Quando dá o tempo, toca um som e vibra.
+let plan_jaTocou = "";
+setInterval(() => {
+  const a = plan_estado.tela === "foco" && plan_agendaDoFoco(), relogio = document.getElementById("plan_relogio");
+  if (!a || !relogio || !a.foco_inicio) return;
+  relogio.textContent = plan_textoRelogio(a);
+  const passou = plan_segundosDoFoco(a) - a.minutos * 60;
+  if (passou < 0) { if (plan_jaTocou === a.id) plan_jaTocou = ""; return; }
+  const frase = document.getElementById("plan_foco_frase");
+  if (frase.textContent !== plan_fraseDoFoco(a)) frase.textContent = plan_fraseDoFoco(a);
+  if (plan_jaTocou !== a.id) { plan_jaTocou = a.id; if (passou < 60) plan_tocar(); }
+}, 1000);
+
+let plan_som = null;
+function plan_prepararSom() {
+  try { plan_som = plan_som || new (window.AudioContext || window.webkitAudioContext)(); plan_som.resume(); } catch (e) { /* sem som */ }
+}
+function plan_tocar() {
+  try { if (navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch (e) { /* sem vibração */ }
+  if (!plan_som) return;
+  [0, .35, .7].forEach(depois => { // três toques curtos
+    const nota = plan_som.createOscillator(), volume = plan_som.createGain(), t = plan_som.currentTime + depois;
+    nota.frequency.value = 660;
+    volume.gain.setValueAtTime(.2, t);
+    volume.gain.exponentialRampToValueAtTime(.001, t + .3);
+    nota.connect(volume).connect(plan_som.destination);
+    nota.start(t); nota.stop(t + .3);
+  });
+}
+// Pede ao celular para não apagar a tela durante o foco (nem todo aparelho deixa)
+let plan_telaPresa = null;
+async function plan_prenderTela() {
+  try { plan_telaPresa = await navigator.wakeLock.request("screen"); } catch (e) { plan_telaPresa = null; }
+}
+function plan_soltarTela() {
+  if (plan_telaPresa) plan_telaPresa.release().catch(() => {});
+  plan_telaPresa = null;
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && plan_estado.tela === "foco") plan_prenderTela();
+});
+
+// Depois de registrar: se o foco já mediu o tempo, só comemora; se não, pergunta
+function plan_festejar(registro, desfazer) {
+  if (!registro.minutos_reais) return plan_folhaTempo(registro.id, desfazer);
+  plan_avisar(`${registro.resultado === "fiz_parte" ? "Feito por hoje!" : "Feito!"} 🎉 ${plan_textoMinutos(registro.minutos_reais)}`, desfazer);
+}
+
 /* ----- Registrar o que aconteceu ----- */
 // Grava o registro, encerra o horário e atualiza a tarefa.
 // Se este horário já tinha um registro anulado, ele é reaproveitado.
 async function plan_registrar(agendaId, campos, camposTarefa = null) {
   const a = plan_dados.agenda.find(x => x.id === agendaId);
+  // Se você usou o modo foco, o tempo entra sozinho
+  if (campos.resultado !== "nao_fiz") campos = { minutos_reais: plan_minutosDoFoco(a), ...campos };
   const velho = plan_dados.registros.find(x => x.agenda_id === agendaId);
   const registro = await plan_gravar("plan_registros", velho && velho.id, {
     tarefa_id: a.tarefa_id, agenda_id: a.id, motivo: null, minutos_reais: null, onde_parei: null,
     anulado_em: null, registrado_em: new Date().toISOString(), ...campos
   });
   if (camposTarefa) await plan_gravar("plan_tarefas", a.tarefa_id, camposTarefa);
-  await plan_gravar("plan_agenda", a.id, { situacao: "encerrada" });
+  await plan_gravar("plan_agenda", a.id, {
+    situacao: "encerrada", foco_inicio: null, foco_segundos: plan_segundosDoFoco(a)
+  });
   plan_estado.foco = null;
   return registro;
 }
@@ -953,7 +1087,7 @@ function plan_fiz(agendaId) {
     if (plan_partes(t).length) mudar.partes = plan_partes(t).map(p => ({ nome: p.nome, feita: false })); // zera para a próxima vez
     const registro = await plan_registrar(agendaId, { resultado: "fiz" }, Object.keys(mudar).length ? mudar : null);
     plan_desenhar();
-    plan_folhaTempo(registro.id, () => plan_desfazerRegistro(registro, antes));
+    plan_festejar(registro, () => plan_desfazerRegistro(registro, antes));
   });
 }
 let plan_aoDesfazerFolha = null;
@@ -1453,10 +1587,10 @@ window.addEventListener("offline", plan_conferirInternet);
 // Ao voltar para o app, busca as novidades (menos no meio de um formulário)
 document.addEventListener("visibilitychange", async () => {
   if (document.visibilityState !== "visible" || plan_ocupado) return;
-  if (!["hoje", "tarefas", "semana"].includes(plan_estado.tela)) return;
+  if (!["hoje", "foco", "tarefas", "semana"].includes(plan_estado.tela)) return;
   try {
     await plan_carregarTudo();
-    if (["hoje", "tarefas", "semana"].includes(plan_estado.tela)) plan_desenhar();
+    if (["hoje", "foco", "tarefas", "semana"].includes(plan_estado.tela)) plan_desenhar();
   } catch (e) { /* tenta na próxima vez */ }
 });
 

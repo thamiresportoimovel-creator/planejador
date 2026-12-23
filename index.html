@@ -212,7 +212,7 @@ details.plan_mais > summary { cursor: pointer; color: var(--plan_azul); font-wei
 .plan_foco a.plan_botao { text-decoration: none; }
 /* Estudo */
 .plan_mostrar { border: 0; background: none; color: inherit; text-decoration: underline; min-height: 44px; padding: 0; cursor: pointer; }
-.plan_agora a.plan_botao { text-decoration: none; }
+a.plan_botao { text-decoration: none; }
 .plan_resumo_gravar { background: var(--plan_azul_claro); border-radius: 10px; padding: 12px 14px; margin: 0 0 8px; }
 .plan_resumo_gravar ul { margin: 6px 0 0; padding-left: 20px; }
 /* Compras */
@@ -332,8 +332,8 @@ const plan_DIAS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"]; // 0 = dom
    Cada mudança é gravada primeiro no armário; só depois que
    ele confirma, a mesa é atualizada.
    ========================================================= */
-const plan_dados = { tarefas: [], horarios: [], agenda: [], registros: [], costura: [], costuraFalhou: false, estudo: [], estudoFalhou: false, compras: [], comprasFalhou: false, receitas: [], cardapio: [], cozinhas: [], marmitasFalhou: false, sugestoes: [] };
-const plan_LISTA_DA_TABELA = { plan_tarefas: "tarefas", plan_horarios_fixos: "horarios", plan_agenda: "agenda", plan_registros: "registros", plan_compras: "compras", plan_receitas: "receitas", plan_cardapio: "cardapio" };
+const plan_dados = { tarefas: [], horarios: [], agenda: [], registros: [], costura: [], costuraFalhou: false, estudo: [], estudoFalhou: false, compras: [], comprasFalhou: false, receitas: [], cardapio: [], cozinhas: [], marmitasFalhou: false, leituras: [], leiturasFalhou: false, sugestoes: [] };
+const plan_LISTA_DA_TABELA = { plan_tarefas: "tarefas", plan_horarios_fixos: "horarios", plan_agenda: "agenda", plan_registros: "registros", plan_compras: "compras", plan_receitas: "receitas", plan_cardapio: "cardapio", plan_leituras: "leituras" };
 
 async function plan_executar(consulta) {
   const { data, error } = await consulta;
@@ -341,7 +341,7 @@ async function plan_executar(consulta) {
   return data;
 }
 async function plan_carregarTudo() {
-  const costura = Promise.all([plan_lerCostura(), plan_lerEstudo(), plan_lerSugestoes(), plan_lerCompras(), plan_lerMarmitas()]);
+  const costura = Promise.all([plan_lerCostura(), plan_lerEstudo(), plan_lerSugestoes(), plan_lerCompras(), plan_lerMarmitas(), plan_lerLeituras()]);
   const [tarefas, horarios, agenda, registros] = await Promise.all([
     plan_executar(plan_banco.from("plan_tarefas").select("*").order("criado_em")),
     plan_executar(plan_banco.from("plan_horarios_fixos").select("*").order("inicio")),
@@ -379,6 +379,15 @@ async function plan_lerMarmitas() {
   } catch (erro) {
     console.error("[plan] marmitas:", erro);
     plan_dados.marmitasFalhou = true;
+  }
+}
+async function plan_lerLeituras() {
+  try {
+    plan_dados.leituras = await plan_executar(plan_banco.from("plan_leituras").select("*").order("titulo"));
+    plan_dados.leiturasFalhou = false;
+  } catch (erro) {
+    console.error("[plan] leituras:", erro);
+    plan_dados.leiturasFalhou = true;
   }
 }
 // Compras: o que falta e o que foi comprado nos últimos 60 dias
@@ -592,13 +601,13 @@ function plan_encerrarPausa(id) {
 
 // Arquivar = guardar no armário. Nada é apagado: a ficha só ganha a data
 // em que foi arquivada. Restaurar é esvaziar essa data.
-const plan_CAMPO_ARQUIVO = { plan_tarefas: "arquivada_em", plan_horarios_fixos: "arquivado_em", plan_compras: "arquivado_em", plan_receitas: "arquivada_em" };
-const plan_TELA_DA_TABELA = { plan_tarefas: "tarefas", plan_horarios_fixos: "semana", plan_compras: "compras", plan_receitas: "marmitas" };
+const plan_CAMPO_ARQUIVO = { plan_tarefas: "arquivada_em", plan_horarios_fixos: "arquivado_em", plan_compras: "arquivado_em", plan_receitas: "arquivada_em", plan_leituras: "arquivada_em" };
+const plan_TELA_DA_TABELA = { plan_tarefas: "tarefas", plan_horarios_fixos: "semana", plan_compras: "compras", plan_receitas: "marmitas", plan_leituras: "leituras" };
 function plan_arquivar(tabela, id, arquivar) {
   plan_acao(async () => {
     const ficha = await plan_gravar(tabela, id, { [plan_CAMPO_ARQUIVO[tabela]]: arquivar ? new Date().toISOString() : null });
     plan_ir(plan_TELA_DA_TABELA[tabela]);
-    plan_avisar(`${ficha.nome}: ${arquivar ? "arquivado" : "de volta"}`,
+    plan_avisar(`${ficha.nome || ficha.titulo}: ${arquivar ? "arquivado" : "de volta"}`,
       arquivar ? () => plan_arquivar(tabela, id, false) : null);
   });
 }
@@ -606,7 +615,7 @@ function plan_arquivar(tabela, id, arquivar) {
 /* =========================================================
    5. NAVEGAÇÃO ENTRE TELAS
    ========================================================= */
-const plan_estado = { tela: "carregando", dia: 0, hojeDia: 0, foco: null, recusadas: [], extras: 0, encomenda: null, tempo: 0, energia: "", agoraRecusadas: [], descansando: false, revelado: "", compra: { nome: "", urgencia: "preciso", tipo: "dia_a_dia" }, email: "", mensagem: "", mais: false };
+const plan_estado = { tela: "carregando", dia: 0, hojeDia: 0, foco: null, recusadas: [], extras: 0, encomenda: null, buscaLeitura: "", tipoLeitura: "todos", tempo: 0, energia: "", agoraRecusadas: [], descansando: false, revelado: "", compra: { nome: "", urgencia: "preciso", tipo: "dia_a_dia" }, email: "", mensagem: "", mais: false };
 const plan_TELAS_SEM_BARRA = ["login", "carregando", "erro", "foco"];
 
 function plan_ir(tela) {
@@ -621,7 +630,8 @@ function plan_desenhar() {
     hoje: plan_telaHoje, foco: plan_telaFoco, agora: plan_telaAgora, tarefas: plan_telaTarefas, tarefa: plan_telaTarefa, estudo: plan_telaEstudo,
     semana: plan_telaSemana, horario: plan_telaHorario, pausa: plan_telaPausa,
     compras: plan_telaCompras, compra: plan_telaCompra, mais: plan_telaMais,
-    marmitas: plan_telaMarmitas, receita: plan_telaReceita, cardapio: plan_telaCardapio
+    marmitas: plan_telaMarmitas, receita: plan_telaReceita, cardapio: plan_telaCardapio,
+    leituras: plan_telaLeituras, leitura: plan_telaLeitura, importar: plan_telaImportar
   };
   // Se a tarefa do foco já foi encerrada (aqui ou em outro aparelho), volta ao Hoje
   if (plan_estado.tela === "foco" && !plan_agendaDoFoco()) { plan_estado.tela = "hoje"; plan_soltarTela(); }
@@ -633,7 +643,7 @@ function plan_desenhar() {
   document.getElementById("plan_nav_agora").classList.toggle("plan_ativo", tela === "agora");
   document.getElementById("plan_nav_tarefas").classList.toggle("plan_ativo", ["tarefas", "tarefa", "estudo"].includes(tela));
   document.getElementById("plan_nav_compras").classList.toggle("plan_ativo", ["compras", "compra"].includes(tela));
-  document.getElementById("plan_nav_mais").classList.toggle("plan_ativo", ["mais", "semana", "horario", "pausa", "marmitas", "receita", "cardapio"].includes(tela));
+  document.getElementById("plan_nav_mais").classList.toggle("plan_ativo", ["mais", "semana", "horario", "pausa", "marmitas", "receita", "cardapio", "leituras", "leitura", "importar"].includes(tela));
 }
 
 /* =========================================================
@@ -676,7 +686,7 @@ async function plan_entrar() {
 async function plan_sair() {
   // "local" = sai só neste aparelho (os outros continuam conectados)
   try { await plan_banco.auth.signOut({ scope: "local" }); } catch (e) { /* segue para a tela de entrar */ }
-  Object.assign(plan_dados, { tarefas: [], horarios: [], agenda: [], registros: [], costura: [], costuraFalhou: false, estudo: [], estudoFalhou: false, compras: [], comprasFalhou: false, receitas: [], cardapio: [], cozinhas: [], marmitasFalhou: false, sugestoes: [] });
+  Object.assign(plan_dados, { tarefas: [], horarios: [], agenda: [], registros: [], costura: [], costuraFalhou: false, estudo: [], estudoFalhou: false, compras: [], comprasFalhou: false, receitas: [], cardapio: [], cozinhas: [], marmitasFalhou: false, leituras: [], leiturasFalhou: false, sugestoes: [] });
   plan_fecharFolha();
   plan_ir("login");
 }
@@ -753,6 +763,8 @@ function plan_resumoEstudo(t) { return plan_dados.estudo.find(e => `estudo_${e.e
 // Sem resposta do Estudo, o Obi é tratado como privado, por garantia
 function plan_privado(t) { const e = plan_resumoEstudo(t); return e ? !!e.privado : t.origem === "estudo_obi"; }
 function plan_nome(t) {
+  const leitura = plan_leituraDa(t);
+  if (leitura) return leitura.titulo;
   if (!plan_ehEstudo(t) || !plan_privado(t)) return t.nome;
   const e = plan_resumoEstudo(t);
   return e ? e.nome : "Obi";
@@ -780,6 +792,7 @@ function plan_revelar(origem) { plan_estado.revelado = plan_estado.revelado === 
 
 // O próximo passo: a primeira parte que falta ou, sem partes, o primeiro passo
 function plan_proximoPasso(t) {
+  if (plan_leituraDa(t)) return plan_passoLeitura(plan_leituraDa(t));
   if (plan_ehEstudo(t)) return plan_passoEstudo(t);
   if (t.origem === "costura") {
     const e = plan_encomendaDaVez();
@@ -889,7 +902,7 @@ function plan_candidatas(data) {
   if (diaSemana === 1) segunda = data; // amanhã já é outra semana
   const feitas = plan_dados.registros.filter(x => !x.anulado_em && x.resultado !== "nao_fiz");
   return plan_dados.tarefas.filter(t => {
-    if ((t.origem && !plan_ehEstudo(t)) || t.arquivada_em || t.concluida_em || plan_estado.recusadas.includes(t.id)) return false;
+    if (plan_leituraDa(t) || (t.origem && !plan_ehEstudo(t)) || t.arquivada_em || t.concluida_em || plan_estado.recusadas.includes(t.id)) return false;
     if (plan_dados.agenda.some(a => a.tarefa_id === t.id && a.dia === data && a.situacao !== "cancelada")) return false;
     if (feitas.some(x => x.tarefa_id === t.id && plan_diaDoEsforco(x.registrado_em) === data)) return false;
     // Pendente volta no dia seguinte, seja qual for o dia da repetição
@@ -916,7 +929,8 @@ function plan_ordenar(lista, data) {
 function plan_textoFaltam(t) { const n = plan_faltam(t).length; return n === 1 ? "falta 1 parte" : `faltam ${n} partes`; }
 // Combinadas em dias anteriores que ficaram sem resposta
 function plan_atrasadas() {
-  return plan_dados.agenda.filter(a => a.situacao === "aceita" && a.dia < plan_hojeTexto() && plan_tarefa(a.tarefa_id))
+  return plan_dados.agenda.filter(a => a.situacao === "aceita" && a.dia < plan_hojeTexto() && plan_tarefa(a.tarefa_id)
+    && !plan_leituraDa(plan_tarefa(a.tarefa_id))) // lazer que não aconteceu não vira pendência
     .sort((a, b) => (a.dia + a.hora).localeCompare(b.dia + b.hora));
 }
 function plan_montarDia(dias) {
@@ -930,7 +944,9 @@ function plan_montarDia(dias) {
     const agora = new Date(), passou = dias === 0 && agora.getHours() * 60 + agora.getMinutes() > almoco.fim - 30;
     const noCelular = candidatas.filter(t => t.no_celular);
     const urgente = noCelular.find(t => plan_urgente(t, data));
-    const t = urgente || noCelular.find(x => x.categoria === "lazer");
+    const lendo = plan_leiturasLiberadas().filter(l => l.estado === "andamento" && l.no_celular && l.tipo !== "filme" && !plan_estado.recusadas.includes(l.tarefa_id))
+      .map(l => plan_tarefa(l.tarefa_id)).filter(Boolean)[0];
+    const t = urgente || noCelular.find(x => x.categoria === "lazer") || lendo;
     if (t && !passou) {
       const minutos = Math.min(plan_minutosQueFaltam(t), plan_MINUTOS_ALMOCO, almoco.fim - almoco.ini);
       itens.push({ tarefa: t, hora: Math.max(almoco.ini, almoco.fim - minutos - 5), minutos,
@@ -1021,6 +1037,7 @@ function plan_cartaoAgora(a) {
       ${plan_ehEstudo(t) ? plan_detalhesEstudo(t) : t.onde_parei ? `<p class="plan_agora_parei">📍 Parei em: ${plan_esc(t.onde_parei)}</p>` : ""}
       <div class="plan_agora_botoes">
         <button class="plan_botao plan_botao_largo" onclick="plan_comecarFoco('${a.id}')">${a.foco_inicio ? "Voltar ao foco" : a.foco_segundos ? "Continuar" : "Começar"}</button>
+        ${plan_leituraDa(t) ? plan_botaoDrive(plan_leituraDa(t), "plan_botao_largo") : ""}
         ${plan_receitasDaTarefa(t.id).length ? `<button class="plan_botao plan_botao_largo" onclick="plan_folhaReceitas('${t.id}')">Ver receitas</button>` : ""}
         ${plan_ehEstudo(t) ? `<a class="plan_botao plan_botao_largo" href="${plan_ENDERECO_ESTUDO}">Abrir o Estudo</a>` : ""}
         ${plan_partes(t).length ? `
@@ -1028,7 +1045,7 @@ function plan_cartaoAgora(a) {
         <button class="plan_botao" onclick="plan_fiz('${a.id}')">Fiz todas as ${plan_partes(t).length}</button>
         <button class="plan_botao" onclick="plan_pareiAqui('${a.id}')">Parei por aqui</button>` : `
         <button class="plan_botao" onclick="plan_fiz('${a.id}')">Fiz</button>
-        <button class="plan_botao" onclick="plan_folhaParte('${a.id}')">Fiz parte</button>`}
+        ${plan_leituraDa(t) ? "" : `<button class="plan_botao" onclick="plan_folhaParte('${a.id}')">Fiz parte</button>`}`}
         <button class="plan_botao" onclick="plan_folhaNaoFiz('${a.id}')">Não fiz</button>
         <button class="plan_botao" onclick="plan_folhaHora('${t.id}','${a.id}')">Adiar</button>
       </div>
@@ -1200,12 +1217,13 @@ function plan_telaFoco() {
       <div class="plan_grupo_botoes">
         ${temPartes
           ? `<button class="plan_botao plan_botao_principal" onclick="plan_alternarParte('${a.id}',${plan_partes(t).findIndex(p => !p.feita)})">${plan_faltam(t).length === 1 ? "Feito, terminei!" : restamHoje === 1 ? "Feito por hoje!" : "Feito, próxima parte"}</button>`
-          : `<button class="plan_botao plan_botao_principal" onclick="plan_fiz('${a.id}')">Terminei</button>`}
+          : `<button class="plan_botao plan_botao_principal" onclick="plan_fiz('${a.id}')">${plan_leituraDa(t) ? "Parei por agora" : "Terminei"}</button>`}
         ${a.foco_inicio
           ? `<button class="plan_botao" onclick="plan_pausarFoco('${a.id}')">Pausar</button>`
           : `<button class="plan_botao" onclick="plan_comecarFoco('${a.id}')">Continuar</button>`}
-        <button class="plan_botao" onclick="${temPartes ? "plan_pareiAqui" : "plan_folhaParte"}('${a.id}')">Parei por aqui</button>
+        ${plan_leituraDa(t) ? "" : `<button class="plan_botao" onclick="${temPartes ? "plan_pareiAqui" : "plan_folhaParte"}('${a.id}')">Parei por aqui</button>`}
         ${t.origem === "costura" ? `<a class="plan_botao" href="${plan_ENDERECO_COSTURA}">Abrir no Ateliê</a>` : ""}
+        ${plan_leituraDa(t) ? plan_botaoDrive(plan_leituraDa(t)) : ""}
         ${plan_receitasDaTarefa(t.id).length ? `<button class="plan_botao" onclick="plan_folhaReceitas('${t.id}')">Ver receitas</button>` : ""}
         ${plan_ehEstudo(t) ? `<a class="plan_botao" href="${plan_ENDERECO_ESTUDO}">Abrir o Estudo</a>` : ""}
       </div>
@@ -1257,6 +1275,8 @@ document.addEventListener("visibilitychange", () => {
 
 // Depois de registrar: se o foco já mediu o tempo, só comemora; se não, pergunta
 function plan_festejar(registro, desfazer) {
+  const leitura = plan_leituraDa({ id: registro.tarefa_id });
+  if (leitura) return plan_folhaPagina(leitura.id, desfazer);
   if (!registro.minutos_reais) return plan_folhaTempo(registro.id, desfazer);
   plan_avisar(`${registro.resultado === "fiz_parte" ? "Feito por hoje!" : "Feito!"} 🎉 ${plan_textoMinutos(registro.minutos_reais)}`, desfazer);
 }
@@ -1470,7 +1490,7 @@ function plan_opcoesAgora() {
   })).filter(nova).sort((a, b) => (energia === "cansada" ? Math.max(a.nivel, 2) - Math.max(b.nivel, 2) : 0));
 
   // 2) Tarefas que podem ser feitas agora
-  const marcadas = plan_dados.agenda.filter(a => a.situacao === "aceita" && a.dia <= hoje && plan_tarefa(a.tarefa_id) && (!plan_tarefa(a.tarefa_id).origem || plan_ehEstudo(plan_tarefa(a.tarefa_id))));
+  const marcadas = plan_dados.agenda.filter(a => a.situacao === "aceita" && a.dia <= hoje && plan_tarefa(a.tarefa_id) && !plan_leituraDa(plan_tarefa(a.tarefa_id)) && (!plan_tarefa(a.tarefa_id).origem || plan_ehEstudo(plan_tarefa(a.tarefa_id))));
   const lista = [...new Set([...marcadas.map(a => plan_tarefa(a.tarefa_id)), ...plan_candidatas(hoje)])];
   const tarefas = lista.map(t => {
     const vence = plan_vence(t, hoje), partes = plan_partes(t).length, umaParte = partes ? Math.max(5, Math.round(t.minutos_estimados / partes / 5) * 5) : 0;
@@ -1483,8 +1503,8 @@ function plan_opcoesAgora() {
     const recusas = plan_recusas(t.id);
     const grupo = recusas >= 3 && !vence ? 5 : vence || t.categoria === "estudo" ? 2 : ["lazer", "descanso"].includes(t.categoria) ? 4 : 3;
     return { chave: t.id, tarefa: t, agenda: marcadas.find(a => a.tarefa_id === t.id), categoria: t.categoria, nivel: plan_NIVEL[t.energia] || 2, titulo, passo: plan_proximoPasso(t), minutos, grupo, vence };
-  }).filter(o => o && nova(o) && !(semCasa && o.categoria === "casa") && !(energia === "cansada" && o.nivel === 3))
-    .sort((a, b) => a.grupo - b.grupo || b.vence - a.vence || distancia(a) - distancia(b) || a.tarefa.prioridade - b.tarefa.prioridade);
+  }).concat(plan_opcoesLeitura(tempo)).filter(o => o && nova(o) && !(semCasa && o.categoria === "casa") && !(energia === "cansada" && o.nivel === 3))
+    .sort((a, b) => a.grupo - b.grupo || b.vence - a.vence || (a.ordem || 0) - (b.ordem || 0) || distancia(a) - distancia(b) || (a.tarefa ? a.tarefa.prioridade : 2) - (b.tarefa ? b.tarefa.prioridade : 2));
 
   // 3) Descansar de verdade é uma opção: garantida se você está cansada, e completa a lista nos outros casos
   const descanso = { chave: "descanso", categoria: "descanso", titulo: "Descansar de verdade", passo: "Deixar o celular longe e não fazer nada", minutos: tempo };
@@ -1533,8 +1553,12 @@ function plan_nenhuma() {
   plan_acao(async () => {
     await plan_guardarSugestoes(mostradas, false);
     plan_estado.agoraRecusadas.push(...mostradas.map(o => o.chave));
+    const puladas = [];
+    for (const o of mostradas.filter(x => x.leitura)) puladas.push(await plan_gravar("plan_leituras", o.leitura, { pulos: plan_leitura(o.leitura).pulos + 1 }));
     plan_desenhar();
     window.scrollTo(0, 0);
+    const cansou = puladas.find(l => l.estado === "andamento" && l.pulos >= plan_PULOS_PERGUNTA);
+    if (cansou) plan_folhaPulos(cansou.id);
   });
 }
 // "Vamos!": marca a tarefa para agora e já abre o modo foco
@@ -1544,7 +1568,7 @@ function plan_vamos(i) {
   plan_acao(async () => {
     await plan_guardarSugestoes([o], true);
     if (o.chave === "descanso") { plan_estado.descansando = true; plan_desenhar(); return; }
-    const t = o.categoria === "costura" ? await plan_garantirCostura() : o.tarefa;
+    const t = o.categoria === "costura" ? await plan_garantirCostura() : o.leitura ? await plan_comecarLeitura(o.leitura) : o.tarefa;
     if (o.encomenda) plan_estado.encomenda = o.encomenda;
     for (const outra of plan_dados.agenda.filter(x => x.foco_inicio && x.situacao === "aceita")) await plan_guardarPausa(outra);
     const agora = new Date(), ligar = { foco_inicio: agora.toISOString() };
@@ -1575,7 +1599,7 @@ function plan_cartaoTarefa(t) {
     </button>`;
 }
 function plan_telaTarefas() {
-  const ativas = plan_dados.tarefas.filter(t => !t.origem && !t.arquivada_em && !t.concluida_em);
+  const ativas = plan_dados.tarefas.filter(t => !t.origem && !plan_leituraDa(t) && !t.arquivada_em && !t.concluida_em);
   const grupos = [1, 2, 3].map(p => {
     const lista = ativas.filter(t => t.prioridade === p);
     if (!lista.length) return "";
@@ -1592,7 +1616,7 @@ function plan_telaTarefas() {
 function plan_listaArquivados(tabela, lista) {
   if (!lista.length) return "";
   return `<details class="plan_arquivadas"><summary>Arquivados (${lista.length})</summary>
-    ${lista.map(f => `<div class="plan_cartao plan_linha"><span>${plan_esc(f.nome)}</span>
+    ${lista.map(f => `<div class="plan_cartao plan_linha"><span>${plan_esc(f.nome || f.titulo)}</span>
       <button class="plan_botao plan_botao_contorno plan_botao_pequeno" onclick="plan_arquivar('${tabela}','${f.id}',false)">Restaurar</button></div>`).join("")}
   </details>`;
 }
@@ -1848,7 +1872,7 @@ function plan_listaEstudos() {
       <span class="plan_detalhes">${plan_textoMinutos(t.minutos_estimados)} · ${plan_textoRepeticao(t)} · ${plan_PERIODOS[t.periodo_preferido].toLowerCase()}</span></button>`).join("")}`;
 }
 // Tarefas comuns que podem virar a tarefa do Estudo
-function plan_comuns() { return plan_dados.tarefas.filter(t => !t.origem && !t.arquivada_em && !t.concluida_em); }
+function plan_comuns() { return plan_dados.tarefas.filter(t => !t.origem && !plan_leituraDa(t) && !t.arquivada_em && !t.concluida_em); }
 // Copia só as SUAS ESCOLHAS de horário. Nome, primeiro passo e onde parei não são copiados.
 function plan_escolhasDe(t, origem) {
   const e = plan_resumoEstudo({ origem });
@@ -2000,6 +2024,7 @@ function plan_porCompra() {
 function plan_comprei(id) {
   plan_acao(async () => {
     const c = await plan_gravar("plan_compras", id, { comprado_em: new Date().toISOString() });
+    await plan_livroComprado(id, true);
     plan_desenhar();
     plan_avisar(`Comprado: ${c.nome}`, () => plan_voltarParaLista(id));
   });
@@ -2007,6 +2032,7 @@ function plan_comprei(id) {
 function plan_voltarParaLista(id) {
   plan_acao(async () => {
     const c = await plan_gravar("plan_compras", id, { comprado_em: null });
+    await plan_livroComprado(id, false);
     plan_desenhar();
     plan_avisar(`${c.nome}: de volta à lista`);
   });
@@ -2292,6 +2318,277 @@ const plan_RECEITAS_PRONTAS = [
 ];
 
 /* =========================================================
+   8f. LEITURAS E LAZER
+   Cada item guarda onde você parou. Ao começar, ele ganha uma
+   tarefa escondida, para usar o mesmo relógio e os registros.
+   ========================================================= */
+const plan_TIPOS_LEITURA = { livro: "Livro", pdf: "PDF", serie: "Série", drama: "Short drama", filme: "Filme" };
+const plan_POSSES = { tenho: "Tenho", emprestado: "Emprestado", comprar: "Preciso comprar" };
+const plan_ESTADOS = { andamento: "Em andamento", fila: "Na fila", pausado: "Pausado", terminado: "Já li ou vi", consulta: "Consulta", largado: "Larguei" };
+const plan_PULOS_PERGUNTA = 3;  // depois de 3 "nenhuma destas", pergunta se quer pausar
+const plan_MAX_LIVROS = 2;      // livros e PDFs em andamento ao mesmo tempo
+
+function plan_leitura(id) { return plan_dados.leituras.find(l => l.id === id); }
+function plan_leituraDa(t) { return plan_dados.leituras.find(l => l.tarefa_id && l.tarefa_id === t.id); }
+function plan_ehTexto(l) { return l.tipo === "livro" || l.tipo === "pdf"; }
+function plan_temEpisodio(l) { return l.tipo === "serie" || l.tipo === "drama"; }
+function plan_leiturasLiberadas() { return plan_dados.leituras.filter(l => !l.arquivada_em && l.posse !== "comprar"); }
+function plan_livrosAbertos() { return plan_dados.leituras.filter(l => !l.arquivada_em && l.estado === "andamento" && plan_ehTexto(l)); }
+
+function plan_ondeParei(l) {
+  if (plan_ehTexto(l)) return l.pagina ? `pág. ${l.pagina}${l.paginas ? ` de ${l.paginas}` : ""}` : "";
+  if (plan_temEpisodio(l)) return l.episodio ? `${l.temporada ? `temporada ${l.temporada}, ` : ""}episódio ${l.episodio}` : "";
+  return "";
+}
+function plan_passoLeitura(l) {
+  if (plan_ehTexto(l)) return l.pagina ? `Abrir na pág. ${l.pagina}` : "Ler só a primeira página";
+  if (plan_temEpisodio(l)) return `Dar play no episódio ${(l.episodio || 0) + 1}`;
+  return "Dar play";
+}
+// Link direto, se houver. Se não, abre o Drive procurando pelo nome do arquivo
+function plan_botaoDrive(l, classe = "") {
+  if (!l.link && !l.arquivo) return "";
+  const destino = l.link && l.link.startsWith("https://") ? l.link
+    : `https://drive.google.com/drive/search?q=${encodeURIComponent((l.arquivo || l.titulo).replace(/(\.pdf)+$/i, "").replace(/[^\p{L}\p{M}\p{N}]+/gu, " ").trim())}`;
+  return `<a class="plan_botao ${classe}" href="${plan_esc(destino)}" target="_blank" rel="noopener">Abrir no Drive</a>`;
+}
+
+/* ----- No "E agora?" ----- */
+// Primeiro o que está em andamento. Um novo só aparece se você recusar ou se nada estiver aberto.
+function plan_opcoesLeitura(tempo) {
+  const semente = plan_hojeTexto(), sorte = l => [...(l.id + semente)].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 9973, 7);
+  const cabe = l => plan_ehTexto(l) || l.minutos <= tempo; // livro pode parar no meio; episódio e filme, não
+  const livres = plan_leiturasLiberadas().filter(l => cabe(l) && !plan_estado.agoraRecusadas.includes(l.id));
+  const abertas = livres.filter(l => l.estado === "andamento").sort((a, b) => a.pulos - b.pulos);
+  const lotado = plan_livrosAbertos().length >= plan_MAX_LIVROS;
+  const fila = livres.filter(l => l.estado === "fila" && !(lotado && plan_ehTexto(l))).sort((a, b) => a.pulos - b.pulos || sorte(a) - sorte(b));
+  return (abertas.length ? abertas : fila.slice(0, 1)).map(l => ({
+    chave: l.id, leitura: l.id, tarefa: plan_dados.tarefas.find(t => t.id === l.tarefa_id), categoria: "lazer",
+    nivel: plan_NIVEL[l.energia], grupo: 4, vence: false, ordem: -1,
+    titulo: l.estado === "fila" ? `Começar: ${l.titulo}` : l.titulo, passo: plan_passoLeitura(l), minutos: Math.min(l.minutos, tempo)
+  }));
+}
+// Garante a tarefa escondida e marca como "em andamento"
+async function plan_comecarLeitura(id) {
+  const l = plan_leitura(id);
+  let t = plan_dados.tarefas.find(x => x.id === l.tarefa_id);
+  if (!t) t = await plan_gravar("plan_tarefas", null, { nome: l.titulo, primeiro_passo: "Abrir onde parei", categoria: "lazer", prioridade: 3,
+    minutos_estimados: l.minutos, energia: l.energia, repeticao: "vezes_por_semana", vezes_por_semana: 7, no_celular: l.no_celular });
+  await plan_gravar("plan_leituras", id, { tarefa_id: t.id, estado: "andamento", pulos: 0 });
+  return t;
+}
+function plan_podeComecar(l) {
+  if (l.posse === "comprar") { plan_avisar("Este ainda precisa ser comprado"); return false; }
+  if (l.estado !== "andamento" && plan_ehTexto(l) && plan_livrosAbertos().length >= plan_MAX_LIVROS) {
+    plan_avisar(`Você já tem ${plan_MAX_LIVROS} em andamento. Pause um antes`);
+    return false;
+  }
+  return true;
+}
+function plan_lerAgora(id) {
+  const l = plan_leitura(id);
+  if (!plan_podeComecar(l)) return;
+  plan_prepararSom();
+  plan_acao(async () => {
+    const t = await plan_comecarLeitura(id);
+    for (const outra of plan_dados.agenda.filter(x => x.foco_inicio && x.situacao === "aceita")) await plan_guardarPausa(outra);
+    const agora = new Date();
+    const marcada = plan_dados.agenda.find(a => a.tarefa_id === t.id && a.situacao === "aceita" && a.dia === plan_hojeTexto());
+    const a = marcada ? await plan_gravar("plan_agenda", marcada.id, { foco_inicio: agora.toISOString() })
+      : await plan_gravar("plan_agenda", null, { tarefa_id: t.id, dia: plan_hojeTexto(), hora: plan_paraHora(agora.getHours() * 60 + agora.getMinutes()),
+          minutos: l.minutos, situacao: "aceita", foco_inicio: agora.toISOString() });
+    plan_abrirFoco(a.id);
+  });
+}
+function plan_folhaPulos(id) {
+  const l = plan_leitura(id);
+  plan_abrirFolha(`<h2>Você pulou "${plan_esc(l.titulo)}" ${l.pulos} vezes. O que fazer com ele?</h2>
+    <div class="plan_grupo_botoes">
+      <button class="plan_botao" onclick="plan_mudarEstado('${id}','pausado')">Pausar por enquanto</button>
+      <button class="plan_botao plan_botao_contorno" onclick="plan_mudarEstado('${id}','largado')">Largar, sem culpa</button>
+      <button class="plan_botao plan_botao_contorno" onclick="plan_mudarEstado('${id}','andamento')">Continuar com ele</button></div>`);
+}
+function plan_mudarEstado(id, estado) {
+  plan_acao(async () => {
+    await plan_gravar("plan_leituras", id, { estado, pulos: 0 });
+    plan_fecharFolha(); plan_desenhar();
+    plan_avisar(plan_ESTADOS[estado]);
+  });
+}
+
+/* ----- Depois de ler ou ver: onde parou? ----- */
+let plan_desfazerLeitura = null;
+function plan_folhaPagina(id, desfazer) {
+  const l = plan_leitura(id);
+  plan_desfazerLeitura = desfazer;
+  const pergunta = plan_ehTexto(l) ? "Em que página parou?" : plan_temEpisodio(l) ? "Em que episódio parou?" : "Terminou o filme?";
+  const numero = plan_ehTexto(l) ? l.pagina : (l.episodio || 0) + 1;
+  plan_abrirFolha(`<h2>${pergunta}</h2><p class="plan_suave">${plan_esc(l.titulo)}</p>
+    <form onsubmit="event.preventDefault(); plan_guardarPagina('${id}', false)">
+      ${l.tipo === "filme" ? "" : `<input class="plan_entrada" id="plan_onde_numero" type="number" inputmode="numeric" min="0" aria-label="${pergunta}" value="${numero || ""}">`}
+      <label class="plan_campo" style="margin-top:14px"><span>Do que se trata? (pode pular)</span>
+        <textarea class="plan_entrada" id="plan_onde_resumo" style="min-height:80px">${plan_esc(l.resumo || "")}</textarea></label>
+      <div class="plan_grupo_botoes" style="margin-top:0">
+        <button class="plan_botao" type="submit">Guardar</button>
+        <button class="plan_botao plan_botao_contorno" type="button" onclick="plan_guardarPagina('${id}', true)">${plan_ehTexto(l) ? "Terminei de ler tudo" : "Terminei de ver"}</button>
+        <button class="plan_voltar" type="button" onclick="plan_desfazerLeitura()">Desfazer, não ${plan_ehTexto(l) ? "li" : "vi"} agora</button></div>
+    </form>`);
+}
+function plan_guardarPagina(id, terminou) {
+  const l = plan_leitura(id), campo = document.getElementById("plan_onde_numero");
+  const numero = campo && campo.value !== "" ? Math.max(0, Math.round(Number(campo.value))) : null;
+  const mudar = { resumo: document.getElementById("plan_onde_resumo").value.trim() || null };
+  if (numero !== null) mudar[plan_ehTexto(l) ? "pagina" : "episodio"] = numero;
+  if (terminou) mudar.estado = "terminado";
+  plan_acao(async () => {
+    await plan_gravar("plan_leituras", id, mudar);
+    plan_fecharFolha(); plan_desenhar();
+    plan_avisar(terminou ? "Terminou! 🎉" : "Guardado");
+  });
+}
+
+/* ----- Tela com a lista e a busca ----- */
+const plan_FILTROS_LEITURA = { todos: "Todos", pdf: "PDFs", livro: "Livros", video: "Séries e filmes" };
+function plan_telaLeituras() {
+  if (plan_dados.leiturasFalhou) return `<button class="plan_voltar" onclick="plan_ir('mais')">‹ Voltar</button>
+    <div class="plan_vazio"><p><strong>Não consegui abrir as leituras.</strong></p>
+    <button class="plan_botao plan_botao_contorno" onclick="plan_acao(async () => { await plan_lerLeituras(); plan_desenhar(); })">Tentar de novo</button></div>`;
+  return `
+    <button class="plan_voltar" onclick="plan_ir('mais')">‹ Voltar</button>
+    <div class="plan_duas"><button class="plan_botao" onclick="plan_abrirLeitura()">Novo</button>
+      <button class="plan_botao plan_botao_contorno" onclick="plan_estado.importar=''; plan_ir('importar')">Importar lista</button></div>
+    <input class="plan_entrada" style="margin:14px 0 10px" type="search" aria-label="Procurar" placeholder="Procurar por título ou assunto"
+      value="${plan_esc(plan_estado.buscaLeitura)}" oninput="plan_estado.buscaLeitura = this.value; document.getElementById('plan_lista_leituras').innerHTML = plan_htmlLeituras()">
+    <div class="plan_chips">${Object.entries(plan_FILTROS_LEITURA).map(([v, n]) =>
+      `<button class="plan_chip ${plan_estado.tipoLeitura === v ? "plan_escolhido" : ""}" aria-pressed="${plan_estado.tipoLeitura === v}" onclick="plan_estado.tipoLeitura='${v}'; plan_desenhar()">${n}</button>`).join("")}</div>
+    <div id="plan_lista_leituras">${plan_htmlLeituras()}</div>
+    ${plan_listaArquivados("plan_leituras", plan_dados.leituras.filter(l => l.arquivada_em))}`;
+}
+function plan_htmlLeituras() {
+  const busca = plan_palavras(plan_estado.buscaLeitura), filtro = plan_estado.tipoLeitura;
+  const lista = plan_dados.leituras.filter(l => {
+    if (l.arquivada_em || (filtro === "video" ? plan_ehTexto(l) : filtro !== "todos" && l.tipo !== filtro)) return false;
+    const texto = plan_palavras(`${l.titulo} ${l.resumo || ""} ${l.arquivo || ""}`).join(" ");
+    return busca.every(p => texto.includes(p));
+  });
+  const cartao = l => `<button class="plan_cartao" onclick="plan_abrirLeitura('${l.id}')"><strong>${plan_esc(l.titulo)}</strong>
+    ${l.resumo ? `<span class="plan_passo">${plan_esc(l.resumo)}</span>` : ""}
+    <span class="plan_detalhes">${plan_TIPOS_LEITURA[l.tipo]}${plan_ondeParei(l) ? ` · 📍 ${plan_ondeParei(l)}` : ""}${l.posse === "comprar" ? " · preciso comprar" : ""}</span></button>`;
+  if (!lista.length) return `<div class="plan_vazio"><p><strong>${plan_dados.leituras.length ? "Nada encontrado." : "Nenhuma leitura ainda."}</strong></p></div>`;
+  return Object.entries(plan_ESTADOS).map(([v, n]) => {
+    const itens = lista.filter(l => l.estado === v);
+    if (!itens.length) return "";
+    if (v === "andamento" || busca.length) return `<h2 class="plan_titulo_secao">${n} (${itens.length})</h2>${itens.map(cartao).join("")}`;
+    return `<details class="plan_arquivadas" ${v === "fila" ? "open" : ""}><summary>${n} (${itens.length})</summary>${itens.map(cartao).join("")}</details>`;
+  }).join("");
+}
+
+/* ----- Um item: ver e mudar ----- */
+function plan_abrirLeitura(id = null) {
+  const l = plan_leitura(id);
+  plan_rascunho = l ? { ...l, resumo: l.resumo || "", pagina: l.pagina ?? "", paginas: l.paginas ?? "", temporada: l.temporada ?? "", episodio: l.episodio ?? "", link: l.link || "" }
+    : { id: null, titulo: "", tipo: "livro", posse: "tenho", estado: "fila", resumo: "", pagina: "", paginas: "", temporada: "", episodio: "", minutos: 25, energia: "normal", no_celular: false, link: "", arquivo: null };
+  plan_ir("leitura");
+}
+function plan_telaLeitura() {
+  const r = plan_rascunho, salvo = plan_leitura(r.id);
+  return `
+    <button class="plan_voltar" onclick="plan_ir('leituras')">‹ Voltar</button>
+    ${salvo ? `<div class="plan_grupo_botoes" style="margin:0 0 14px">
+      ${salvo.posse === "comprar" ? "" : `<button class="plan_botao" onclick="plan_lerAgora('${r.id}')">${salvo.estado === "andamento" ? "Continuar agora" : "Começar agora"}</button>`}
+      ${plan_botaoDrive(salvo, "plan_botao_contorno")}</div>` : ""}
+    <form class="plan_cartao" onsubmit="event.preventDefault(); plan_salvarLeitura()">
+      ${plan_campoTexto("titulo", "Título")}
+      ${plan_campoGrande("resumo", "Do que se trata? (ajuda a achar depois)", "Folhas de cada orixá e para que servem")}
+      ${plan_campoChips("tipo", "O que é?", plan_TIPOS_LEITURA)}
+      ${plan_campoChips("posse", "Você tem?", plan_POSSES)}
+      ${plan_campoChips("estado", "Situação", plan_ESTADOS)}
+      ${plan_ehTexto(r) ? `<div class="plan_duas">${plan_campoTexto("pagina", "Parei na página", "", "number")}${plan_campoTexto("paginas", "Total de páginas", "", "number")}</div>` : ""}
+      ${plan_temEpisodio(r) ? `<div class="plan_duas">${plan_campoTexto("temporada", "Temporada", "", "number")}${plan_campoTexto("episodio", "Último episódio visto", "", "number")}</div>` : ""}
+      ${plan_chipsMinutos("minutos", plan_ehTexto(r) ? "Quanto tempo ler por vez?" : "Quanto dura?")}
+      ${plan_campoChips("energia", "Quanta energia pede?", { leve: "Leve", normal: "Normal", exigente: "Denso" })}
+      ${plan_campoChips("no_celular", "Dá para usar no celular?", { true: "Sim", false: "Não" })}
+      ${r.tipo === "pdf" ? plan_campoTexto("link", "Link do Drive (pode pular)", "https://drive.google.com/...") : ""}
+      ${plan_botoesFormulario("plan_leituras")}
+    </form>`;
+}
+function plan_salvarLeitura() {
+  const r = plan_rascunho, titulo = r.titulo.trim(), link = r.link.trim(), salvo = plan_leitura(r.id);
+  const numero = (v, minimo) => v === "" || v === null ? null : Number.isInteger(Number(v)) && Number(v) >= minimo ? Number(v) : NaN;
+  const n = { pagina: numero(r.pagina, 0), paginas: numero(r.paginas, 1), temporada: numero(r.temporada, 1), episodio: numero(r.episodio, 0) };
+  if (!titulo) return plan_mostrarErro("Falta o título.");
+  if (Object.values(n).some(Number.isNaN)) return plan_mostrarErro("Página, temporada e episódio precisam ser números inteiros.");
+  if (link && !link.startsWith("https://")) return plan_mostrarErro("O link precisa começar com https://");
+  const outros = plan_livrosAbertos().filter(l => l.id !== r.id).length;
+  if (r.estado === "andamento" && plan_ehTexto(r) && outros >= plan_MAX_LIVROS) return plan_mostrarErro(`Você já tem ${plan_MAX_LIVROS} em andamento. Pause um antes.`);
+  plan_acao(async () => {
+    const campos = { titulo, tipo: r.tipo, posse: r.posse, estado: r.estado, resumo: r.resumo.trim() || null, ...n,
+      minutos: Number(r.minutos), energia: r.energia, no_celular: String(r.no_celular) === "true", link: link || null };
+    const l = await plan_gravar("plan_leituras", r.id, campos);
+    r.id = l.id; // se algo falhar daqui em diante, tentar de novo não cria outro
+    if (l.tarefa_id) await plan_gravar("plan_tarefas", l.tarefa_id, { nome: titulo, minutos_estimados: l.minutos, energia: l.energia, no_celular: l.no_celular });
+    else if (l.estado === "andamento" && l.posse !== "comprar") await plan_comecarLeitura(l.id);
+    // "Preciso comprar" entra sozinho em Compras
+    if (l.posse === "comprar" && !(salvo && salvo.posse === "comprar" && salvo.compra_id)) {
+      const c = await plan_gravar("plan_compras", null, { nome: titulo, urgencia: "preciso", tipo: "livro", origem: "leitura" });
+      await plan_gravar("plan_leituras", l.id, { compra_id: c.id });
+    }
+    plan_ir("leituras");
+    plan_avisar(l.posse === "comprar" ? "Guardado e posto em Compras" : "Guardado");
+  });
+}
+// Marcou o livro como comprado em Compras: agora você "tem"
+async function plan_livroComprado(compraId, comprado) {
+  const l = plan_dados.leituras.find(x => x.compra_id === compraId);
+  if (l) await plan_gravar("plan_leituras", l.id, { posse: comprado ? "tenho" : "comprar" });
+}
+
+/* ----- Importar vários PDFs de uma vez -----
+   Uma linha para cada: Título | nome do arquivo | link (o link pode faltar) */
+function plan_lerLista() {
+  const existentes = new Set(plan_dados.leituras.map(l => l.arquivo).filter(Boolean)), novos = [];
+  (plan_estado.importar || "").split(/\r?\n/).forEach(linha => {
+    const [titulo, arquivo, link] = linha.split("|").map(x => x.trim());
+    if (!titulo) return;
+    const nome = arquivo || titulo;
+    if (existentes.has(nome)) return;
+    existentes.add(nome);
+    novos.push({ titulo, arquivo: nome, link: link && link.startsWith("https://") ? link : null, tipo: "pdf", posse: "tenho", estado: "fila", no_celular: true });
+  });
+  return novos;
+}
+function plan_telaImportar() {
+  return `
+    <button class="plan_voltar" onclick="plan_ir('leituras')">‹ Voltar</button>
+    <form class="plan_cartao" onsubmit="event.preventDefault(); plan_importarLista()">
+      <label class="plan_campo"><span>Escolha o arquivo da lista (.txt)</span>
+        <input class="plan_entrada" type="file" accept=".txt,text/plain" onchange="plan_abrirArquivo(this.files[0])"></label>
+      <label class="plan_campo"><span>Ou cole aqui, um por linha</span>
+        <textarea class="plan_entrada" id="plan_importar_texto" placeholder="Título | nome do arquivo.pdf"
+          oninput="plan_estado.importar = this.value; plan_contarLista()">${plan_esc(plan_estado.importar || "")}</textarea></label>
+      <p id="plan_importar_conta"><strong>${plan_textoLista()}</strong></p>
+      <button class="plan_botao plan_botao_largo" type="submit">Importar</button>
+    </form>`;
+}
+function plan_textoLista() { const n = plan_lerLista().length; return n === 1 ? "1 leitura nova" : `${n} leituras novas`; }
+function plan_contarLista() { document.getElementById("plan_importar_conta").firstElementChild.textContent = plan_textoLista(); }
+async function plan_abrirArquivo(arquivo) {
+  if (!arquivo) return;
+  plan_estado.importar = await arquivo.text();
+  plan_desenhar();
+}
+function plan_importarLista() {
+  const novos = plan_lerLista();
+  if (!novos.length) return plan_avisar("Nada novo para importar");
+  plan_acao(async () => {
+    await plan_gravarVarias("plan_leituras", novos);
+    plan_estado.importar = "";
+    plan_ir("leituras");
+    plan_avisar(novos.length === 1 ? "1 leitura importada" : `${novos.length} leituras importadas`);
+  });
+}
+
+/* =========================================================
    8d. MAIS: as seções usadas de vez em quando
    ========================================================= */
 function plan_telaMais() {
@@ -2300,6 +2597,8 @@ function plan_telaMais() {
       <span class="plan_detalhes">Horários fixos, férias e tempo livre</span></button>
     <button class="plan_cartao" onclick="plan_ir('marmitas')"><strong>🍱 Marmitas</strong>
       <span class="plan_detalhes">Receitas e cardápio da semana</span></button>
+    <button class="plan_cartao" onclick="plan_ir('leituras')"><strong>📚 Leituras e lazer</strong>
+      <span class="plan_detalhes">Livros, PDFs, séries e filmes, com onde parei</span></button>
     <div class="plan_vazio">
       <p>${plan_esc(plan_estado.email)}</p>
       <button class="plan_botao plan_botao_contorno plan_botao_pequeno" onclick="plan_sair()">Sair</button>

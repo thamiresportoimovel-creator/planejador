@@ -3,8 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="robots" content="noindex">
-<title>Estudo</title>
+<title>Planejador</title>
 
 <!-- Etiqueta do app: nome, cor e ícone na tela inicial do celular -->
 <link rel="manifest" href="manifest.json">
@@ -13,44 +12,44 @@
 <link rel="apple-touch-icon" href="icone-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Estudo">
+<meta name="apple-mobile-web-app-title" content="Planejador">
 
 <style>
 /* =========================================================
-   1. CORES (as mesmas da Costura e do Planejador, com est_)
+   1. CORES (as mesmas da Costura, com o prefixo plan_)
    Para trocar uma cor, troque só aqui.
    ========================================================= */
 :root {
-  --est_fundo: #F3F6FC;
-  --est_cartao: #FFFFFF;
-  --est_texto: #0E1A33;
-  --est_suave: #5A6A86;
-  --est_borda: #DDE4F0;
-  --est_azul: #1D4ED8;
-  --est_azul_forte: #1E3A8A;
-  --est_azul_claro: #E3EBFB;
-  --est_botao: #1D4ED8;
-  --est_amarelo: #FFE81A;
-  --est_texto_no_amarelo: #1F1A00;
-  --est_verde: #15803D;
-  --est_vermelho: #B91C1C;
-  --est_aviso_fundo: #0E1A33;
+  --plan_fundo: #F3F6FC;
+  --plan_cartao: #FFFFFF;
+  --plan_texto: #0E1A33;
+  --plan_suave: #5A6A86;
+  --plan_borda: #DDE4F0;
+  --plan_azul: #1D4ED8;
+  --plan_azul_forte: #1E3A8A;
+  --plan_azul_claro: #E3EBFB;
+  --plan_botao: #1D4ED8;
+  --plan_amarelo: #FFE81A;
+  --plan_texto_no_amarelo: #1F1A00;
+  --plan_verde: #15803D;
+  --plan_vermelho: #B91C1C;
+  --plan_aviso_fundo: #0E1A33;
 }
 /* Tema escuro: automático (segue o celular) */
 @media (prefers-color-scheme: dark) {
-  :root:not([data-est-tema="claro"]) {
-    --est_fundo: #0A1324; --est_cartao: #121F38; --est_texto: #E7EEFA;
-    --est_suave: #9AABC8; --est_borda: #24355A; --est_azul: #7FB0FF;
-    --est_azul_claro: #1A2D52; --est_botao: #2563EB;
-    --est_verde: #4ADE80; --est_vermelho: #F87171; --est_aviso_fundo: #2E4673;
+  :root:not([data-plan-tema="claro"]) {
+    --plan_fundo: #0A1324; --plan_cartao: #121F38; --plan_texto: #E7EEFA;
+    --plan_suave: #9AABC8; --plan_borda: #24355A; --plan_azul: #7FB0FF;
+    --plan_azul_claro: #1A2D52; --plan_botao: #2563EB;
+    --plan_verde: #4ADE80; --plan_vermelho: #F87171; --plan_aviso_fundo: #2E4673;
   }
 }
 /* Tema escuro escolhido à mão */
-:root[data-est-tema="escuro"] {
-  --est_fundo: #0A1324; --est_cartao: #121F38; --est_texto: #E7EEFA;
-  --est_suave: #9AABC8; --est_borda: #24355A; --est_azul: #7FB0FF;
-  --est_azul_claro: #1A2D52; --est_botao: #2563EB;
-  --est_verde: #4ADE80; --est_vermelho: #F87171; --est_aviso_fundo: #2E4673;
+:root[data-plan-tema="escuro"] {
+  --plan_fundo: #0A1324; --plan_cartao: #121F38; --plan_texto: #E7EEFA;
+  --plan_suave: #9AABC8; --plan_borda: #24355A; --plan_azul: #7FB0FF;
+  --plan_azul_claro: #1A2D52; --plan_botao: #2563EB;
+  --plan_verde: #4ADE80; --plan_vermelho: #F87171; --plan_aviso_fundo: #2E4673;
 }
 
 /* =========================================================
@@ -61,208 +60,227 @@ html, body { margin: 0; }
 body {
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   font-size: 16px; line-height: 1.4;
-  background: var(--est_fundo); color: var(--est_texto);
+  background: var(--plan_fundo); color: var(--plan_texto);
   -webkit-tap-highlight-color: transparent;
 }
 button, input, select, textarea { font: inherit; color: inherit; }
-button:focus-visible, summary:focus-visible { outline: 3px solid var(--est_azul); outline-offset: 2px; }
+button:focus-visible, summary:focus-visible { outline: 3px solid var(--plan_azul); outline-offset: 2px; }
 
-.est_topo {
+.plan_topo {
   position: sticky; top: 0; z-index: 5;
   display: flex; align-items: center; justify-content: space-between;
   padding: calc(10px + env(safe-area-inset-top)) 16px 10px;
-  background: var(--est_azul_forte); color: #fff;
+  background: var(--plan_azul_forte); color: #fff;
 }
-.est_topo h1 { margin: 0; font-size: 20px; }
-.est_topo h1 span { color: var(--est_amarelo); }
-.est_botao_tema {
+.plan_topo h1 { margin: 0; font-size: 20px; }
+.plan_topo h1 span { color: var(--plan_amarelo); }
+.plan_botao_tema {
   border: 1px solid rgba(255,255,255,.35); background: transparent; color: #fff;
   border-radius: 999px; padding: 6px 12px; font-size: 14px; cursor: pointer;
 }
-.est_offline {
-  display: none; background: var(--est_amarelo); color: var(--est_texto_no_amarelo);
+.plan_offline {
+  display: none; background: var(--plan_amarelo); color: var(--plan_texto_no_amarelo);
   text-align: center; padding: 8px 12px; font-size: 14px; font-weight: 600;
 }
-.est_offline.est_visivel { display: block; }
-.est_tela {
+.plan_offline.plan_visivel { display: block; }
+.plan_tela {
   max-width: 640px; margin: 0 auto;
   padding: 16px 16px calc(96px + env(safe-area-inset-bottom));
 }
-.est_barra {
+.plan_barra {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 5;
   display: flex; justify-content: center;
-  background: var(--est_cartao); border-top: 1px solid var(--est_borda);
+  background: var(--plan_cartao); border-top: 1px solid var(--plan_borda);
   padding-bottom: env(safe-area-inset-bottom);
 }
-.est_barra button {
+.plan_barra button {
   flex: 1; max-width: 200px;
   display: flex; flex-direction: column; align-items: center; gap: 2px;
   border: 0; border-top: 3px solid transparent; background: transparent;
-  padding: 10px 0 12px; color: var(--est_suave); font-size: 13px; cursor: pointer;
+  padding: 10px 0 12px; color: var(--plan_suave); font-size: 13px; cursor: pointer;
 }
-.est_barra .est_icone_barra { font-size: 22px; line-height: 1; }
-.est_barra button.est_ativo { color: var(--est_azul); font-weight: 600; border-top-color: var(--est_amarelo); }
-body.est_sem_barra .est_barra { display: none; }
+.plan_barra .plan_icone_barra { font-size: 22px; line-height: 1; }
+.plan_barra button.plan_ativo { color: var(--plan_azul); font-weight: 600; border-top-color: var(--plan_amarelo); }
+body.plan_sem_barra .plan_barra { display: none; }
 
 /* =========================================================
    3. PEÇAS REUTILIZÁVEIS (cartões, botões, etiquetas)
    ========================================================= */
-.est_titulo_secao {
+.plan_titulo_secao {
   font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px;
-  color: var(--est_suave); margin: 24px 4px 8px;
+  color: var(--plan_suave); margin: 24px 4px 8px;
 }
-.est_cartao {
+.plan_cartao {
   display: block; width: 100%; text-align: left;
-  background: var(--est_cartao); border: 1px solid var(--est_borda);
+  background: var(--plan_cartao); border: 1px solid var(--plan_borda);
   border-radius: 14px; padding: 14px 16px; margin-bottom: 10px;
 }
-button.est_cartao { cursor: pointer; }
-button.est_cartao:active { background: var(--est_azul_claro); }
-.est_cartao strong { font-size: 17px; overflow-wrap: anywhere; }
-.est_passo { display: block; margin-top: 2px; overflow-wrap: anywhere; }
-.est_suave { color: var(--est_suave); font-size: 14px; }
-.est_detalhes { display: block; margin-top: 6px; color: var(--est_suave); font-size: 14px; }
-.est_botao {
+button.plan_cartao { cursor: pointer; }
+button.plan_cartao:active { background: var(--plan_azul_claro); }
+.plan_cartao strong { font-size: 17px; overflow-wrap: anywhere; }
+.plan_passo { display: block; margin-top: 2px; overflow-wrap: anywhere; }
+.plan_suave { color: var(--plan_suave); font-size: 14px; }
+.plan_detalhes { display: block; margin-top: 6px; color: var(--plan_suave); font-size: 14px; }
+.plan_atrasada { color: var(--plan_vermelho); font-weight: 600; }
+
+.plan_botao {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   min-height: 44px; padding: 10px 16px; border-radius: 12px;
-  border: 0; background: var(--est_botao); color: #fff; font-weight: 600; cursor: pointer;
+  border: 0; background: var(--plan_botao); color: #fff; font-weight: 600; cursor: pointer;
 }
-.est_botao:active { filter: brightness(.92); }
-.est_botao_largo { width: 100%; }
-.est_botao_contorno { background: transparent; color: var(--est_azul); border: 1.5px solid var(--est_azul); }
-.est_botao_pequeno { min-height: 40px; padding: 6px 12px; font-size: 14px; }
-.est_voltar { border: 0; background: none; color: var(--est_azul); font-weight: 600; min-height: 44px; padding: 0 12px 0 0; cursor: pointer; }
-.est_linha { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.est_linha > span { min-width: 0; overflow-wrap: anywhere; }
-.est_vazio { text-align: center; padding: 32px 16px; color: var(--est_suave); }
-.est_grupo_botoes { display: grid; gap: 10px; margin-top: 16px; }
-.est_arquivados summary { cursor: pointer; padding: 12px 4px; color: var(--est_suave); font-weight: 600; }
+.plan_botao:active { filter: brightness(.92); }
+.plan_botao_largo { width: 100%; }
+.plan_botao_contorno { background: transparent; color: var(--plan_azul); border: 1.5px solid var(--plan_azul); }
+.plan_botao_pequeno { min-height: 40px; padding: 6px 12px; font-size: 14px; }
+.plan_voltar { border: 0; background: none; color: var(--plan_azul); font-weight: 600; min-height: 44px; padding: 0 12px 0 0; cursor: pointer; }
+.plan_linha { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.plan_vazio { text-align: center; padding: 32px 16px; color: var(--plan_suave); }
+.plan_grupo_botoes { display: grid; gap: 10px; margin-top: 16px; }
+.plan_arquivadas summary { cursor: pointer; padding: 12px 4px; color: var(--plan_suave); font-weight: 600; }
 
 /* =========================================================
    4. FORMULÁRIOS
    ========================================================= */
-.est_campo { display: block; margin: 0 0 16px; border: 0; padding: 0; min-width: 0; }
-.est_campo > span, .est_campo > legend { display: block; font-size: 14px; font-weight: 600; margin-bottom: 6px; padding: 0; }
-.est_entrada {
+.plan_campo { display: block; margin: 0 0 16px; border: 0; padding: 0; min-width: 0; }
+.plan_campo > span, .plan_campo > legend { display: block; font-size: 14px; font-weight: 600; margin-bottom: 6px; padding: 0; }
+.plan_entrada {
   width: 100%; min-height: 44px; padding: 10px 12px; border-radius: 10px;
-  border: 1.5px solid var(--est_borda); background: var(--est_cartao); color: var(--est_texto);
+  border: 1.5px solid var(--plan_borda); background: var(--plan_cartao); color: var(--plan_texto);
 }
-textarea.est_entrada { min-height: 88px; resize: vertical; }
-.est_entrada:focus { outline: none; border-color: var(--est_azul); }
-.est_chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.est_chip {
-  border: 1.5px solid var(--est_azul); background: transparent; color: var(--est_azul);
+.plan_entrada:focus { outline: none; border-color: var(--plan_azul); }
+.plan_chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.plan_chip {
+  border: 1.5px solid var(--plan_azul); background: transparent; color: var(--plan_azul);
   border-radius: 999px; min-height: 44px; padding: 8px 14px; font-weight: 600; cursor: pointer;
 }
-.est_chip.est_escolhido { background: var(--est_botao); border-color: var(--est_botao); color: #fff; }
-.est_erro { color: var(--est_vermelho); font-weight: 600; margin: 10px 0 0; min-height: 1.4em; }
-details.est_mais { margin: 0 0 4px; }
-details.est_mais > summary { cursor: pointer; color: var(--est_azul); font-weight: 600; padding: 12px 0; }
+.plan_chip.plan_escolhido { background: var(--plan_botao); border-color: var(--plan_botao); color: #fff; }
+.plan_sugestoes { margin: -6px 0 16px; }
+.plan_dias { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+.plan_dias .plan_chip { padding: 8px 0; font-size: 14px; border-radius: 10px; }
+.plan_duas { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.plan_erro { color: var(--plan_vermelho); font-weight: 600; margin: 10px 0 0; min-height: 1.4em; }
+details.plan_mais { margin: 16px 0 4px; }
+details.plan_mais > summary { cursor: pointer; color: var(--plan_azul); font-weight: 600; padding: 12px 0; }
 
 /* =========================================================
-   5. INÍCIO: um bloco azul para cada estudo
+   5. MINHA SEMANA (o dia em faixas)
    ========================================================= */
-.est_estudo {
+.plan_faixa { display: flex; gap: 12px; padding: 10px 12px; border-radius: 10px; margin-top: 6px; background: var(--plan_azul_claro); }
+.plan_faixa_hora { flex: none; width: 104px; font-variant-numeric: tabular-nums; }
+.plan_faixa_livre { background: transparent; border: 1.5px dashed var(--plan_verde); color: var(--plan_verde); font-weight: 600; }
+
+.plan_encerrar { margin: 0 0 14px; }
+
+/* =========================================================
+   5b. HOJE
+   ========================================================= */
+.plan_agora {
   background: #1E3A8A; color: #fff; border-radius: 18px; padding: 18px;
-  border-left: 6px solid var(--est_amarelo); margin: 0 0 14px;
+  border-left: 6px solid var(--plan_amarelo); margin: 12px 0 6px;
 }
-.est_estudo_nome { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 16px; font-weight: 700; margin: 0; }
-.est_estudo_nome small { font-size: 14px; font-weight: 600; opacity: .9; }
-.est_estudo_passo { font-size: 22px; font-weight: 700; line-height: 1.25; margin: 8px 0 0; overflow-wrap: anywhere; }
-.est_estudo_parei { margin: 8px 0 0; overflow-wrap: anywhere; }
-.est_estudo_botoes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; }
-.est_estudo .est_botao { background: transparent; border: 1.5px solid rgba(255,255,255,.6); }
-.est_estudo .est_botao_principal { grid-column: 1 / -1; background: var(--est_amarelo); border-color: var(--est_amarelo); color: var(--est_texto_no_amarelo); }
-.est_estudo button:focus-visible { outline-color: #fff; }
-
-/* =========================================================
-   6. REVISAR: só o cartão, mais nada
-   ========================================================= */
-.est_progresso { height: 8px; border-radius: 999px; background: var(--est_borda); overflow: hidden; margin: 4px 0 16px; }
-.est_progresso div { height: 100%; background: var(--est_botao); }
-.est_ficha {
-  background: var(--est_cartao); border: 1px solid var(--est_borda); border-radius: 18px;
-  min-height: 260px; padding: 24px 18px; text-align: center;
-  display: flex; flex-direction: column; justify-content: center;
+.plan_agora_hora { font-size: 14px; font-weight: 600; opacity: .9; }
+.plan_agora_nome { font-size: 16px; margin: 6px 0 2px; overflow-wrap: anywhere; }
+.plan_agora_passo { font-size: 22px; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+.plan_agora_parei { margin: 8px 0 0; overflow-wrap: anywhere; }
+.plan_agora_botoes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; }
+.plan_agora_botoes .plan_botao { background: transparent; border: 1.5px solid rgba(255,255,255,.6); }
+.plan_agora_botoes .plan_botao:first-child { background: var(--plan_amarelo); border-color: var(--plan_amarelo); color: var(--plan_texto_no_amarelo); }
+.plan_agora button:focus-visible { outline-color: #fff; }
+.plan_item { display: flex; align-items: center; gap: 12px; }
+.plan_item_hora { flex: none; width: 48px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.plan_item_texto { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.plan_motivo { display: block; font-size: 14px; font-weight: 600; color: var(--plan_azul); }
+.plan_agora_botoes .plan_botao_largo { grid-column: 1 / -1; }
+.plan_partes { list-style: none; margin: 12px 0 0; padding: 0; }
+.plan_partes button {
+  display: flex; gap: 10px; align-items: center; width: 100%; min-height: 40px; padding: 4px 0;
+  border: 0; background: none; color: #fff; text-align: left; cursor: pointer; overflow-wrap: anywhere;
 }
-.est_ficha_pergunta { font-size: 28px; font-weight: 700; line-height: 1.25; margin: 0; overflow-wrap: anywhere; white-space: pre-line; }
-.est_ficha_resposta { font-size: 22px; line-height: 1.35; margin: 0; overflow-wrap: anywhere; white-space: pre-line; }
-.est_ficha_pronuncia { font-size: 20px; color: var(--est_azul); font-weight: 600; margin: 0 0 8px; overflow-wrap: anywhere; }
-.est_ficha_exemplo { margin: 12px 0 0; font-style: italic; overflow-wrap: anywhere; white-space: pre-line; }
-.est_som { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin: 8px 0 0; }
-.est_som_grande { min-height: 88px; min-width: 160px; font-size: 22px; border-radius: 18px; }
-.est_ficha hr { width: 100%; border: 0; border-top: 1px solid var(--est_borda); margin: 18px 0; }
-.est_respostas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 16px; }
-.est_respostas.est_duas { grid-template-columns: 1fr 1fr; }
-.est_respostas button {
-  min-height: 68px; padding: 8px 4px; border-radius: 14px; border: 2px solid currentColor;
-  background: var(--est_cartao); font-weight: 700; cursor: pointer;
-}
-.est_respostas small { display: block; font-weight: 400; font-size: 13px; color: var(--est_suave); }
-.est_errei { color: var(--est_vermelho); }
-.est_dificil { color: var(--est_azul); }
-.est_facil { color: var(--est_verde); }
-
-/* Gerar cartões */
-.est_previa { display: block; max-width: 100%; max-height: 45vh; margin: 0 auto; border: 1px solid var(--est_borda); border-radius: 10px; }
-.est_arquivo { position: absolute; width: 1px; height: 1px; opacity: 0; }
-.est_arquivo:focus-visible + .est_botao { outline: 3px solid var(--est_azul); outline-offset: 2px; }
-button.est_sugestao { display: flex; gap: 12px; align-items: flex-start; }
-.est_sugestao > span:last-child { min-width: 0; overflow-wrap: anywhere; }
-.est_sugestao[aria-pressed="false"] > span:last-child { opacity: .5; text-decoration: line-through; }
-.est_marca { flex: none; font-size: 22px; line-height: 1.1; color: var(--est_azul); }
-
-/* =========================================================
-   7. FOLHA, AVISO RÁPIDO E ENTRAR
-   ========================================================= */
-.est_fundo_folha {
+.plan_parte_feita { text-decoration: line-through; opacity: .7; }
+.plan_parte_linha { display: flex; align-items: center; gap: 4px; border-top: 1px solid var(--plan_borda); }
+.plan_parte_linha span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.plan_parte_linha button { flex: none; width: 44px; height: 44px; border: 0; background: none; color: var(--plan_suave); cursor: pointer; font-size: 18px; }
+.plan_parte_nova { display: flex; gap: 8px; margin: 8px 0; }
+/* Encomendas da Costura */
+.plan_costura { border-left: 6px solid var(--plan_amarelo); }
+.plan_costura a { margin-top: 12px; text-decoration: none; }
+.plan_costura_passo { display: block; font-size: 20px; font-weight: 700; line-height: 1.25; margin: 2px 0; overflow-wrap: anywhere; }
+/* E agora? */
+.plan_opcao { border: 1.5px solid var(--plan_borda); }
+.plan_opcao_passo { display: block; font-size: 18px; margin: 2px 0; overflow-wrap: anywhere; }
+.plan_opcao .plan_botao { margin-top: 12px; }
+.plan_foco a.plan_botao { text-decoration: none; }
+/* Estudo */
+.plan_mostrar { border: 0; background: none; color: inherit; text-decoration: underline; min-height: 44px; padding: 0; cursor: pointer; }
+.plan_agora a.plan_botao { text-decoration: none; }
+.plan_resumo_gravar { background: var(--plan_azul_claro); border-radius: 10px; padding: 12px 14px; margin: 0 0 8px; }
+.plan_resumo_gravar ul { margin: 6px 0 0; padding-left: 20px; }
+/* Modo foco: só a tarefa, mais nada */
+body.plan_em_foco { background: #1E3A8A; }
+body.plan_em_foco .plan_topo { display: none; }
+.plan_foco { color: #fff; text-align: center; min-height: calc(100vh - 120px); display: flex; flex-direction: column; justify-content: center; padding-top: env(safe-area-inset-top); }
+.plan_foco_nome { font-size: 16px; opacity: .9; overflow-wrap: anywhere; }
+.plan_foco_passo { font-size: 30px; font-weight: 700; line-height: 1.2; margin: 6px 0 0; overflow-wrap: anywhere; }
+.plan_foco_relogio { font-size: 72px; font-weight: 700; line-height: 1; margin: 36px 0 8px; font-variant-numeric: tabular-nums; color: var(--plan_amarelo); }
+.plan_foco_frase { min-height: 1.4em; margin: 0 0 24px; }
+.plan_foco .plan_botao { min-height: 52px; background: transparent; border: 1.5px solid rgba(255,255,255,.6); }
+.plan_foco .plan_botao_principal { background: var(--plan_amarelo); border-color: var(--plan_amarelo); color: var(--plan_texto_no_amarelo); }
+.plan_foco .plan_voltar { color: #fff; margin-top: 12px; }
+.plan_foco button:focus-visible { outline-color: #fff; }
+/* Folha que sobe de baixo, para perguntas rápidas */
+.plan_fundo_folha {
   position: fixed; inset: 0; z-index: 20; display: none;
   background: rgba(5, 12, 30, .5); align-items: flex-end; justify-content: center;
 }
-.est_fundo_folha.est_visivel { display: flex; }
-.est_folha {
-  width: 100%; max-width: 560px; max-height: 90vh; overflow: auto; background: var(--est_cartao);
+.plan_fundo_folha.plan_visivel { display: flex; }
+.plan_folha {
+  width: 100%; max-width: 560px; max-height: 90vh; overflow: auto; background: var(--plan_cartao);
   border-radius: 18px 18px 0 0; padding: 20px 16px calc(20px + env(safe-area-inset-bottom));
-  border-top: 5px solid var(--est_amarelo);
+  border-top: 5px solid var(--plan_amarelo);
 }
-.est_folha h2 { font-size: 18px; margin: 0 0 14px; }
-.est_aviso {
-  position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 30;
+.plan_folha h2 { font-size: 18px; margin: 0 0 14px; overflow-wrap: anywhere; }
+
+/* =========================================================
+   6. AVISO RÁPIDO E ENTRAR
+   ========================================================= */
+.plan_aviso {
+  position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 10;
   transform: translateX(-50%); opacity: 0; visibility: hidden; transition: opacity .2s;
   display: flex; align-items: center; gap: 14px;
-  background: var(--est_aviso_fundo); color: #fff; border-radius: 12px; padding: 12px 16px;
+  background: var(--plan_aviso_fundo); color: #fff; border-radius: 12px; padding: 12px 16px;
   width: calc(100% - 32px); max-width: 480px; font-size: 15px; box-shadow: 0 6px 20px rgba(0,0,0,.25);
 }
-.est_aviso.est_visivel { opacity: 1; visibility: visible; }
-.est_aviso span { flex: 1; }
-.est_aviso button { border: 0; background: none; color: var(--est_amarelo); font-weight: 700; cursor: pointer; padding: 4px; }
-body.est_salvando .est_tela button { opacity: .7; }
-.est_login { max-width: 400px; margin: 24px auto 0; }
-.est_login h2 { text-align: center; margin: 12px 0 16px; }
-.est_login img { display: block; width: 72px; height: 72px; border-radius: 18px; margin: 0 auto; }
+.plan_aviso.plan_visivel { opacity: 1; visibility: visible; }
+.plan_aviso span { flex: 1; }
+.plan_aviso button { border: 0; background: none; color: var(--plan_amarelo); font-weight: 700; cursor: pointer; padding: 4px; }
+body.plan_salvando .plan_tela button { opacity: .7; }
+.plan_login { max-width: 400px; margin: 24px auto 0; }
+.plan_login h2 { text-align: center; margin: 12px 0 16px; }
+.plan_login img { display: block; width: 72px; height: 72px; border-radius: 18px; margin: 0 auto; }
 </style>
 </head>
 <body>
 
-<header class="est_topo">
-  <h1>Estud<span>o</span></h1>
-  <button class="est_botao_tema" id="est_botao_tema" onclick="est_trocarTema()">🌓 Automático</button>
+<header class="plan_topo">
+  <h1>Planejado<span>r</span></h1>
+  <button class="plan_botao_tema" id="plan_botao_tema" onclick="plan_trocarTema()">🌓 Automático</button>
 </header>
-<div class="est_offline" id="est_offline">Sem internet: tente de novo quando a conexão voltar</div>
+<div class="plan_offline" id="plan_offline">Sem internet: tente de novo quando a conexão voltar</div>
 
 <!-- Aqui dentro o JavaScript desenha a tela atual -->
-<main class="est_tela" id="est_tela"></main>
+<main class="plan_tela" id="plan_tela"></main>
 
-<nav class="est_barra">
-  <button id="est_nav_inicio" onclick="est_ir('inicio')"><span class="est_icone_barra">🏠</span>Início</button>
-  <button id="est_nav_novo" onclick="est_abrirCartao()"><span class="est_icone_barra">➕</span>Novo cartão</button>
-  <button id="est_nav_cartoes" onclick="est_ir('cartoes')"><span class="est_icone_barra">🗂️</span>Meus cartões</button>
+<nav class="plan_barra">
+  <button id="plan_nav_hoje" onclick="plan_ir('hoje')"><span class="plan_icone_barra">☀️</span>Hoje</button>
+  <button id="plan_nav_agora" onclick="plan_ir('agora')"><span class="plan_icone_barra">⚡</span>E agora?</button>
+  <button id="plan_nav_tarefas" onclick="plan_ir('tarefas')"><span class="plan_icone_barra">✅</span>Tarefas</button>
+  <button id="plan_nav_semana" onclick="plan_ir('semana')"><span class="plan_icone_barra">🗓️</span>Minha semana</button>
 </nav>
 
-<div class="est_aviso" id="est_aviso" role="status"><span id="est_aviso_texto"></span><button id="est_aviso_desfazer">Desfazer</button></div>
+<div class="plan_aviso" id="plan_aviso" role="status"><span id="plan_aviso_texto"></span><button id="plan_aviso_desfazer">Desfazer</button></div>
 
 <!-- Perguntas rápidas (sobem de baixo) -->
-<div class="est_fundo_folha" id="est_folha" onclick="if(event.target===this)est_fecharFolha()"></div>
+<div class="plan_fundo_folha" id="plan_folha" onclick="if(event.target===this)plan_fecharFolha()"></div>
 
 <!-- Biblioteca oficial do Supabase: a "ponte" entre o app e o banco -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -271,111 +289,96 @@ body.est_salvando .est_tela button { opacity: .7; }
 "use strict";
 
 /* =========================================================
-   0. LIGAÇÃO COM O SUPABASE (o mesmo dos outros dois sistemas)
+   0. LIGAÇÃO COM O SUPABASE (o mesmo "armário" da Costura)
    Estes dois valores são PÚBLICOS: podem ficar aqui.
    Quem protege os dados são as regras de segurança (RLS).
    A chave secreta (secret / service_role) NUNCA vem para cá.
-   NENHUM conteúdo de cartão deve ser escrito neste arquivo:
-   qualquer pessoa pode ver o código do site.
    ========================================================= */
-const est_SUPABASE_URL = "https://tvkpgfmpfkwhnfvofusd.supabase.co";
-const est_SUPABASE_CHAVE = "sb_publishable_hhJlrHpNXVbSAopHQ4oAQQ_gpbEJLQM";
-let est_banco = null;
+const plan_SUPABASE_URL = "https://tvkpgfmpfkwhnfvofusd.supabase.co";
+const plan_SUPABASE_CHAVE = "sb_publishable_hhJlrHpNXVbSAopHQ4oAQQ_gpbEJLQM";
+let plan_banco = null;
 
 /* =========================================================
-   1. AS REGRAS DO ESTUDO
+   1. LISTAS DE ESCOLHA
+   À esquerda, o que fica gravado no banco.
+   À direita, o que aparece na tela.
    ========================================================= */
-const est_NOMES = { ingles: "Inglês", obi: "Obi" };
-const est_DIAS_DA_CAIXA = { 1: 1, 2: 2, 3: 4, 4: 8, 5: 16, 6: 32 }; // gaveta: dias até voltar
-const est_TAMANHO_RODADA = 10;
-const est_MAXIMO_FOLHAS = 10;   // folhas do PDF por vez
-const est_CAIXA_DO_OUVIR = 3;   // o treino "ouvir" começa quando o "ver" chega aqui
-const est_NOVOS_POR_DIA = 10;   // cartões gerados: quantos começam em cada dia
-const est_ORIGENS = { ingles: { apostila: "Apostila", aula: "Aula" }, obi: { aula: "Aula", pdf: "PDF" } };
-const est_MINUTOS = { 5: "5 min", 10: "10 min", 15: "15 min", 25: "25 min" };
-
-// O coração das caixinhas: para qual gaveta o cartão vai?
-function est_proximaCaixa(caixa, resposta) {
-  if (resposta === "errei") return 1;                    // volta para a primeira
-  if (resposta === "facil") return Math.min(caixa + 1, 6); // avança uma
-  return caixa;                                          // difícil: fica onde está
-}
+const plan_CATEGORIAS = { estudo: "Estudo", casa: "Casa", criar: "Criar", lazer: "Lazer", descanso: "Descanso", outro: "Outro" };
+const plan_PRIORIDADES = { 1: "Alta", 2: "Normal", 3: "Baixa" };
+const plan_ENERGIAS = { leve: "Leve", normal: "Normal", exigente: "Exigente" };
+const plan_REPETICOES = { uma_vez: "Uma vez só", dias_fixos: "Em dias fixos", vezes_por_semana: "Vezes por semana" };
+const plan_PERIODOS = { qualquer: "Qualquer hora", manha: "Manhã", almoco: "Almoço", tarde: "Tarde", noite: "Noite" };
+const plan_TIPOS_HORARIO = { trabalho: "Trabalho", aula: "Aula", almoco: "Almoço", sono: "Sono", outro: "Outro" };
+const plan_MINUTOS = { 15: "15 min", 25: "25 min", 45: "45 min", 60: "1h", 90: "1h30", 120: "2h" };
+const plan_VEZES = { 1: "1", 2: "2", 3: "3", 4: "4", 5: "5", 6: "6", 7: "7" };
+const plan_DIAS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"]; // 0 = domingo
 
 /* =========================================================
    2. DADOS
-   Ao entrar, o app traz tudo do banco para a "mesa"
-   (est_dados). As telas leem da mesa, que é rápido.
-   Cada mudança é gravada primeiro no banco; só depois que
+   Ao entrar, o app traz as fichas do armário (Supabase) para
+   a "mesa" (plan_dados). As telas leem da mesa, que é rápido.
+   Cada mudança é gravada primeiro no armário; só depois que
    ele confirma, a mesa é atualizada.
    ========================================================= */
-const est_dados = { estudos: [], cartoes: [], treinos: [] };
-const est_LISTA_DA_TABELA = { est_estudos: "estudos", est_cartoes: "cartoes", est_treinos: "treinos" };
+const plan_dados = { tarefas: [], horarios: [], agenda: [], registros: [], costura: [], costuraFalhou: false, estudo: [], estudoFalhou: false, sugestoes: [] };
+const plan_LISTA_DA_TABELA = { plan_tarefas: "tarefas", plan_horarios_fixos: "horarios", plan_agenda: "agenda", plan_registros: "registros" };
 
-async function est_executar(consulta) {
+async function plan_executar(consulta) {
   const { data, error } = await consulta;
   if (error) throw error;
   return data;
 }
-// O Supabase entrega no máximo 1000 linhas por pedido.
-// Aqui o app pede de 1000 em 1000 até acabar.
-async function est_lerTudo(tabela) {
-  const linhas = [];
-  for (let de = 0; ; de += 1000) {
-    const pagina = await est_executar(est_banco.from(tabela).select("*").order("id").range(de, de + 999));
-    linhas.push(...pagina);
-    if (pagina.length < 1000) return linhas;
-  }
-}
-async function est_carregarTudo() {
-  const [estudos, cartoes, treinos] = await Promise.all([
-    est_lerTudo("est_estudos"), est_lerTudo("est_cartoes"), est_lerTudo("est_treinos")
+async function plan_carregarTudo() {
+  const costura = Promise.all([plan_lerCostura(), plan_lerEstudo(), plan_lerSugestoes()]);
+  const [tarefas, horarios, agenda, registros] = await Promise.all([
+    plan_executar(plan_banco.from("plan_tarefas").select("*").order("criado_em")),
+    plan_executar(plan_banco.from("plan_horarios_fixos").select("*").order("inicio")),
+    // Da agenda e dos registros bastam as últimas semanas
+    plan_executar(plan_banco.from("plan_agenda").select("*").gte("dia", plan_dataEm(-14)).order("hora")),
+    plan_executar(plan_banco.from("plan_registros").select("*").gte("registrado_em", plan_dataEm(-14)).order("registrado_em"))
   ]);
-  Object.assign(est_dados, { estudos, cartoes, treinos });
-  // Primeiro login: cria as divisórias que faltam
-  for (const codigo of Object.keys(est_NOMES)) {
-    if (!est_estudo(codigo)) await est_gravar("est_estudos", null, { codigo });
-  }
-  // Se a internet caiu bem no meio de um "guardar", algum cartão pode
-  // ter ficado sem gaveta. Aqui ele ganha uma.
-  const comGaveta = new Set(est_dados.treinos.filter(t => t.sentido === "ver").map(t => t.cartao_id));
-  for (const c of est_dados.cartoes.filter(x => !comGaveta.has(x.id))) {
-    await est_gravar("est_treinos", null, { cartao_id: c.id });
-  }
-  await est_ligarOuvir();
+  Object.assign(plan_dados, { tarefas, horarios, agenda, registros });
+  await costura;
 }
-// Palavras de inglês que chegaram à gaveta 3 no "ver" ganham a gaveta do
-// "ouvir", que começa na 1 e aparece amanhã. Se falhar, tenta na próxima vez.
-async function est_ligarOuvir() {
+// O histórico do "E agora?" só melhora as sugestões: se falhar, segue sem ele
+async function plan_lerSugestoes() {
   try {
-    const jaOuve = new Set(est_dados.treinos.filter(t => t.sentido === "ouvir").map(t => t.cartao_id));
-    const prontos = est_dados.treinos.filter(t => t.sentido === "ver" && t.caixa >= est_CAIXA_DO_OUVIR && !jaOuve.has(t.cartao_id)
-      && (c => c && c.estudo === "ingles" && !c.arquivado_em)(est_cartao(t.cartao_id)));
-    if (!prontos.length) return;
-    const novos = await est_executar(est_banco.from("est_treinos")
-      .upsert(prontos.map(t => ({ cartao_id: t.cartao_id, sentido: "ouvir" })), { onConflict: "cartao_id,sentido", ignoreDuplicates: true }).select());
-    novos.forEach(l => est_naMesa("est_treinos", l));
-  } catch (e) { console.error("[est] ouvir:", e); }
+    plan_dados.sugestoes = await plan_executar(plan_banco.from("plan_sugestoes").select("*").gte("criado_em", plan_dataEm(-30)).order("criado_em"));
+  } catch (erro) { console.error("[plan] sugestões:", erro); plan_dados.sugestoes = []; }
 }
-function est_naMesa(tabela, linha) {
-  const lista = est_dados[est_LISTA_DA_TABELA[tabela]];
-  const i = lista.findIndex(l => l.id === linha.id);
-  if (i >= 0) lista[i] = linha; else lista.push(linha);
+// Inglês e Obi: SÓ LEITURA, pela janela est_resumo. Se falhar, o app avisa e segue.
+async function plan_lerEstudo() {
+  try {
+    plan_dados.estudo = await plan_executar(plan_banco.from("est_resumo").select("*"));
+    plan_dados.estudoFalhou = false;
+  } catch (erro) {
+    console.error("[plan] estudo:", erro);
+    plan_dados.estudoFalhou = true;
+  }
 }
-// Sem id: cria uma linha nova. Com id: altera a linha que já existe.
-async function est_gravar(tabela, id, campos) {
+// Encomendas da Costura: SÓ LEITURA, pela janela cos_resumo.
+// Se a Costura der erro, o Planejador continua funcionando sem ela.
+async function plan_lerCostura() {
+  try {
+    const linhas = await plan_executar(plan_banco.from("cos_resumo").select("*"));
+    plan_dados.costura = linhas.filter(e => e.situacao !== "entregue")
+      .sort((a, b) => (a.situacao === "pronto") - (b.situacao === "pronto") || (a.prazo || "9999").localeCompare(b.prazo || "9999"));
+    plan_dados.costuraFalhou = false;
+  } catch (erro) {
+    console.error("[plan] costura:", erro);
+    plan_dados.costuraFalhou = true;
+  }
+}
+// Sem id: cria uma ficha nova. Com id: altera a ficha que já existe.
+async function plan_gravar(tabela, id, campos) {
   const pedido = id
-    ? est_banco.from(tabela).update(campos).eq("id", id).select()
-    : est_banco.from(tabela).insert([campos]).select();
-  const linhas = await est_executar(pedido);
-  if (!linhas || !linhas.length) throw new Error("O banco não devolveu a linha gravada");
-  if (est_LISTA_DA_TABELA[tabela]) est_naMesa(tabela, linhas[0]);
-  return linhas[0];
-}
-// Cria com um número (id) escolhido aqui. Se a internet falhar e você
-// tocar de novo, o número é o mesmo: não nasce uma cópia.
-async function est_criar(tabela, campos) {
-  const linhas = await est_executar(est_banco.from(tabela).upsert([campos]).select());
-  if (!linhas || !linhas.length) throw new Error("O banco não devolveu a linha gravada");
+    ? plan_banco.from(tabela).update(campos).eq("id", id).select()
+    : plan_banco.from(tabela).insert([campos]).select();
+  const linhas = await plan_executar(pedido);
+  if (!linhas || !linhas.length) throw new Error("O banco não devolveu a ficha gravada");
+  const lista = plan_dados[plan_LISTA_DA_TABELA[tabela]];
+  const i = lista.findIndex(l => l.id === linhas[0].id);
+  if (i >= 0) lista[i] = linhas[0]; else lista.push(linhas[0]);
   return linhas[0];
 }
 
@@ -383,967 +386,1639 @@ async function est_criar(tabela, campos) {
    3. AJUDANTES
    ========================================================= */
 // Protege contra textos que poderiam virar código na tela
-function est_esc(texto) {
+function plan_esc(texto) {
   return String(texto ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
-// Hoje, sempre pelo relógio de São Paulo: "2026-12-23"
-function est_hoje() {
-  return new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+function plan_textoMinutos(m) {
+  if (m < 60) return `${m} min`;
+  const h = Math.floor(m / 60), resto = m % 60;
+  return resto ? `${h}h${String(resto).padStart(2, "0")}` : `${h}h`;
 }
-function est_somarDias(data, dias) {
-  const d = new Date(data + "T12:00:00Z");
-  d.setUTCDate(d.getUTCDate() + dias);
-  return d.toISOString().slice(0, 10);
+function plan_textoDias(dias) {
+  const d = [...(dias || [])].sort((a, b) => a - b);
+  const chave = d.join("");
+  if (chave === "0123456") return "todo dia";
+  if (chave === "12345") return "seg a sex";
+  if (chave === "06") return "sáb e dom";
+  return d.map(n => plan_DIAS[n].toLowerCase()).join(", ");
 }
-function est_dataCurta(data) { const [, m, d] = data.split("-"); return `${d}/${m}`; }
-function est_textoVolta(dias) { return dias <= 1 ? "amanhã" : `em ${dias} dias`; }
-function est_quantos(n) { return n === 1 ? "1 cartão" : `${n} cartões`; }
-function est_semAcento(texto) { return String(texto || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); }
+// A data de hoje, ou de daqui a alguns dias, no formato do banco: "2026-12-22"
+function plan_dataEm(dias) {
+  const d = new Date(), dois = n => String(n).padStart(2, "0");
+  d.setHours(12, 0, 0, 0);
+  d.setDate(d.getDate() + dias);
+  return `${d.getFullYear()}-${dois(d.getMonth() + 1)}-${dois(d.getDate())}`;
+}
+function plan_hojeTexto() { return plan_dataEm(0); }
+function plan_diaDaSemana(data) { return new Date(data + "T12:00:00").getDay(); }
+function plan_dataCurta(data) { const [, m, d] = data.split("-"); return `${d}/${m}`; }
 
-function est_estudo(codigo) { return est_dados.estudos.find(e => e.codigo === codigo); }
-function est_cartao(id) { return est_dados.cartoes.find(c => c.id === id); }
-function est_treino(id) { return est_dados.treinos.find(t => t.id === id); }
-// Junta os dois treinos: "ver" (todos) e "ouvir" (só inglês)
-function est_treinosDo(codigo) {
-  const ativos = new Set(est_dados.cartoes.filter(c => c.estudo === codigo && !c.arquivado_em).map(c => c.id));
-  return est_dados.treinos.filter(t => ativos.has(t.cartao_id))
-    .sort((a, b) => a.proxima_revisao.localeCompare(b.proxima_revisao) || a.caixa - b.caixa || a.criado_em.localeCompare(b.criado_em));
+// "20:30" vira 1230 (minutos desde a meia-noite), para fazer contas
+function plan_paraMinutos(hora) { const [h, m] = hora.split(":").map(Number); return h * 60 + m; }
+function plan_paraHora(min) {
+  return `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
 }
-// Cartões para hoje: os que venceram, os mais atrasados primeiro
-function est_paraHoje(codigo) {
-  const hoje = est_hoje();
-  return est_treinosDo(codigo).filter(t => t.proxima_revisao <= hoje && est_daParaFazer(t));
+
+// Férias: o horário está parado nesta data? (fim vazio = ainda sem data para voltar)
+function plan_emPausa(h, data) {
+  return !!h.pausa_inicio && h.pausa_inicio <= data && (!h.pausa_fim || data <= h.pausa_fim);
 }
-// Sem som, os de ouvir esperam
-function est_daParaFazer(t) { return !est_estado.semSom || t.sentido !== "ouvir"; }
-function est_esperandoSom(codigo) {
-  return est_estado.semSom ? est_treinosDo(codigo).filter(t => t.sentido === "ouvir" && t.proxima_revisao <= est_hoje()).length : 0;
+// Tem férias acontecendo agora ou marcadas para depois?
+function plan_temPausa(h) { return !!h.pausa_inicio && (!h.pausa_fim || h.pausa_fim >= plan_hojeTexto()); }
+function plan_textoPausa(h) {
+  const comeco = h.pausa_inicio > plan_hojeTexto() ? `Férias a partir de ${plan_dataCurta(h.pausa_inicio)}` : "De férias";
+  return h.pausa_fim ? `${comeco} até ${plan_dataCurta(h.pausa_fim)}` : `${comeco}, sem data para voltar`;
 }
-function est_textoOrigem(c) {
-  const partes = [];
-  if (c.origem_tipo === "aula") partes.push(c.origem_data ? `Aula de ${est_dataCurta(c.origem_data)}/${c.origem_data.slice(0, 4)}` : "Aula");
-  if (c.origem_tipo === "pdf") partes.push(`PDF ${c.origem_nome || ""}`.trim());
-  if (c.origem_tipo === "apostila") partes.push("Apostila");
-  if (c.origem_tipo !== "aula" && c.origem_pagina) partes.push(`pág. ${c.origem_pagina}`);
-  return partes.join(", ");
+
+// Monta um dia em faixas: ocupadas (horários fixos) e livres (o que sobra).
+// Se o fim é menor que o início (sono 23:00 às 06:30), o horário atravessa
+// a meia-noite: um pedaço fica neste dia e o outro no dia seguinte.
+// Horários de férias naquela data não ocupam nada.
+function plan_faixasDoDia(quantosDias, horarios) {
+  const data = plan_dataEm(quantosDias), vespera = plan_dataEm(quantosDias - 1), ocupadas = [];
+  const vale = (h, d) => h.dias_semana.includes(plan_diaDaSemana(d)) && !plan_emPausa(h, d);
+  horarios.filter(h => !h.arquivado_em).forEach(h => {
+    const ini = plan_paraMinutos(h.inicio), fim = plan_paraMinutos(h.fim);
+    const atravessa = fim <= ini;
+    if (vale(h, data)) ocupadas.push({ ini, fim: atravessa ? 1440 : fim, nome: h.nome, tipo: h.tipo });
+    if (atravessa && fim > 0 && vale(h, vespera)) ocupadas.push({ ini: 0, fim, nome: h.nome, tipo: h.tipo });
+  });
+  // Corta o dia em pedacinhos, em cada hora em que algo começa ou termina.
+  // Se dois horários se cruzam, vale o mais curto: o almoço (1h) aparece
+  // no meio do trabalho (9h), e não separado dele.
+  ocupadas.sort((a, b) => (a.fim - a.ini) - (b.fim - b.ini) || a.ini - b.ini);
+  const cortes = [...new Set([0, 1440, ...ocupadas.flatMap(o => [o.ini, o.fim])])].sort((a, b) => a - b);
+  const faixas = [];
+  cortes.slice(0, -1).forEach((ini, i) => {
+    const fim = cortes[i + 1];
+    const dono = ocupadas.find(o => o.ini <= ini && o.fim >= fim) || null; // null = livre
+    const anterior = faixas[faixas.length - 1];
+    if (anterior && anterior.dono === dono) anterior.fim = fim; // junta pedaços iguais
+    else faixas.push({ ini, fim, dono, livre: !dono, nome: dono ? dono.nome : "" });
+  });
+  return faixas;
 }
 
 /* =========================================================
    4. AÇÕES
-   Toda ação passa por est_acao, que não deixa um toque duplo
+   Toda ação passa por plan_acao, que não deixa um toque duplo
    salvar duas vezes e avisa se der erro. O que você digitou
    continua na tela, para tentar de novo.
    ========================================================= */
-let est_ocupado = false;
-async function est_acao(trabalho) {
-  if (est_ocupado) return;
-  est_ocupado = true;
-  document.body.classList.add("est_salvando");
+let plan_ocupado = false;
+async function plan_acao(trabalho) {
+  if (plan_ocupado) return;
+  plan_ocupado = true;
+  document.body.classList.add("plan_salvando");
   try {
     await trabalho();
   } catch (erro) {
-    console.error("[est] erro:", erro);
-    est_avisar(navigator.onLine ? "Não consegui salvar. Tente de novo." : "Sem internet: nada foi salvo.");
+    console.error("[plan] erro:", erro);
+    plan_avisar(navigator.onLine ? "Não consegui salvar. Tente de novo." : "Sem internet: nada foi salvo.");
   } finally {
-    est_ocupado = false;
-    document.body.classList.remove("est_salvando");
+    plan_ocupado = false;
+    document.body.classList.remove("plan_salvando");
   }
+}
+
+function plan_salvarTarefa() {
+  const r = plan_rascunho;
+  const nome = r.nome.trim(), passo = r.primeiro_passo.trim();
+  if (!nome) return plan_mostrarErro("Falta o nome da tarefa.");
+  if (r.dividir) plan_acrescentarParte(); // pega também o que ficou escrito e não foi acrescentado
+  const partes = r.dividir ? r.partes : [];
+  if (r.dividir && !partes.length) return plan_mostrarErro("Escreva pelo menos uma parte, ou toque em Não dividir.");
+  if (!r.dividir && !passo) return plan_mostrarErro("Falta o primeiro passo. Pense em algo que você faz em 1 minuto.");
+  if (r.repeticao === "dias_fixos" && !r.dias_semana.length) return plan_mostrarErro("Escolha pelo menos um dia da semana.");
+  const campos = {
+    nome, partes, partes_por_dia: partes.length ? Number(r.partes_por_dia) || null : null, primeiro_passo: partes.length ? partes[0].nome : passo,
+    onde_parei: r.onde_parei.trim() || null,
+    categoria: r.categoria, prioridade: Number(r.prioridade),
+    minutos_estimados: Number(r.minutos_estimados), energia: r.energia, no_celular: String(r.no_celular) === "true",
+    repeticao: r.repeticao,
+    dias_semana: r.repeticao === "dias_fixos" ? r.dias_semana : null,
+    vezes_por_semana: r.repeticao === "vezes_por_semana" ? Number(r.vezes_por_semana) : null,
+    periodo_preferido: r.periodo_preferido,
+    prazo: r.repeticao === "uma_vez" && r.prazo ? r.prazo : null
+  };
+  plan_acao(async () => {
+    await plan_gravar("plan_tarefas", r.id, campos);
+    plan_ir("tarefas");
+    plan_avisar(r.id ? "Tarefa alterada" : "Tarefa guardada");
+  });
+}
+
+function plan_salvarHorario() {
+  const r = plan_rascunho;
+  const nome = r.nome.trim() || plan_TIPOS_HORARIO[r.tipo];
+  if (!r.dias_semana.length) return plan_mostrarErro("Escolha pelo menos um dia da semana.");
+  if (!r.inicio || !r.fim) return plan_mostrarErro("Preencha a hora em que começa e a hora em que termina.");
+  if (r.inicio === r.fim) return plan_mostrarErro("O começo e o fim estão iguais.");
+  const campos = { nome, tipo: r.tipo, dias_semana: r.dias_semana, inicio: r.inicio, fim: r.fim };
+  plan_acao(async () => {
+    await plan_gravar("plan_horarios_fixos", r.id, campos);
+    plan_ir("semana");
+    plan_avisar(r.id ? "Horário alterado" : "Horário guardado");
+  });
+}
+
+// Férias: grava o período em cada horário escolhido
+function plan_salvarPausa() {
+  const r = plan_rascunho;
+  if (!r.ids.length) return plan_mostrarErro("Escolha pelo menos um horário.");
+  if (!r.pausa_inicio) return plan_mostrarErro("Falta o primeiro dia de férias.");
+  if (r.pausa_fim && r.pausa_fim < r.pausa_inicio) return plan_mostrarErro("O último dia está antes do primeiro.");
+  plan_acao(async () => {
+    for (const id of r.ids) {
+      await plan_gravar("plan_horarios_fixos", id, { pausa_inicio: r.pausa_inicio, pausa_fim: r.pausa_fim || null });
+    }
+    plan_ir("semana");
+    plan_avisar("Férias guardadas");
+  });
+}
+function plan_encerrarPausa(id) {
+  plan_acao(async () => {
+    const ficha = await plan_gravar("plan_horarios_fixos", id, { pausa_inicio: null, pausa_fim: null });
+    plan_desenhar();
+    plan_avisar(`${ficha.nome}: de volta`);
+  });
+}
+
+// Arquivar = guardar no armário. Nada é apagado: a ficha só ganha a data
+// em que foi arquivada. Restaurar é esvaziar essa data.
+const plan_CAMPO_ARQUIVO = { plan_tarefas: "arquivada_em", plan_horarios_fixos: "arquivado_em" };
+function plan_arquivar(tabela, id, arquivar) {
+  plan_acao(async () => {
+    const ficha = await plan_gravar(tabela, id, { [plan_CAMPO_ARQUIVO[tabela]]: arquivar ? new Date().toISOString() : null });
+    plan_ir(tabela === "plan_tarefas" ? "tarefas" : "semana");
+    plan_avisar(`${ficha.nome}: ${arquivar ? "arquivado" : "de volta"}`,
+      arquivar ? () => plan_arquivar(tabela, id, false) : null);
+  });
 }
 
 /* =========================================================
    5. NAVEGAÇÃO ENTRE TELAS
    ========================================================= */
-const est_estado = { tela: "carregando", semSom: false, obiAberto: false, filtro: "ingles", busca: "", mostrar: 50, email: "", mensagem: "", mais: false };
-const est_TELAS_SEM_BARRA = ["login", "carregando", "erro", "revisar"];
+const plan_estado = { tela: "carregando", dia: 0, hojeDia: 0, foco: null, recusadas: [], extras: 0, encomenda: null, tempo: 0, energia: "", agoraRecusadas: [], descansando: false, revelado: "", email: "", mensagem: "", mais: false };
+const plan_TELAS_SEM_BARRA = ["login", "carregando", "erro", "foco"];
 
-function est_ir(tela) {
-  est_estado.tela = tela;
-  est_desenhar();
+function plan_ir(tela) {
+  plan_estado.revelado = ""; // ao mudar de tela, o Obi volta a ficar fechado
+  plan_estado.tela = tela;
+  plan_desenhar();
   window.scrollTo(0, 0);
 }
-function est_desenhar() {
+function plan_desenhar() {
   const telas = {
-    login: est_telaLogin, carregando: est_telaCarregando, erro: est_telaErro,
-    inicio: est_telaInicio, revisar: est_telaRevisar, cartoes: est_telaCartoes, cartao: est_telaCartao, gerar: est_telaGerar
+    login: plan_telaLogin, carregando: plan_telaCarregando, erro: plan_telaErro,
+    hoje: plan_telaHoje, foco: plan_telaFoco, agora: plan_telaAgora, tarefas: plan_telaTarefas, tarefa: plan_telaTarefa, estudo: plan_telaEstudo,
+    semana: plan_telaSemana, horario: plan_telaHorario, pausa: plan_telaPausa
   };
-  const tela = est_estado.tela;
-  document.body.classList.toggle("est_sem_barra", est_TELAS_SEM_BARRA.includes(tela));
-  document.getElementById("est_tela").innerHTML = telas[tela]();
-  document.getElementById("est_nav_inicio").classList.toggle("est_ativo", tela === "inicio");
-  document.getElementById("est_nav_novo").classList.toggle("est_ativo", tela === "gerar" || (tela === "cartao" && !est_rascunho.id));
-  document.getElementById("est_nav_cartoes").classList.toggle("est_ativo", tela === "cartoes" || (tela === "cartao" && !!est_rascunho.id));
+  // Se a tarefa do foco já foi encerrada (aqui ou em outro aparelho), volta ao Hoje
+  if (plan_estado.tela === "foco" && !plan_agendaDoFoco()) { plan_estado.tela = "hoje"; plan_soltarTela(); }
+  const tela = plan_estado.tela;
+  document.body.classList.toggle("plan_em_foco", tela === "foco");
+  document.body.classList.toggle("plan_sem_barra", plan_TELAS_SEM_BARRA.includes(tela));
+  document.getElementById("plan_tela").innerHTML = telas[tela]();
+  document.getElementById("plan_nav_hoje").classList.toggle("plan_ativo", tela === "hoje");
+  document.getElementById("plan_nav_agora").classList.toggle("plan_ativo", tela === "agora");
+  document.getElementById("plan_nav_tarefas").classList.toggle("plan_ativo", ["tarefas", "tarefa", "estudo"].includes(tela));
+  document.getElementById("plan_nav_semana").classList.toggle("plan_ativo", ["semana", "horario", "pausa"].includes(tela));
 }
 
 /* =========================================================
-   6. ENTRAR E SAIR (a mesma conta dos outros sistemas)
+   6. ENTRAR E SAIR (a mesma conta da Costura)
    ========================================================= */
-function est_telaLogin() {
+function plan_telaLogin() {
   return `
-    <section class="est_login">
+    <section class="plan_login">
       <img src="icone-192.png" alt="">
-      <h2>Entrar no Estudo</h2>
-      <form class="est_cartao" onsubmit="event.preventDefault(); est_entrar()">
-        <label class="est_campo"><span>E-mail</span>
-          <input class="est_entrada" id="est_login_email" type="email" autocomplete="username" required value="${est_esc(est_estado.email)}"></label>
-        <label class="est_campo"><span>Senha</span>
-          <input class="est_entrada" id="est_login_senha" type="password" autocomplete="current-password" required></label>
-        <button class="est_botao est_botao_largo" id="est_login_botao" type="submit">Entrar</button>
-        <p class="est_erro" role="alert">${est_esc(est_estado.mensagem)}</p>
+      <h2>Entrar no Planejador</h2>
+      <form class="plan_cartao" onsubmit="event.preventDefault(); plan_entrar()">
+        <label class="plan_campo"><span>E-mail</span>
+          <input class="plan_entrada" id="plan_login_email" type="email" autocomplete="username" required value="${plan_esc(plan_estado.email)}"></label>
+        <label class="plan_campo"><span>Senha</span>
+          <input class="plan_entrada" id="plan_login_senha" type="password" autocomplete="current-password" required></label>
+        <button class="plan_botao plan_botao_largo" id="plan_login_botao" type="submit">Entrar</button>
+        <p class="plan_erro" role="alert">${plan_esc(plan_estado.mensagem)}</p>
       </form>
-      <p class="est_suave" style="text-align:center">É a mesma conta da Costura e do Planejador.</p>
+      <p class="plan_suave" style="text-align:center">É a mesma conta da Costura.</p>
     </section>`;
 }
-async function est_entrar() {
-  const email = document.getElementById("est_login_email").value.trim();
-  const senha = document.getElementById("est_login_senha").value;
-  const botao = document.getElementById("est_login_botao");
-  est_estado.email = email;
+async function plan_entrar() {
+  const email = document.getElementById("plan_login_email").value.trim();
+  const senha = document.getElementById("plan_login_senha").value;
+  const botao = document.getElementById("plan_login_botao");
+  plan_estado.email = email;
   botao.disabled = true;
   botao.textContent = "Entrando…";
-  const { error } = await est_banco.auth.signInWithPassword({ email, password: senha });
+  const { error } = await plan_banco.auth.signInWithPassword({ email, password: senha });
   if (error) {
-    est_estado.mensagem = !navigator.onLine ? "Sem internet. Tente de novo quando a conexão voltar."
+    plan_estado.mensagem = !navigator.onLine ? "Sem internet. Tente de novo quando a conexão voltar."
       : /invalid/i.test(error.message) ? "E-mail ou senha incorretos."
       : "Não consegui entrar. Tente de novo.";
-    est_desenhar();
+    plan_desenhar();
     return;
   }
-  est_estado.mensagem = "";
-  await est_iniciarSessao();
+  plan_estado.mensagem = "";
+  await plan_iniciarSessao();
 }
-// Tira tudo da tela e da memória
-function est_limpar() {
-  Object.assign(est_dados, { estudos: [], cartoes: [], treinos: [] });
-  Object.assign(est_estado, { obiAberto: false, filtro: "ingles", busca: "" });
-  est_rodada = null;
-  est_rascunho = {};
-  est_geracao = null;
-  est_fecharFolha();
-  est_ir("login");
-}
-async function est_sair() {
+async function plan_sair() {
   // "local" = sai só neste aparelho (os outros continuam conectados)
-  try { await est_banco.auth.signOut({ scope: "local" }); } catch (e) { /* segue para a tela de entrar */ }
-  est_limpar();
+  try { await plan_banco.auth.signOut({ scope: "local" }); } catch (e) { /* segue para a tela de entrar */ }
+  Object.assign(plan_dados, { tarefas: [], horarios: [], agenda: [], registros: [], costura: [], costuraFalhou: false, estudo: [], estudoFalhou: false, sugestoes: [] });
+  plan_fecharFolha();
+  plan_ir("login");
 }
-async function est_iniciarSessao() {
-  est_ir("carregando");
+async function plan_iniciarSessao() {
+  plan_ir("carregando");
   try {
-    await est_carregarTudo();
-    est_ir("inicio");
+    await plan_carregarTudo();
+    const ligada = plan_dados.agenda.find(a => a.situacao === "aceita" && a.foco_inicio);
+    if (ligada) plan_abrirFoco(ligada.id); else plan_ir("hoje"); // o relógio estava ligado: volta para ele
   } catch (erro) {
-    console.error("[est] carregar:", erro);
-    est_ir("erro");
+    console.error("[plan] carregar:", erro);
+    plan_ir("erro");
   }
 }
-function est_telaCarregando() { return `<div class="est_vazio" style="padding-top:80px">Carregando…</div>`; }
-function est_telaErro() {
-  return `<div class="est_vazio" style="padding-top:60px">
+function plan_telaCarregando() { return `<div class="plan_vazio" style="padding-top:80px">Carregando…</div>`; }
+function plan_telaErro() {
+  return `<div class="plan_vazio" style="padding-top:60px">
       <p><strong>${navigator.onLine ? "Não consegui buscar seus dados." : "Sem internet."}</strong></p>
-      <div class="est_grupo_botoes">
-        <button class="est_botao" onclick="est_comecar()">Tentar de novo</button>
-        ${est_banco ? `<button class="est_botao est_botao_contorno" onclick="est_sair()">Sair e entrar de novo</button>` : ""}
+      <div class="plan_grupo_botoes">
+        <button class="plan_botao" onclick="plan_comecar()">Tentar de novo</button>
+        ${plan_banco ? `<button class="plan_botao plan_botao_contorno" onclick="plan_sair()">Sair e entrar de novo</button>` : ""}
       </div>
     </div>`;
 }
 
 /* =========================================================
-   7. TELA INÍCIO
+   6b. O MONTADOR DO DIA
+   Propõe o dia seguindo estas regras, nesta ordem:
+   1. No almoço de um dia de trabalho: uma tarefa urgente que dê
+      no celular; se não houver, um lazer que dê no celular.
+   2. No resto do tempo livre: até 3 tarefas, primeiro as que
+      vencem, depois as de prioridade alta.
+   Nada é gravado até você tocar em "Aceitar".
    ========================================================= */
-// O que muda de um estudo para o outro nas perguntas do "onde parei"
-const est_PERGUNTAS_PAREI = {
-  ingles: { parei: "Onde parei na apostila?", exemploParei: "pág. 34, exercício 5", passo: "Qual o próximo passo, bem pequeno?", exemploPasso: "Fazer só o exercício 5" },
-  obi: { parei: "Qual a última aula que passei a limpo?", exemploParei: "Aula do dia 20/12", passo: "O que falta revisar?", exemploPasso: "Reler a última página do caderno" }
-};
-function est_blocoEstudo(codigo) {
-  const e = est_estudo(codigo), n = est_paraHoje(codigo).length, todos = est_treinosDo(codigo);
-  const contagem = n ? `${est_quantos(n)} hoje` : est_esperandoSom(codigo) ? "" : "em dia";
-  // O Obi fica fechado até você tocar, por causa do escritório
-  if (codigo === "obi" && !est_estado.obiAberto) return `
-    <section class="est_estudo">
-      <h2 class="est_estudo_nome">Obi <small>${contagem}</small></h2>
-      <div class="est_estudo_botoes"><button class="est_botao" style="grid-column:1/-1" onclick="est_estado.obiAberto=true; est_desenhar()">Abrir</button></div>
-    </section>`;
-  const proxima = todos.length ? todos[0].proxima_revisao : "";
-  const principal = n
-    ? `<button class="est_botao est_botao_principal" onclick="est_comecarRodada('${codigo}')">Revisar ${est_quantos(Math.min(n, est_TAMANHO_RODADA))}</button>`
-    : todos.length
-      ? `<button class="est_botao" style="grid-column:1/-1" onclick="est_comecarRodada('${codigo}', true)">Treinar sem valer</button>`
-      : `<button class="est_botao est_botao_principal" onclick="est_abrirGerar('${codigo}')">Gerar os primeiros cartões</button>`;
-  return `
-    <section class="est_estudo">
-      <h2 class="est_estudo_nome">${est_NOMES[codigo]} <small>${contagem}</small></h2>
-      ${e.proximo_passo ? `<p class="est_estudo_passo">👉 ${est_esc(e.proximo_passo)}</p>` : ""}
-      <p class="est_estudo_parei">${e.onde_parei ? `📍 Parei em: ${est_esc(e.onde_parei)}` : "📍 Ainda não anotei onde parei"}</p>
-      ${!n && proxima > est_hoje() ? `<p class="est_estudo_parei">Próximos cartões: ${proxima === est_somarDias(est_hoje(), 1) ? "amanhã" : est_dataCurta(proxima)}</p>` : ""}
-      ${est_esperandoSom(codigo) ? `<p class="est_estudo_parei">👂 ${est_quantos(est_esperandoSom(codigo))} de ouvir esperando</p>` : ""}
-      <div class="est_estudo_botoes">
-        ${est_esperandoSom(codigo) ? `<button class="est_botao" style="grid-column:1/-1" onclick="est_estado.semSom=false; est_desenhar()">🔊 Agora posso ouvir</button>` : ""}
-        ${principal}
-        <button class="est_botao" onclick="est_folhaParei('${codigo}')">Onde parei</button>
-        <button class="est_botao" onclick="est_abrirGerar('${codigo}')">Gerar cartões</button>
-        ${codigo === "obi" ? `<button class="est_botao" style="grid-column:1/-1" onclick="est_estado.obiAberto=false; est_desenhar()">Fechar</button>` : ""}
-      </div>
-    </section>`;
-}
-function est_telaInicio() {
-  return `
-    ${Object.keys(est_NOMES).map(est_blocoEstudo).join("")}
-    <div class="est_vazio">
-      <p>${est_esc(est_estado.email)}</p>
-      <button class="est_botao est_botao_contorno est_botao_pequeno" onclick="est_sair()">Sair</button>
-      <p class="est_suave">Sair daqui também sai da Costura e do Planejador neste navegador.</p>
-    </div>`;
-}
+const plan_LIMITE_DIA = 3;       // tarefas por dia (o almoço não conta)
+const plan_MINUTOS_ALMOCO = 25;  // tempo máximo no almoço
+const plan_RESPIRO = 15;         // descanso entre uma tarefa e outra
+const plan_JANELA_PERIODO = { manha: [300, 720], almoco: [660, 840], tarde: [720, 1080], noite: [1080, 1440], qualquer: [0, 1440] };
 
-// Onde parei e próximo passo
-let est_minutosEscolhidos = 10;
-function est_folhaParei(codigo) {
-  const e = est_estudo(codigo), p = est_PERGUNTAS_PAREI[codigo];
-  est_minutosEscolhidos = e.minutos_estimados;
-  est_abrirFolha(`
-    <h2>${est_NOMES[codigo]}: onde parei</h2>
-    <form onsubmit="event.preventDefault(); est_guardarParei('${codigo}')">
-      <label class="est_campo"><span>${p.parei}</span>
-        <input class="est_entrada" id="est_parei" value="${est_esc(e.onde_parei)}" placeholder="${p.exemploParei}"></label>
-      <label class="est_campo"><span>${p.passo}</span>
-        <input class="est_entrada" id="est_proximo" value="${est_esc(e.proximo_passo)}" placeholder="${p.exemploPasso}"></label>
-      <fieldset class="est_campo"><legend>Quanto tempo acho que leva?</legend><div class="est_chips" id="est_minutos">
-        ${Object.entries(est_MINUTOS).map(([m, texto]) => `<button type="button" data-min="${m}" class="est_chip" onclick="est_escolherMinutos(${m})">${texto}</button>`).join("")}</div></fieldset>
-      <div class="est_grupo_botoes"><button class="est_botao" type="submit">Guardar</button>
-      <button class="est_botao est_botao_contorno" type="button" onclick="est_fecharFolha()">Cancelar</button></div>
-    </form>`);
-  est_escolherMinutos(est_minutosEscolhidos);
-  document.getElementById("est_parei").focus();
+function plan_tarefa(id) { return plan_dados.tarefas.find(t => t.id === id); }
+function plan_partes(t) { return t.partes || []; }
+function plan_faltam(t) { return plan_partes(t).filter(p => !p.feita); }
+function plan_comecou(t) { return plan_partes(t).some(p => p.feita) && plan_faltam(t).length > 0; }
+/* Hora da costura: existe UMA tarefa especial (origem = "costura") para reservar
+   o horário. O passo mostrado nela vem sempre da cos_resumo. */
+const plan_MINUTOS_COSTURA = 60;
+function plan_encomendasAbertas() { return plan_dados.costura.filter(e => e.situacao !== "pronto" && e.proxima_peca); }
+function plan_encomendaDaVez() {
+  const abertas = plan_encomendasAbertas();
+  return abertas.find(e => e.projeto_id === plan_estado.encomenda) || abertas[0];
 }
-function est_escolherMinutos(m) {
-  est_minutosEscolhidos = m;
-  document.querySelectorAll("#est_minutos button").forEach(b => {
-    const sim = Number(b.dataset.min) === m;
-    b.classList.toggle("est_escolhido", sim);
-    b.setAttribute("aria-pressed", sim);
-  });
-}
-function est_guardarParei(codigo) {
-  const campos = {
-    onde_parei: document.getElementById("est_parei").value.trim() || null,
-    proximo_passo: document.getElementById("est_proximo").value.trim() || null,
-    minutos_estimados: est_minutosEscolhidos
+function plan_tarefaCostura() {
+  return plan_dados.tarefas.find(t => t.origem === "costura") || {
+    id: "costura", origem: "costura", nome: "Costurar encomendas", primeiro_passo: "Abrir o Ateliê", categoria: "criar",
+    prioridade: 1, minutos_estimados: plan_MINUTOS_COSTURA, repeticao: "dias_fixos", dias_semana: [0, 1, 2, 3, 4, 5, 6], periodo_preferido: "qualquer"
   };
-  est_acao(async () => {
-    await est_gravar("est_estudos", est_estudo(codigo).id, campos);
-    est_fecharFolha();
-    est_desenhar();
-    est_avisar("Guardado");
-  });
 }
-
-/* =========================================================
-   8. REVISAR
-   A rodada é uma fila de até 10 cartões. Cada resposta é
-   gravada na hora: se você sair no meio, nada se perde.
-   Cartão errado volta para o fim da fila, só para treinar:
-   essa repetição (vale = false) não mexe na gaveta.
-   ========================================================= */
-let est_rodada = null;
-
-/* ----- Voz -----
-   Quem fala é o próprio celular ou computador. Nada toca sozinho:
-   só depois de um toque seu, por causa do escritório. */
-function est_vozInglesa() {
-  const vozes = window.speechSynthesis ? speechSynthesis.getVoices() : [];
-  const inglesas = vozes.filter(v => /^en[-_]/i.test(v.lang));
-  return { sabe: vozes.length > 0, voz: inglesas.find(v => /^en[-_]us/i.test(v.lang)) || inglesas[0] || null };
+// Na primeira vez, cria a tarefa especial no banco
+async function plan_garantirCostura() {
+  const { id, ...campos } = plan_tarefaCostura();
+  return id === "costura" ? plan_gravar("plan_tarefas", null, campos) : plan_tarefa(id);
 }
-if (window.speechSynthesis) speechSynthesis.getVoices(); // acorda a lista de vozes
-let est_fala = null;
-function est_calar() { try { if (window.speechSynthesis && speechSynthesis.speaking) speechSynthesis.cancel(); } catch (e) { /* sem voz */ } }
-function est_falar(cartaoId, campo = "pergunta", devagar = false) {
-  const c = est_cartao(cartaoId), { sabe, voz } = est_vozInglesa();
-  if (!window.speechSynthesis || (sabe && !voz)) return est_avisar("Este aparelho não tem voz em inglês instalada.");
-  est_calar();
-  // "break / recess" vira "break, recess": senão ele leria a barra
-  est_fala = new SpeechSynthesisUtterance(String(c[campo] || "").replace(/\s*[/|]\s*/g, ", ").replace(/[()\[\]]/g, ""));
-  est_fala.lang = voz ? voz.lang : "en-US";
-  if (voz) est_fala.voice = voz;
-  est_fala.rate = devagar ? .55 : .9;
-  est_fala.onerror = e => { if (!["canceled", "interrupted"].includes(e.error)) est_avisar("Não consegui tocar a voz."); };
-  speechSynthesis.speak(est_fala);
-}
-function est_botoesSom(id) {
-  return `<div class="est_som"><button type="button" class="est_botao est_botao_contorno est_botao_pequeno" onclick="est_falar('${id}')">🔊 Ouvir</button>
-    <button type="button" class="est_botao est_botao_contorno est_botao_pequeno" onclick="est_falar('${id}','pergunta',true)">🐢 Devagar</button></div>`;
-}
-// No escritório, sem fone: os de ouvir saem da rodada e esperam no Início
-function est_semSom() {
-  const r = est_rodada, ficam = r.fila.filter(i => est_treino(i.treino).sentido !== "ouvir");
-  est_estado.semSom = true;
-  est_calar();
-  r.total -= r.fila.filter(i => (i.vale || r.livre) && !ficam.includes(i)).length;
-  r.fila = ficam;
-  r.virada = false;
-  if (!r.fila.length && !r.feitos) est_comecarRodada(r.codigo, r.livre); // sobrou algum de ver? Se não, volta ao Início
-  else est_desenhar();
-  est_avisar("Os de ouvir ficam guardados para depois.");
-}
-async function est_sairDaRodada() {
-  est_calar();
-  est_ir("inicio");
-  await est_ligarOuvir();
-}
-
-function est_comecarRodada(codigo, livre = false) {
-  // O mesmo cartão não entra duas vezes na rodada: "ver" entregaria a resposta do "ouvir"
-  const jaFoi = new Set();
-  const lista = (livre ? est_treinosDo(codigo).filter(est_daParaFazer) : est_paraHoje(codigo))
-    .filter(t => !jaFoi.has(t.cartao_id) && jaFoi.add(t.cartao_id)).slice(0, est_TAMANHO_RODADA);
-  if (!lista.length) return est_ir("inicio");
-  est_rodada = {
-    codigo, livre, total: lista.length, feitos: 0, virada: false, ultima: null,
-    conta: { errei: 0, dificil: 0, facil: 0 },
-    fila: lista.map(t => ({ treino: t.id, vale: !livre, revisao: crypto.randomUUID() }))
-  };
-  est_ir("revisar");
-}
-function est_telaRevisar() {
-  const r = est_rodada;
-  const desfazer = r.ultima ? `<button class="est_voltar" style="padding:0" onclick="est_desfazerResposta()">↶ Desfazer</button>` : "<span></span>";
-  if (!r.fila.length) return est_telaFimDaRodada(desfazer);
-  const item = r.fila[0], t = est_treino(item.treino), c = est_cartao(t.cartao_id);
-  const repetindo = !item.vale && !r.livre;
-  const origem = est_textoOrigem(c), ouvir = t.sentido === "ouvir", ingles = r.codigo === "ingles";
-  return `
-    <div class="est_linha"><button class="est_voltar" onclick="est_sairDaRodada()">‹ Sair</button>${desfazer}</div>
-    <p class="est_suave" style="margin:0">${repetindo ? `Mais uma vez os que você errou: ${r.fila.length === 1 ? "falta 1" : `faltam ${r.fila.length}`}`
-      : `${est_NOMES[r.codigo]}${r.livre ? ", sem valer" : ""}: ${Math.min(r.feitos + 1, r.total)} de ${r.total}`}</p>
-    <div class="est_progresso"><div style="width:${Math.round(r.feitos / r.total * 100)}%"></div></div>
-    <section class="est_ficha">
-      ${ouvir && !r.virada ? `<div class="est_som"><button class="est_botao est_som_grande" onclick="est_falar('${c.id}')">🔊 Ouvir</button></div>
-        <div class="est_som"><button class="est_botao est_botao_contorno est_botao_pequeno" onclick="est_falar('${c.id}','pergunta',true)">🐢 Devagar</button></div>`
-        : `<h2 class="est_ficha_pergunta">${est_esc(c.pergunta)}</h2>`}
-      ${r.virada ? `${ingles ? est_botoesSom(c.id) : ""}<hr>
-        ${c.pronuncia ? `<p class="est_ficha_pronuncia">🗣️ ${est_esc(c.pronuncia)}</p>` : ""}
-        <p class="est_ficha_resposta">${est_esc(c.resposta)}</p>
-        ${c.exemplo ? `<p class="est_ficha_exemplo">${est_esc(c.exemplo)}${ingles ? ` <button class="est_voltar" style="padding:0 8px;font-style:normal" aria-label="Ouvir a frase" onclick="est_falar('${c.id}','exemplo')">🔊</button>` : ""}</p>` : ""}
-        ${origem ? `<p class="est_suave" style="margin:16px 0 0">${est_esc(origem)}</p>` : ""}`
-      : `<p class="est_suave" style="margin:16px 0 0">${ouvir ? "Ouça e tente lembrar qual é a palavra e o que significa." : `Tente lembrar${ingles ? " o significado e como se fala" : ""} antes de ver.`}</p>`}
-    </section>
-    ${!r.virada ? `<div class="est_grupo_botoes"><button class="est_botao" style="min-height:56px" onclick="est_virar()">Mostrar resposta</button>
-      ${ouvir ? `<button class="est_voltar" onclick="est_semSom()">Estou sem som agora</button>` : ""}</div>`
-    : item.vale ? `<div class="est_respostas">${[["errei", "Errei"], ["dificil", "Difícil"], ["facil", "Fácil"]].map(([v, nome]) =>
-        `<button class="est_${v}" onclick="est_responder('${v}')">${nome}<small>${est_textoVolta(est_DIAS_DA_CAIXA[est_proximaCaixa(t.caixa, v)])}</small></button>`).join("")}</div>`
-    : `<div class="est_respostas est_duas">
-        <button class="est_errei" onclick="est_repetir(false)">Ainda não<small>mostra de novo</small></button>
-        <button class="est_facil" onclick="est_repetir(true)">Lembrei<small>segue</small></button></div>`}`;
-}
-function est_virar() { est_rodada.virada = true; est_desenhar(); }
-
-function est_responder(resposta) {
-  est_calar();
-  const r = est_rodada, item = r.fila[0], t = est_treino(item.treino);
-  const caixa = est_proximaCaixa(t.caixa, resposta);
-  const proxima = est_somarDias(est_hoje(), est_DIAS_DA_CAIXA[caixa]);
-  est_acao(async () => {
-    // 1) muda a gaveta, 2) escreve no diário, 3) só então atualiza a mesa
-    const depois = await est_executar(est_banco.from("est_treinos").update({ caixa, proxima_revisao: proxima }).eq("id", t.id).select());
-    if (!depois.length) throw new Error("Gaveta não encontrada");
-    await est_criar("est_revisoes", {
-      id: item.revisao, treino_id: t.id, resposta, caixa_antes: t.caixa, caixa_depois: caixa,
-      proxima_antes: t.proxima_revisao, proxima_depois: proxima
-    });
-    est_naMesa("est_treinos", depois[0]);
-    r.ultima = { item, resposta, antes: { caixa: t.caixa, proxima_revisao: t.proxima_revisao } };
-    r.fila.shift();
-    r.feitos++;
-    r.conta[resposta]++;
-    if (resposta === "errei") r.fila.push({ treino: t.id, vale: false });
-    r.virada = false;
-    est_desenhar();
-  });
-}
-// Repetição dos errados (e treino sem valer): não grava nada
-function est_repetir(lembrou) {
-  est_calar();
-  const r = est_rodada, item = r.fila.shift();
-  if (!lembrou) r.fila.push(item);
-  else if (r.livre) r.feitos++;
-  r.virada = false;
-  est_desenhar();
-}
-// Desfazer: devolve o cartão à gaveta de antes e anula a linha do diário
-function est_desfazerResposta() {
-  const r = est_rodada, u = r.ultima;
-  est_acao(async () => {
-    await est_gravar("est_treinos", u.item.treino, u.antes);
-    await est_gravar("est_revisoes", u.item.revisao, { anulado_em: new Date().toISOString() });
-    r.fila = r.fila.filter(i => i.vale || i.treino !== u.item.treino);
-    r.fila.unshift({ ...u.item, revisao: crypto.randomUUID() });
-    r.feitos--;
-    r.conta[u.resposta]--;
-    r.ultima = null;
-    r.virada = true;
-    est_desenhar();
-  });
-}
-function est_telaFimDaRodada(desfazer) {
-  const r = est_rodada, faltam = est_paraHoje(r.codigo).length;
-  const resumo = [[r.conta.facil, "fácil", "fáceis"], [r.conta.dificil, "difícil", "difíceis"], [r.conta.errei, "errado, que volta amanhã", "errados, que voltam amanhã"]]
-    .filter(([n]) => n).map(([n, um, varios]) => `${n} ${n === 1 ? um : varios}`).join(" · ");
-  return `
-    <div class="est_linha"><span></span>${desfazer}</div>
-    <div class="est_vazio" style="padding-top:40px">
-      <p style="font-size:48px;margin:0">🎉</p>
-      <p style="font-size:22px;color:var(--est_texto)"><strong>${r.livre ? "Treino feito!" : "Rodada feita!"}</strong></p>
-      <p>${r.livre ? "Este treino não mudou as gavetas." : resumo}</p>
-      <div class="est_grupo_botoes">
-        ${faltam ? `<button class="est_botao est_botao_contorno" onclick="est_comecarRodada('${r.codigo}')">Mais uma rodada (${est_quantos(Math.min(faltam, est_TAMANHO_RODADA))})</button>` : ""}
-        <button class="est_botao" onclick="est_sairDaRodada()">${faltam ? "Parar por aqui" : "Voltar ao início"}</button>
-      </div>
-    </div>`;
-}
-// No computador: espaço mostra a resposta; 1, 2 e 3 respondem; O = ouvir
-document.addEventListener("keydown", e => {
-  if (e.key === "Escape") return est_fecharFolha();
-  if (est_estado.tela !== "revisar" || !est_rodada.fila.length || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
-  if (e.key === " " && !est_rodada.virada && e.target.tagName !== "BUTTON") { e.preventDefault(); return est_virar(); }
-  const daVez = est_treino(est_rodada.fila[0].treino);
-  if (e.key.toLowerCase() === "o" && est_rodada.codigo === "ingles" && (est_rodada.virada || daVez.sentido === "ouvir")) return est_falar(daVez.cartao_id);
-  if (!est_rodada.virada || est_ocupado) return;
-  if (est_rodada.fila[0].vale) {
-    const resposta = { 1: "errei", 2: "dificil", 3: "facil" }[e.key];
-    if (resposta) est_responder(resposta);
-  } else if (e.key === "1" || e.key === "2") est_repetir(e.key === "2");
-});
-
-/* =========================================================
-   9. NOVO CARTÃO E CORRIGIR CARTÃO
-   O que você digita fica no "rascunho" até tocar em Guardar.
-   ========================================================= */
-let est_rascunho = {};
-// Lembra a última origem: na mesma aula, você só digita a data uma vez
-const est_ultimaOrigem = {
-  ingles: { origem_tipo: "", origem_data: "", origem_nome: "", origem_pagina: "" },
-  obi: { origem_tipo: "aula", origem_data: "", origem_nome: "", origem_pagina: "" }
+/* Estudo: duas tarefas especiais (origem = "estudo_ingles" e "estudo_obi").
+   O Planejador guarda só QUANDO estudar. O QUE estudar vem da est_resumo e
+   nunca é copiado para as tabelas plan_. */
+const plan_ENDERECO_ESTUDO = "../estudo/";
+const plan_RODADA = 10; // cartões por rodada no Estudo
+const plan_ESTUDOS = {
+  estudo_ingles: { nome: "Estudar inglês", palavra: "ingles" },
+  estudo_obi: { nome: "Estudar Obi", palavra: "obi" }
 };
-function est_abrirCartao(id = null, estudo = null) {
-  const c = id && est_cartao(id);
-  if (c) {
-    est_rascunho = { ...c };
-    ["pronuncia", "exemplo", "origem_tipo", "origem_data", "origem_nome", "origem_pagina"].forEach(k => { est_rascunho[k] = c[k] || ""; });
-    est_estado.mais = true;
-  } else {
-    est_rascunhoNovo(estudo || est_rascunho.estudo || "ingles");
-    est_estado.mais = false;
+function plan_ehEstudo(t) { return !!plan_ESTUDOS[t.origem]; }
+function plan_resumoEstudo(t) { return plan_dados.estudo.find(e => `estudo_${e.estudo}` === t.origem); }
+// Sem resposta do Estudo, o Obi é tratado como privado, por garantia
+function plan_privado(t) { const e = plan_resumoEstudo(t); return e ? !!e.privado : t.origem === "estudo_obi"; }
+function plan_nome(t) {
+  if (!plan_ehEstudo(t) || !plan_privado(t)) return t.nome;
+  const e = plan_resumoEstudo(t);
+  return e ? e.nome : "Obi";
+}
+function plan_textoCartoes(n) { return n === 1 ? "1 cartão" : `${n} cartões`; }
+// Este texto aparece na tela sem toque: nunca pode trazer o conteúdo de um estudo privado
+function plan_passoEstudo(t) {
+  const e = plan_resumoEstudo(t);
+  if (e && e.cartoes_hoje > 0) return `Revisar ${plan_textoCartoes(Math.min(Number(e.cartoes_hoje), plan_RODADA))}`;
+  return (e && !plan_privado(t) && e.proximo_passo) || "Abrir o Estudo";
+}
+// Quantidade de cartões e "onde parei". No estudo privado, os textos só abrem com um toque.
+function plan_detalhesEstudo(t) {
+  const e = plan_resumoEstudo(t);
+  if (!e) return "";
+  const cartoes = `<p class="plan_agora_parei">${Number(e.cartoes_hoje) ? `${plan_textoCartoes(Number(e.cartoes_hoje))} para hoje` : "Nenhum cartão para hoje"}</p>`;
+  const parei = e.onde_parei ? `<p class="plan_agora_parei">📍 Parei em: ${plan_esc(e.onde_parei)}</p>` : "";
+  if (!plan_privado(t)) return cartoes + parei;
+  if (!e.onde_parei && !e.proximo_passo) return cartoes;
+  const aberto = plan_estado.revelado === t.origem;
+  return `${cartoes}${aberto ? `${parei}${e.proximo_passo ? `<p class="plan_agora_parei">Próximo passo: ${plan_esc(e.proximo_passo)}</p>` : ""}` : ""}
+    <button type="button" class="plan_mostrar" aria-expanded="${aberto}" onclick="plan_revelar('${t.origem}')">${aberto ? "Esconder" : "Mostrar onde parei"}</button>`;
+}
+function plan_revelar(origem) { plan_estado.revelado = plan_estado.revelado === origem ? "" : origem; plan_desenhar(); }
+
+// O próximo passo: a primeira parte que falta ou, sem partes, o primeiro passo
+function plan_proximoPasso(t) {
+  if (plan_ehEstudo(t)) return plan_passoEstudo(t);
+  if (t.origem === "costura") {
+    const e = plan_encomendaDaVez();
+    return e ? `${plan_passoCostura(e)} (${e.cliente})` : t.primeiro_passo;
   }
-  est_ir("cartao");
+  const f = plan_faltam(t); return f.length ? f[0].nome : t.primeiro_passo;
 }
-function est_rascunhoNovo(estudo) {
-  est_rascunho = {
-    id: null, novoId: crypto.randomUUID(), novoTreino: crypto.randomUUID(), estudo,
-    pergunta: "", resposta: "", pronuncia: "", exemplo: "", ...est_ultimaOrigem[estudo]
-  };
+// Tarefa feita aos poucos: tem um número de partes por dia
+function plan_aosPoucos(t) { return t.partes_por_dia > 0 && t.partes_por_dia < plan_partes(t).length; }
+// Tempo para as partes de hoje (2 de 6 partes = um terço do tempo)
+function plan_minutosQueFaltam(t) {
+  if (!plan_comecou(t) && !plan_aosPoucos(t)) return t.minutos_estimados;
+  const quantas = plan_aosPoucos(t) ? Math.min(t.partes_por_dia, plan_faltam(t).length) : plan_faltam(t).length;
+  return Math.max(5, Math.round(t.minutos_estimados * quantas / plan_partes(t).length / 5) * 5);
 }
-function est_escolher(campo, valor) {
-  const r = est_rascunho;
-  // Na origem do inglês, tocar de novo desmarca (lá ela é opcional)
-  r[campo] = campo === "origem_tipo" && r.estudo === "ingles" && r[campo] === valor ? "" : valor;
-  if (campo === "estudo") Object.assign(r, est_ultimaOrigem[valor]);
-  est_desenhar();
+// As partes deste dia: as que você já marcou nele e as próximas, até completar a conta
+function plan_partesDoDia(a, t) {
+  const todas = plan_partes(t).map((p, i) => ({ ...p, i }));
+  if (!plan_aosPoucos(t)) return todas;
+  const feitas = todas.filter(p => p.feita && p.agenda === a.id);
+  const proximas = todas.filter(p => !p.feita).slice(0, Math.max(0, t.partes_por_dia - feitas.length));
+  return [...feitas, ...proximas].sort((x, y) => x.i - y.i);
 }
-function est_campoTexto(campo, rotulo, exemplo = "", tipo = "text") {
-  const comum = `class="est_entrada" id="est_campo_${campo}" placeholder="${est_esc(exemplo)}" oninput="est_rascunho.${campo} = this.value"`;
-  return `<label class="est_campo"><span>${rotulo}</span>
-    ${tipo === "area" ? `<textarea ${comum} rows="3">${est_esc(est_rascunho[campo])}</textarea>`
-      : `<input type="${tipo}" ${comum} value="${est_esc(est_rascunho[campo])}" autocomplete="off">`}</label>`;
+// "Continua: parte 3 de 6" (aos poucos) ou "Pendente: faltam 4 partes"
+function plan_textoContinua(t) {
+  if (!plan_aosPoucos(t)) return plan_comecou(t) ? `Pendente: ${plan_textoFaltam(t)}` : plan_pendente(t) ? "Pendente" : "";
+  const total = plan_partes(t).length, n = total - plan_faltam(t).length;
+  return n ? `Continua: parte ${n + 1} de ${total}` : `Só ${t.partes_por_dia} de ${total} partes`;
 }
-function est_campoChips(campo, rotulo, opcoes) {
-  return `<fieldset class="est_campo"><legend>${rotulo}</legend><div class="est_chips">
-    ${Object.entries(opcoes).map(([valor, texto]) => {
-      const sim = est_rascunho[campo] === valor;
-      return `<button type="button" class="est_chip ${sim ? "est_escolhido" : ""}" aria-pressed="${sim}" onclick="est_escolher('${campo}','${valor}')">${texto}</button>`;
-    }).join("")}</div></fieldset>`;
+function plan_ehSemanal(t) {
+  return t.repeticao === "vezes_por_semana" ? t.vezes_por_semana === 1 : t.repeticao === "dias_fixos" && t.dias_semana.length === 1;
 }
-function est_camposOrigem() {
-  const r = est_rascunho;
-  return `${est_campoChips("origem_tipo", r.estudo === "obi" ? "De onde veio?" : "De onde veio? (pode pular)", est_ORIGENS[r.estudo])}
-    ${r.origem_tipo === "aula" ? est_campoTexto("origem_data", "Aula de que dia?", "", "date") : ""}
-    ${r.origem_tipo === "pdf" ? est_campoTexto("origem_nome", "Qual PDF?") : ""}
-    ${r.origem_tipo === "pdf" || r.origem_tipo === "apostila" ? est_campoTexto("origem_pagina", "Qual página?") : ""}`;
+// Pendente: parou no meio das partes, ou é semanal e da última vez não terminou
+function plan_pendente(t) {
+  if (plan_comecou(t)) return true;
+  if (!plan_ehSemanal(t)) return false;
+  const ultimo = plan_dados.registros.filter(x => x.tarefa_id === t.id && !x.anulado_em)
+    .sort((a, b) => a.registrado_em.localeCompare(b.registrado_em)).pop();
+  return !!ultimo && ultimo.resultado !== "fiz" && ultimo.motivo !== "adiei";
 }
-function est_telaCartao() {
-  const r = est_rascunho, ingles = r.estudo === "ingles";
-  return `
-    ${r.id ? `<button class="est_voltar" onclick="est_ir('cartoes')">‹ Voltar</button>`
-      : `<button class="est_botao est_botao_contorno est_botao_largo" style="margin-bottom:12px" onclick="est_abrirGerar('${r.estudo}')">✨ Gerar vários de uma vez</button>`}
-    <form class="est_cartao" onsubmit="event.preventDefault(); est_salvarCartao()">
-      ${r.id ? "" : est_campoChips("estudo", "Cartão de quê?", est_NOMES)}
-      ${ingles ? `
-        ${est_campoTexto("pergunta", "Palavra ou expressão", "throw")}
-        ${est_campoTexto("resposta", "O que significa?", "jogar")}
-        ${est_campoTexto("pronuncia", "Como se fala, do seu jeito", "trôu")}
-        ${r.id ? `<div style="margin:-8px 0 12px">${est_botoesSom(r.id).replace('class="est_som"', 'class="est_som" style="justify-content:flex-start"')}</div>` : ""}
-        <details class="est_mais" ${est_estado.mais ? "open" : ""} ontoggle="est_estado.mais = this.open">
-          <summary>Mais detalhes (pode pular)</summary>
-          ${est_campoTexto("exemplo", "Frase de exemplo", "Throw me the ball.")}
-          ${est_camposOrigem()}
-        </details>` : `
-        ${est_campoTexto("pergunta", "Pergunta", "", "area")}
-        ${est_campoTexto("resposta", "Resposta, com as palavras da sua anotação", "", "area")}
-        ${est_camposOrigem()}`}
-      <p class="est_erro" id="est_form_erro" role="alert"></p>
-      <button class="est_botao est_botao_largo" type="submit">Guardar</button>
-      ${r.id ? `<div class="est_grupo_botoes"><button type="button" class="est_botao est_botao_contorno" onclick="est_arquivar('${r.id}',true)">Arquivar</button></div>` : ""}
-    </form>`;
+// O que você faz de madrugada, até as 4h, conta para o dia anterior
+function plan_diaDoEsforco(iso) { return plan_dataLocal(new Date(new Date(iso).getTime() - 4 * 3600000).toISOString()); }
+function plan_registroDa(agendaId) { return plan_dados.registros.find(x => x.agenda_id === agendaId && !x.anulado_em); }
+function plan_dataLocal(iso) {
+  const d = new Date(iso), dois = n => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${dois(d.getMonth() + 1)}-${dois(d.getDate())}`;
 }
-function est_mostrarErro(texto) {
-  const lugar = document.getElementById("est_form_erro");
-  lugar.textContent = texto;
-  lugar.scrollIntoView({ block: "center" });
+function plan_agendaAberta(data) {
+  return plan_dados.agenda.filter(a => a.dia === data && a.situacao === "aceita" && plan_tarefa(a.tarefa_id))
+    .sort((a, b) => a.hora.localeCompare(b.hora));
 }
-function est_salvarCartao() {
-  const r = est_rascunho, ingles = r.estudo === "ingles", limpo = k => String(r[k] || "").trim() || null;
-  if (!limpo("pergunta")) return est_mostrarErro(ingles ? "Falta a palavra." : "Falta a pergunta.");
-  if (!limpo("resposta")) return est_mostrarErro(ingles ? "Falta o significado." : "Falta a resposta.");
-  if (!ingles && r.origem_tipo === "aula" && !r.origem_data) return est_mostrarErro("Falta o dia da aula.");
-  if (!ingles && r.origem_tipo === "pdf" && !(limpo("origem_nome") && limpo("origem_pagina"))) return est_mostrarErro("Falta o nome do PDF ou a página.");
-  // Só guarda os detalhes que combinam com a origem escolhida
-  const tipo = r.origem_tipo || null;
-  const campos = {
-    pergunta: limpo("pergunta"), resposta: limpo("resposta"), pronuncia: limpo("pronuncia"), exemplo: limpo("exemplo"),
-    origem_tipo: tipo, origem_data: tipo === "aula" ? r.origem_data || null : null,
-    origem_nome: tipo === "pdf" ? limpo("origem_nome") : null,
-    origem_pagina: tipo === "pdf" || tipo === "apostila" ? limpo("origem_pagina") : null
-  };
-  est_acao(async () => {
-    if (r.id) {
-      await est_gravar("est_cartoes", r.id, campos);
-      est_ir("cartoes");
-      est_avisar("Cartão corrigido");
-      return;
+
+// O almoço daquele dia, só quando há trabalho no mesmo dia
+function plan_almocoDoDia(dias) {
+  const faixas = plan_faixasDoDia(dias, plan_dados.horarios);
+  if (!faixas.some(f => f.dono && f.dono.tipo === "trabalho")) return null;
+  return faixas.find(f => f.dono && f.dono.tipo === "almoco") || null;
+}
+function plan_ehDoAlmoco(a, almoco) {
+  const m = plan_paraMinutos(a.hora);
+  return !!almoco && m >= almoco.ini && m < almoco.fim;
+}
+
+// Tira um pedaço ocupado (com o respiro em volta) dos espaços livres
+function plan_tirarDosEspacos(espacos, ini, fim) {
+  const a = ini - plan_RESPIRO, b = fim + plan_RESPIRO;
+  return espacos.flatMap(e => b <= e.ini || a >= e.fim ? [e]
+    : [{ ini: e.ini, fim: a }, { ini: b, fim: e.fim }].filter(x => x.fim - x.ini >= 10));
+}
+function plan_espacosLivres(dias) {
+  const agora = new Date();
+  const minimo = dias === 0 ? agora.getHours() * 60 + agora.getMinutes() + 5 : 0;
+  const faixas = plan_faixasDoDia(dias, plan_dados.horarios);
+  const temSono = faixas.some(f => f.dono && f.dono.tipo === "sono");
+  let espacos = [];
+  faixas.forEach((f, i) => {
+    if (!f.livre) return;
+    // Folga antes da primeira tarefa: 1h depois de acordar, 30 min depois do trabalho ou da aula
+    const antes = i > 0 ? faixas[i - 1].dono.tipo : "";
+    const folga = { sono: 60, trabalho: 30, aula: 30 }[antes] || 0;
+    let ini = Math.max(f.ini + folga, minimo), fim = f.fim;
+    if (!temSono) { ini = Math.max(ini, 420); fim = Math.min(fim, 1350); } // sem sono cadastrado: das 7h às 22h30
+    if (fim - ini >= 10) espacos.push({ ini, fim });
+  });
+  plan_agendaAberta(plan_dataEm(dias)).forEach(a => {
+    const ini = plan_paraMinutos(a.hora);
+    espacos = plan_tirarDosEspacos(espacos, ini, ini + a.minutos);
+  });
+  return espacos;
+}
+// Procura um lugar: primeiro no período preferido, depois em qualquer hora
+function plan_acharHora(espacos, minutos, periodo) {
+  for (const [de, ate] of [plan_JANELA_PERIODO[periodo], plan_JANELA_PERIODO.qualquer]) {
+    for (const e of espacos) {
+      const ini = Math.ceil(Math.max(e.ini, de) / 5) * 5;
+      if (ini < ate && ini + minutos <= Math.min(e.fim, ate)) return ini;
     }
-    // Um cartão novo são duas linhas: a ficha e a sua gaveta
-    const ficha = await est_criar("est_cartoes", { id: r.novoId, estudo: r.estudo, ...campos });
-    const gaveta = await est_criar("est_treinos", { id: r.novoTreino, cartao_id: r.novoId });
-    est_naMesa("est_cartoes", ficha);
-    est_naMesa("est_treinos", gaveta);
-    est_ultimaOrigem[r.estudo] = { origem_tipo: r.origem_tipo, origem_data: r.origem_data, origem_nome: r.origem_nome, origem_pagina: r.origem_pagina };
-    est_rascunhoNovo(r.estudo); // já deixa pronto para o próximo
-    est_ir("cartao");
-    document.getElementById("est_campo_pergunta").focus();
-    est_avisar("Guardado! Aparece na revisão de amanhã.");
-  });
-}
-// Arquivar = tirar da revisão. Nada é apagado: o cartão só ganha a data
-// em que foi arquivado. Restaurar é esvaziar essa data.
-function est_arquivar(id, arquivar) {
-  est_acao(async () => {
-    await est_gravar("est_cartoes", id, { arquivado_em: arquivar ? new Date().toISOString() : null });
-    est_ir("cartoes");
-    est_avisar(arquivar ? "Cartão arquivado" : "Cartão de volta", arquivar ? () => est_arquivar(id, false) : null);
-  });
-}
-
-/* =========================================================
-   9b. GERAR CARTÕES
-   INGLÊS: a imagem da página vai para o porteiro (a função
-   est_gerar, no Supabase), que pede sugestões à IA do Google.
-   OBI: NÃO usa IA e nada sai do app. Só recorta as suas
-   linhas "pergunta = resposta".
-   Nos dois, nada é guardado antes de você tocar em Guardar.
-   ========================================================= */
-let est_geracao = null;
-let est_pdf = null; // o PDF aberto fica só na memória
-const est_LEITOR_PDF = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/legacy/build/";
-const est_ERROS_GERAR = {
-  login: "Sua entrada venceu. Saia e entre de novo.",
-  sem_chave: "O porteiro está sem a chave. Confira o nome EST_GEMINI_KEY nos Secrets.",
-  chave: "O Google não aceitou o pedido. Confira a chave nos Secrets.",
-  limite: "O limite grátis acabou por agora. Tente mais tarde.",
-  formato: "A IA respondeu de um jeito estranho. Tente de novo.",
-  imagem: "Não consegui usar esta imagem. Tente outra foto.",
-  ia: "A IA está ocupada. Tente daqui a pouco.",
-  nao_instalado: "O porteiro est_gerar ainda não foi instalado no Supabase."
-};
-
-function est_abrirGerar(estudo) {
-  const g = est_geracao;
-  if (!g || g.estudo !== estudo) {
-    const parei = estudo === "ingles" ? /p[áa]g\D*(\d+)/i.exec((est_estudo("ingles") || {}).onde_parei || "") : null;
-    est_geracao = { estudo, etapa: "escolher", imagem: "", dePdf: false, ate: 1, aviso: "", parar: false, andamento: "", pagina: parei ? parei[1] : "", texto: "", data: est_ultimaOrigem.obi.origem_data, erro: "", lista: [] };
   }
-  est_ir("gerar");
-  // O PDF já foi aberto hoje? Continua na folha seguinte, sem escolher de novo
-  if (estudo === "ingles" && est_pdf && !est_geracao.imagem) { est_geracao.dePdf = true; est_mudarPagina(est_pdf.proxima || est_pdf.pagina); }
-}
-function est_telaGerar() {
-  const g = est_geracao, marcados = g.lista.filter(c => c.sim).length;
-  const topo = `<button class="est_voltar" onclick="est_ir('inicio')">‹ Voltar</button>
-    <h2 style="margin:0 0 12px;font-size:20px">Gerar cartões de ${est_NOMES[g.estudo]}</h2>`;
-  if (g.etapa === "gerando") return `${topo}<div class="est_vazio"><p style="font-size:40px;margin:0">✨</p><p role="status"><strong id="est_andamento">${est_esc(g.andamento)}</strong></p><p>Pode levar até um minuto por folha. Deixe o app aberto.</p>
-    ${g.dePdf ? `<button class="est_botao est_botao_contorno" onclick="est_pararGeracao()">Parar e ver o que já saiu</button>` : ""}</div>`;
-  if (g.etapa === "conferir") return `${topo}
-    <p>Toque nos que você <strong>não</strong> quer. ${g.estudo === "ingles" ? "A IA pode errar, principalmente na pronúncia." : ""}</p>
-    ${g.aviso ? `<p class="est_erro">${est_esc(g.aviso)}</p>` : ""}
-    <button class="est_voltar" onclick="est_marcarTodos(${!marcados})">${marcados ? "Desmarcar todos" : "Marcar todos"}</button>
-    ${g.lista.map((c, i) => `${c.folha && (!i || g.lista[i - 1].folha !== c.folha) ? `<h3 class="est_titulo_secao">Folha ${c.folha}</h3>` : ""}<button class="est_cartao est_sugestao" aria-pressed="${c.sim}" onclick="est_marcarSugestao(${i})">
-      <span class="est_marca" aria-hidden="true">${c.sim ? "☑" : "☐"}</span>
-      <span><strong>${est_esc(c.pergunta)}</strong>${c.pronuncia ? ` <span class="est_suave">🗣️ ${est_esc(c.pronuncia)}</span>` : ""}
-        <span class="est_passo">${est_esc(c.resposta)}</span>
-        ${c.exemplo ? `<span class="est_detalhes"><em>${est_esc(c.exemplo)}</em></span>` : ""}
-        ${c.repetido ? `<span class="est_detalhes">Você já tem este cartão</span>` : ""}</span></button>`).join("")}
-    ${marcados > est_NOVOS_POR_DIA ? `<p class="est_suave">Eles começam aos poucos: até ${est_NOVOS_POR_DIA} por dia, a partir de amanhã.</p>` : ""}
-    ${g.estudo === "ingles" && !g.dePdf ? `<label class="est_campo"><span>Página da apostila (pode pular)</span>
-      <input class="est_entrada" id="est_gerar_pagina" value="${est_esc(g.pagina)}" oninput="est_geracao.pagina = this.value"></label>` : ""}
-    <button class="est_botao est_botao_largo" ${marcados ? "" : "disabled"} onclick="est_guardarGerados()">${marcados ? `Guardar ${est_quantos(marcados)}` : "Nenhum escolhido"}</button>
-    <div class="est_grupo_botoes"><button class="est_botao est_botao_contorno" onclick="est_geracao.etapa='escolher'; est_desenhar()">Voltar sem guardar</button></div>`;
-  const erro = `<p class="est_erro" role="alert">${est_esc(g.erro)}</p>`;
-  if (g.estudo === "obi") return `${topo}
-    <form class="est_cartao" onsubmit="event.preventDefault(); est_recortar()">
-      <p style="margin-top:0">Passe a limpo assim, uma por linha:<br><strong>pergunta = resposta</strong></p>
-      <label class="est_campo"><span>Suas anotações</span>
-        <textarea class="est_entrada" id="est_gerar_texto" rows="8" oninput="est_geracao.texto = this.value">${est_esc(g.texto)}</textarea></label>
-      <label class="est_campo"><span>Aula de que dia?</span>
-        <input class="est_entrada" id="est_gerar_data" type="date" value="${est_esc(g.data)}" oninput="est_geracao.data = this.value"></label>
-      ${erro}
-      <button class="est_botao est_botao_largo" type="submit">Gerar cartões</button>
-      <p class="est_suave">Aqui não tem IA: o app só recorta o que você escreveu.</p>
-    </form>`;
-  return `${topo}
-    <div class="est_cartao">
-      ${g.imagem ? `<img class="est_previa" src="data:image/jpeg;base64,${g.imagem}" alt="Página escolhida">` : `<p style="margin-top:0">Tire uma foto da página ou escolha um PDF.</p>`}
-      ${est_pdf && g.dePdf ? `<div class="est_linha" style="margin-top:12px">
-        <button class="est_botao est_botao_contorno est_botao_pequeno" aria-label="Página anterior" onclick="est_mudarPagina(est_pdf.pagina - 1)">‹</button>
-        <span class="est_suave">Vendo a folha ${est_pdf.pagina} de ${est_pdf.total}</span>
-        <button class="est_botao est_botao_contorno est_botao_pequeno" aria-label="Próxima página" onclick="est_mudarPagina(est_pdf.pagina + 1)">›</button></div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px">
-        <label class="est_campo"><span>Da folha</span><input class="est_entrada" id="est_folha_de" type="number" inputmode="numeric" min="1" max="${est_pdf.total}" value="${est_pdf.pagina}" onchange="est_mudarPagina(Number(this.value))"></label>
-        <label class="est_campo"><span>Até a folha</span><input class="est_entrada" id="est_folha_ate" type="number" inputmode="numeric" min="${est_pdf.pagina}" max="${est_pdf.total}" value="${g.ate}" onchange="est_mudarAte(Number(this.value))"></label></div>
-      <p class="est_suave" style="margin:-8px 0 0">Até ${est_MAXIMO_FOLHAS} folhas por vez.</p>` : ""}
-      ${erro}
-      ${g.imagem ? `<button class="est_botao est_botao_largo" onclick="est_pedirSugestoes()">✨ Gerar cartões${g.dePdf && g.ate > est_pdf.pagina ? ` de ${g.ate - est_pdf.pagina + 1} folhas` : ""}</button>` : ""}
-      <div class="est_grupo_botoes"><label style="display:block">
-        <input class="est_arquivo" id="est_gerar_arquivo" type="file" accept="image/*,application/pdf" onchange="est_escolherArquivo(this.files[0])">
-        <span class="est_botao est_botao_largo ${g.imagem ? "est_botao_contorno" : ""}">${g.imagem ? "Trocar arquivo" : "📷 Foto ou PDF"}</span></label></div>
-      <p class="est_suave">Esta página vai para a IA do Google, que no plano grátis pode usar o conteúdo para melhorar os produtos dela. Envie só inglês, nada pessoal.</p>
-    </div>`;
+  return null;
 }
 
-// ----- Preparar a imagem -----
-function est_paraJpeg(desenho, largura, altura) {
-  const escala = Math.min(1, 1600 / Math.max(largura, altura)); // menor = mais rápido de enviar
-  const tela = document.createElement("canvas");
-  tela.width = Math.round(largura * escala); tela.height = Math.round(altura * escala);
-  const lapis = tela.getContext("2d");
-  lapis.fillStyle = "#fff"; lapis.fillRect(0, 0, tela.width, tela.height);
-  lapis.drawImage(desenho, 0, 0, tela.width, tela.height);
-  return tela.toDataURL("image/jpeg", .82).split(",")[1];
-}
-async function est_escolherArquivo(arquivo) {
-  const g = est_geracao;
-  if (!arquivo) return;
-  g.erro = "";
-  try {
-    if (arquivo.type === "application/pdf" || /\.pdf$/i.test(arquivo.name)) {
-      const leitor = await import(est_LEITOR_PDF + "pdf.min.mjs");
-      leitor.GlobalWorkerOptions.workerSrc = est_LEITOR_PDF + "pdf.worker.min.mjs";
-      const doc = await leitor.getDocument({ data: await arquivo.arrayBuffer(), isEvalSupported: false }).promise;
-      if (est_pdf) est_pdf.doc.destroy();
-      est_pdf = { doc, total: doc.numPages, pagina: 1, proxima: 0 };
-      g.dePdf = true;
-      g.ate = 1;
-      await est_mudarPagina(Math.min(Number(g.pagina) || 1, doc.numPages));
-      return;
+// Quais tarefas podem entrar neste dia?
+function plan_candidatas(data) {
+  const diaSemana = plan_diaDaSemana(data);
+  const distanciaSegunda = (new Date().getDay() + 6) % 7;
+  let segunda = plan_dataEm(-distanciaSegunda);
+  if (diaSemana === 1) segunda = data; // amanhã já é outra semana
+  const feitas = plan_dados.registros.filter(x => !x.anulado_em && x.resultado !== "nao_fiz");
+  return plan_dados.tarefas.filter(t => {
+    if ((t.origem && !plan_ehEstudo(t)) || t.arquivada_em || t.concluida_em || plan_estado.recusadas.includes(t.id)) return false;
+    if (plan_dados.agenda.some(a => a.tarefa_id === t.id && a.dia === data && a.situacao !== "cancelada")) return false;
+    if (feitas.some(x => x.tarefa_id === t.id && plan_diaDoEsforco(x.registrado_em) === data)) return false;
+    // Pendente volta no dia seguinte, seja qual for o dia da repetição
+    if (plan_pendente(t)) return !plan_dados.agenda.some(a => a.tarefa_id === t.id && a.situacao === "aceita");
+    const marcadas = plan_dados.agenda.filter(a => a.tarefa_id === t.id && a.situacao === "aceita" && a.dia >= segunda);
+    if (t.repeticao === "dias_fixos") return t.dias_semana.includes(diaSemana);
+    if (t.repeticao === "vezes_por_semana") {
+      return feitas.filter(x => x.tarefa_id === t.id && (x.resultado === "fiz" || !plan_partes(t).length) && plan_diaDoEsforco(x.registrado_em) >= segunda).length + marcadas.length < t.vezes_por_semana;
     }
-    const endereco = URL.createObjectURL(arquivo), foto = new Image();
-    try {
-      foto.src = endereco;
-      await foto.decode();
-      g.imagem = est_paraJpeg(foto, foto.naturalWidth, foto.naturalHeight);
-      g.dePdf = false;
-    } finally { URL.revokeObjectURL(endereco); }
-  } catch (e) {
-    console.error("[est] arquivo:", e);
-    g.erro = "Não consegui abrir este arquivo. Tente outra foto ou outro PDF.";
-  }
-  if (est_estado.tela === "gerar" && est_geracao === g) est_desenhar();
-}
-// Transforma uma folha do PDF em imagem
-async function est_fotografarFolha(n) {
-  const folha = await est_pdf.doc.getPage(n), tamanho = folha.getViewport({ scale: 1 });
-  const vista = folha.getViewport({ scale: 1600 / Math.max(tamanho.width, tamanho.height) });
-  const tela = document.createElement("canvas");
-  tela.width = Math.round(vista.width); tela.height = Math.round(vista.height);
-  await folha.render({ canvasContext: tela.getContext("2d"), viewport: vista }).promise;
-  return est_paraJpeg(tela, tela.width, tela.height);
-}
-// Mantém o "até" entre a primeira folha e o máximo permitido
-function est_mudarAte(numero) {
-  const de = est_pdf.pagina;
-  est_geracao.ate = Math.min(est_pdf.total, de + est_MAXIMO_FOLHAS - 1, Math.max(de, Math.round(numero) || de));
-  est_desenhar();
-}
-async function est_mudarPagina(numero) {
-  const g = est_geracao, n = Math.min(est_pdf.total, Math.max(1, Math.round(numero) || 1));
-  const quantas = Math.max(0, g.ate - est_pdf.pagina); // se eram 10 folhas, continuam 10
-  est_pdf.pagina = n;
-  g.ate = Math.min(est_pdf.total, n + quantas);
-  try {
-    const imagem = await est_fotografarFolha(n);
-    if (est_pdf.pagina !== n) return; // você já pediu outra folha
-    g.imagem = imagem;
-    g.pagina = String(n);
-    g.erro = "";
-  } catch (e) { console.error("[est] pdf:", e); g.erro = "Não consegui abrir esta folha."; }
-  if (est_estado.tela === "gerar" && est_geracao === g) est_desenhar();
-}
-
-// ----- Pedir e conferir -----
-function est_prepararLista(cartoes) {
-  const chave = texto => est_semAcento(texto).trim();
-  const vistos = new Set(est_dados.cartoes.filter(c => c.estudo === est_geracao.estudo && !c.arquivado_em).map(c => chave(c.pergunta)));
-  return cartoes.map(c => {
-    const repetido = vistos.has(chave(c.pergunta));
-    vistos.add(chave(c.pergunta));
-    return { ...c, repetido, sim: !repetido, id: crypto.randomUUID(), treino: crypto.randomUUID() };
+    return !marcadas.length; // uma vez só: não repete se já está marcada
   });
 }
-// Uma imagem de cada vez para o porteiro
-async function est_chamarPorteiro(imagem) {
-  const { data, error } = await est_banco.functions.invoke("est_gerar", { body: { estudo: "ingles", imagem } });
-  if (!error) return data.cartoes || [];
-  const resposta = error.context instanceof Response ? error.context : null;
-  const corpo = resposta ? await resposta.json().catch(() => ({})) : {};
-  throw { codigo: corpo.erro || (resposta && resposta.status === 404 ? "nao_instalado" : resposta && resposta.status === 401 ? "login" : "") };
+function plan_vence(t, data) { return !!t.prazo && t.prazo <= data; }
+// Urgente = vence até este dia, ou é de hoje (dia fixo) com prioridade alta
+function plan_urgente(t, data) { return plan_vence(t, data) || (t.repeticao === "dias_fixos" && t.prioridade === 1); }
+function plan_ordenar(lista, data) {
+  const ultima = t => plan_dados.registros.filter(x => x.tarefa_id === t.id && !x.anulado_em).map(x => x.registrado_em).sort().pop() || "";
+  const rotina = t => t.repeticao === "uma_vez" ? 1 : 0;
+  return [...lista].sort((a, b) =>
+    (plan_vence(b, data) - plan_vence(a, data)) || (plan_pendente(b) - plan_pendente(a)) || (a.prioridade - b.prioridade) || (rotina(a) - rotina(b)) ||
+    (a.prazo || "9999").localeCompare(b.prazo || "9999") || ultima(a).localeCompare(ultima(b)));
 }
-let est_ESPERA = 30000; // o plano grátis tem limite por minuto: espera e tenta mais uma vez
-function est_dizer(g, texto) {
-  g.andamento = texto;
-  const lugar = document.getElementById("est_andamento");
-  if (lugar && est_geracao === g) lugar.textContent = texto;
-}
-async function est_esperar(g) {
-  for (let t = 0; t < est_ESPERA && !g.parar && est_geracao === g; t += 500) await new Promise(ok => setTimeout(ok, 500));
-}
-function est_pararGeracao() { est_geracao.parar = true; est_dizer(est_geracao, "Terminando esta folha…"); }
 
-async function est_pedirSugestoes() {
-  const g = est_geracao;
-  if (g.estudo !== "ingles" || g.etapa === "gerando") return; // o Obi nunca passa por aqui
-  const de = g.dePdf ? est_pdf.pagina : 0, ate = g.dePdf ? g.ate : 0, achados = [];
-  let erro = "", folha = de;
-  Object.assign(g, { etapa: "gerando", erro: "", aviso: "", parar: false, andamento: "Lendo a página…" });
-  est_desenhar();
-  for (; folha <= ate && !g.parar && est_geracao === g; folha++) {
-    const nome = ate > de ? `Lendo a folha ${folha} (${folha - de + 1} de ${ate - de + 1})…` : "Lendo a página…";
-    if (!g.parar) est_dizer(g, nome);
-    try {
-      const imagem = g.dePdf ? await est_fotografarFolha(folha) : g.imagem;
-      let cartoes;
-      try { cartoes = await est_chamarPorteiro(imagem); }
-      catch (e) {
-        if (!["limite", "ia", "formato"].includes(e.codigo) || ate === de) throw e;
-        est_dizer(g, "O Google pediu uma pausa. Já continuo…");
-        await est_esperar(g);
-        if (g.parar || est_geracao !== g) break;
-        est_dizer(g, nome);
-        cartoes = await est_chamarPorteiro(imagem);
-      }
-      achados.push(...cartoes.map(c => ({ ...c, folha: g.dePdf ? folha : 0 })));
-    } catch (e) {
-      console.error("[est] gerar:", e);
-      erro = est_ERROS_GERAR[e.codigo] || (navigator.onLine ? "Não consegui falar com o porteiro. Tente de novo." : "Sem internet. Tente de novo quando a conexão voltar.");
+function plan_textoFaltam(t) { const n = plan_faltam(t).length; return n === 1 ? "falta 1 parte" : `faltam ${n} partes`; }
+// Combinadas em dias anteriores que ficaram sem resposta
+function plan_atrasadas() {
+  return plan_dados.agenda.filter(a => a.situacao === "aceita" && a.dia < plan_hojeTexto() && plan_tarefa(a.tarefa_id))
+    .sort((a, b) => (a.dia + a.hora).localeCompare(b.dia + b.hora));
+}
+function plan_montarDia(dias) {
+  const data = plan_dataEm(dias), itens = [], naoCoube = [];
+  let candidatas = plan_ordenar(plan_candidatas(data), data);
+  const doDia = plan_dados.agenda.filter(a => a.dia === data && a.situacao !== "cancelada");
+
+  // 1) Almoço: a tarefa fica no fim, para comer primeiro
+  const almoco = plan_almocoDoDia(dias);
+  if (almoco && !doDia.some(a => plan_ehDoAlmoco(a, almoco))) {
+    const agora = new Date(), passou = dias === 0 && agora.getHours() * 60 + agora.getMinutes() > almoco.fim - 30;
+    const noCelular = candidatas.filter(t => t.no_celular);
+    const urgente = noCelular.find(t => plan_urgente(t, data));
+    const t = urgente || noCelular.find(x => x.categoria === "lazer");
+    if (t && !passou) {
+      const minutos = Math.min(plan_minutosQueFaltam(t), plan_MINUTOS_ALMOCO, almoco.fim - almoco.ini);
+      itens.push({ tarefa: t, hora: Math.max(almoco.ini, almoco.fim - minutos - 5), minutos,
+        motivo: urgente ? "No almoço: urgente, dá no celular" : "No almoço: um lazer no celular" });
+      candidatas = candidatas.filter(x => x !== t);
+    }
+  }
+
+  // 2) Resto do dia. O que foi adiado não ocupa vaga: quem ocupa é o novo horário
+  const usadas = doDia.filter(a => !plan_ehDoAlmoco(a, almoco) && (plan_registroDa(a.id) || {}).motivo !== "adiei").length;
+  const atrasadas = dias === 0 ? plan_atrasadas().length : 0;
+  let vagas = plan_LIMITE_DIA + plan_estado.extras - usadas - atrasadas;
+  let espacos = plan_espacosLivres(dias);
+  // A costura vem antes de tudo: 1 hora ou, se não couber, 30 minutos
+  const costura = plan_tarefaCostura();
+  if (vagas > 0 && plan_encomendasAbertas().length && !plan_estado.recusadas.includes(costura.id) && !doDia.some(a => a.tarefa_id === costura.id)) {
+    for (const minutos of [plan_MINUTOS_COSTURA, 30]) {
+      const ini = plan_acharHora(espacos, minutos, "qualquer");
+      if (ini === null) continue;
+      itens.push({ tarefa: costura, hora: ini, minutos, motivo: plan_proximoPasso(costura) });
+      espacos = plan_tirarDosEspacos(espacos, ini, ini + minutos);
+      vagas--;
       break;
     }
   }
-  if (est_geracao !== g) return; // você saiu ou começou outra
-  if (g.dePdf) est_pdf.proxima = Math.min(folha, est_pdf.total);
-  g.lista = est_prepararLista(achados);
-  g.etapa = g.lista.length ? "conferir" : "escolher";
-  if (g.lista.length) g.aviso = g.dePdf && folha <= ate ? `Parei antes da folha ${folha}. ${erro} Guarde estes e depois continue dela.` : "";
-  else g.erro = erro || (g.parar ? "" : "Não achei inglês legível aqui. Tente outra página ou uma foto mais de perto.");
-  if (est_estado.tela === "gerar") { est_desenhar(); window.scrollTo(0, 0); }
-  else est_avisar(g.lista.length ? "Cartões prontos para conferir" : "Não consegui gerar os cartões", null);
-}
-// Obi: recorta cada linha no primeiro sinal de igual
-function est_recortar() {
-  const g = est_geracao, linhas = g.texto.split("\n").map(l => l.trim()).filter(Boolean);
-  const cartoes = [], ruins = [];
-  linhas.forEach(l => {
-    const i = l.indexOf("="), pergunta = l.slice(0, i).trim(), resposta = l.slice(i + 1).trim();
-    if (i > 0 && pergunta && resposta) cartoes.push({ pergunta, resposta }); else ruins.push(l);
-  });
-  g.erro = !linhas.length ? "Escreva pelo menos uma linha."
-    : ruins.length ? `Falta o sinal = ou um dos lados em: "${ruins[0].slice(0, 40)}"`
-    : !g.data ? "Falta o dia da aula." : "";
-  if (!g.erro) { g.lista = est_prepararLista(cartoes); g.etapa = "conferir"; }
-  est_desenhar();
-  if (!g.erro) window.scrollTo(0, 0);
-}
-function est_marcarSugestao(i) { est_geracao.lista[i].sim = !est_geracao.lista[i].sim; est_desenhar(); }
-function est_marcarTodos(sim) { est_geracao.lista.forEach(c => { c.sim = sim; }); est_desenhar(); }
-// Espalha os cartões novos: enche cada dia até 10, a partir de amanhã.
-// Assim, muitas folhas de uma vez não viram uma montanha no dia seguinte.
-function est_espalhar(codigo, quantos) {
-  const porDia = {}, dias = [];
-  est_treinosDo(codigo).filter(t => t.caixa === 1 && t.sentido === "ver").forEach(t => { porDia[t.proxima_revisao] = (porDia[t.proxima_revisao] || 0) + 1; });
-  let dia = est_somarDias(est_hoje(), 1);
-  while (dias.length < quantos) {
-    if ((porDia[dia] || 0) < est_NOVOS_POR_DIA) { porDia[dia] = (porDia[dia] || 0) + 1; dias.push(dia); }
-    else dia = est_somarDias(dia, 1);
+  for (const t of candidatas) {
+    if (vagas <= 0) break;
+    const minutos = plan_minutosQueFaltam(t);
+    const ini = plan_acharHora(espacos, minutos, t.periodo_preferido);
+    if (ini === null) { naoCoube.push(t); continue; }
+    itens.push({ tarefa: t, hora: ini, minutos,
+      motivo: plan_vence(t, data) ? (t.prazo < plan_hojeTexto() ? "Já venceu" : t.prazo === plan_hojeTexto() ? "Vence hoje" : "Vence amanhã")
+        : plan_ehEstudo(t) ? plan_proximoPasso(t) : plan_textoContinua(t) });
+    espacos = plan_tirarDosEspacos(espacos, ini, ini + minutos);
+    vagas--;
   }
-  return dias;
+  itens.sort((a, b) => a.hora - b.hora);
+  return { data, itens, naoCoube, vagas, sobra: candidatas.length > 0 };
 }
-function est_guardarGerados() {
-  const g = est_geracao, escolhidos = g.lista.filter(c => c.sim);
-  const origem = c => {
-    if (g.estudo === "obi") return { origem_tipo: "aula", origem_data: g.data, origem_pagina: null };
-    const pagina = c.folha ? String(c.folha) : g.pagina.trim();
-    return { origem_tipo: pagina ? "apostila" : null, origem_data: null, origem_pagina: pagina || null };
-  };
-  if (!escolhidos.length) return;
-  const dias = est_espalhar(g.estudo, escolhidos.length);
-  est_acao(async () => {
-    const fichas = await est_executar(est_banco.from("est_cartoes").upsert(escolhidos.map(c => ({
-      id: c.id, estudo: g.estudo, pergunta: c.pergunta, resposta: c.resposta, pronuncia: c.pronuncia || null, exemplo: c.exemplo || null, ...origem(c)
+
+/* =========================================================
+   6c. TELA HOJE
+   ========================================================= */
+const plan_ENDERECO_COSTURA = "../atelie/";
+const plan_VERBO_COSTURA = { cortar: "Cortar", costurar: "Costurar", acabamento: "Acabamento de" };
+const plan_ENERGIA_COSTURA = { leve: "energia leve", media: "energia média", pesada: "energia pesada" };
+
+function plan_passoCostura(e) {
+  if (e.situacao === "pronto" || !e.proxima_peca) return "Tudo pronto, falta entregar";
+  return `${plan_VERBO_COSTURA[e.proximo_passo] || e.proximo_passo} ${e.proxima_peca}`;
+}
+function plan_prazoCostura(e) {
+  if (!e.prazo) return "sem prazo";
+  const dias = Math.round((new Date(e.prazo + "T12:00:00") - new Date(plan_hojeTexto() + "T12:00:00")) / 86400000);
+  const texto = dias < 0 ? `atrasada ${-dias} ${dias === -1 ? "dia" : "dias"}` : dias === 0 ? "entrega hoje" : dias === 1 ? "entrega amanhã" : `faltam ${dias} dias`;
+  return dias <= 3 ? `<span class="plan_atrasada">${texto}</span>` : texto;
+}
+function plan_blocoCostura() {
+  if (plan_dados.costuraFalhou) return `<p class="plan_suave">Não consegui ler as encomendas da Costura agora. O resto funciona normalmente.</p>`;
+  if (!plan_dados.costura.length) return "";
+  const cartao = (e, i) => `
+    <div class="plan_cartao plan_costura">
+      <span class="plan_suave">${plan_esc(e.cliente)}</span>
+      <span class="plan_costura_passo">${plan_esc(plan_passoCostura(e))}</span>
+      <span class="plan_suave">${e.pecas_prontas} de ${e.pecas_total} prontas · ${plan_prazoCostura(e)}${e.situacao !== "pronto" && plan_ENERGIA_COSTURA[e.energia] ? ` · ${plan_ENERGIA_COSTURA[e.energia]}` : ""}</span>
+      ${i === 0 ? `<br><a class="plan_botao plan_botao_pequeno" href="${plan_ENDERECO_COSTURA}">Abrir no Ateliê</a>` : ""}
+    </div>`;
+  const [primeira, ...outras] = plan_dados.costura;
+  return `<h2 class="plan_titulo_secao">Encomendas primeiro</h2>${cartao(primeira, 0)}
+    ${outras.length ? `<details class="plan_arquivadas"><summary>Mais ${outras.length} ${outras.length === 1 ? "encomenda" : "encomendas"}</summary>${outras.map((e, i) => cartao(e, i + 1)).join("")}</details>` : ""}`;
+}
+
+let plan_proposta = { itens: [] }; // o que está na tela esperando o "Aceitar"
+
+function plan_verDia(dias) {
+  Object.assign(plan_estado, { hojeDia: dias, foco: null, recusadas: [], extras: 0 });
+  plan_desenhar();
+}
+function plan_cartaoAgora(a) {
+  const t = plan_tarefa(a.tarefa_id), hoje = plan_hojeTexto();
+  const quando = a.dia < hoje ? `${plan_aosPoucos(t) ? "Continua de" : "Pendente de"} ${plan_dataCurta(a.dia)}` : a.dia > hoje ? "Amanhã" : "Hoje";
+  return `
+    <section class="plan_agora">
+      <div class="plan_agora_hora">${quando} · ${a.hora.slice(0, 5)} · ${plan_textoMinutos(a.minutos)}</div>
+      <div class="plan_agora_nome">${plan_esc(plan_nome(t))}</div>
+      <div class="plan_agora_passo">👉 ${plan_esc(plan_proximoPasso(t))}</div>
+      ${plan_partes(t).length ? plan_partesDoCartao(a, t) : ""}
+      ${plan_ehEstudo(t) ? plan_detalhesEstudo(t) : t.onde_parei ? `<p class="plan_agora_parei">📍 Parei em: ${plan_esc(t.onde_parei)}</p>` : ""}
+      <div class="plan_agora_botoes">
+        <button class="plan_botao plan_botao_largo" onclick="plan_comecarFoco('${a.id}')">${a.foco_inicio ? "Voltar ao foco" : a.foco_segundos ? "Continuar" : "Começar"}</button>
+        ${plan_ehEstudo(t) ? `<a class="plan_botao plan_botao_largo" href="${plan_ENDERECO_ESTUDO}">Abrir o Estudo</a>` : ""}
+        ${plan_partes(t).length ? `
+        <button class="plan_botao plan_botao_largo" onclick="plan_alternarParte('${a.id}',${plan_partes(t).findIndex(p => !p.feita)})">${plan_faltam(t).length === 1 ? "Feito, terminei!" : plan_partesDoDia(a, t).filter(p => !p.feita).length === 1 ? "Feito por hoje!" : "Feito, próxima parte"}</button>
+        <button class="plan_botao" onclick="plan_fiz('${a.id}')">Fiz todas as ${plan_partes(t).length}</button>
+        <button class="plan_botao" onclick="plan_pareiAqui('${a.id}')">Parei por aqui</button>` : `
+        <button class="plan_botao" onclick="plan_fiz('${a.id}')">Fiz</button>
+        <button class="plan_botao" onclick="plan_folhaParte('${a.id}')">Fiz parte</button>`}
+        <button class="plan_botao" onclick="plan_folhaNaoFiz('${a.id}')">Não fiz</button>
+        <button class="plan_botao" onclick="plan_folhaHora('${t.id}','${a.id}')">Adiar</button>
+      </div>
+    </section>`;
+}
+function plan_partesDoCartao(a, t) {
+  return `<ul class="plan_partes">${plan_partesDoDia(a, t).map(p => `<li><button aria-pressed="${!!p.feita}" onclick="plan_alternarParte('${a.id}',${p.i})">
+    <span aria-hidden="true">${p.feita ? "☑" : "☐"}</span><span class="${p.feita ? "plan_parte_feita" : ""}">${plan_esc(p.nome)}</span></button></li>`).join("")}</ul>
+  ${plan_aosPoucos(t) ? `<p class="plan_agora_parei">${plan_partes(t).length - plan_faltam(t).length} de ${plan_partes(t).length} partes prontas no total</p>` : ""}`;
+}
+// Marca ou desmarca uma parte. Ao marcar a última, a tarefa inteira fica feita.
+// Se a tarefa é aos poucos, ao completar as partes de hoje o dia já conta como feito.
+function plan_alternarParte(agendaId, i) {
+  const a = plan_dados.agenda.find(x => x.id === agendaId), t = plan_tarefa(a.tarefa_id);
+  const partes = plan_partes(t).map((p, n) => n !== i ? p : { nome: p.nome, feita: !p.feita, ...(p.feita ? {} : { agenda: a.id }) });
+  if (partes.every(p => p.feita)) return plan_fiz(agendaId);
+  const depois = { ...t, partes };
+  const completouHoje = plan_aosPoucos(t) && partes[i].feita && plan_partesDoDia(a, depois).every(p => p.feita);
+  plan_acao(async () => {
+    const antes = plan_antes(agendaId);
+    if (completouHoje) {
+      const registro = await plan_registrar(agendaId, { resultado: "fiz_parte", onde_parei: plan_proximoPasso(depois) }, { partes });
+      plan_desenhar();
+      plan_festejar(registro, () => plan_desfazerRegistro(registro, antes));
+      return;
+    }
+    await plan_gravar("plan_tarefas", t.id, { partes });
+    plan_estado.foco = agendaId;
+    plan_desenhar();
+  });
+}
+// Guarda o que já foi feito; o resto volta amanhã
+function plan_pareiAqui(agendaId) {
+  const t = plan_tarefa(plan_dados.agenda.find(a => a.id === agendaId).tarefa_id);
+  if (!plan_partes(t).some(p => p.feita && (!plan_aosPoucos(t) || p.agenda === agendaId))) return plan_folhaNaoFiz(agendaId);
+  plan_acao(async () => {
+    const antes = plan_antes(agendaId);
+    const registro = await plan_registrar(agendaId, { resultado: "fiz_parte", onde_parei: plan_proximoPasso(t) });
+    plan_desenhar();
+    plan_avisar(plan_aosPoucos(t) ? "Guardado. Amanhã continua daqui" : `Guardado. Amanhã ${plan_textoFaltam(t)}`, () => plan_desfazerRegistro(registro, antes));
+  });
+}
+function plan_linhaAgenda(a) {
+  return `<button class="plan_cartao plan_item" onclick="plan_estado.foco='${a.id}'; plan_desenhar(); window.scrollTo(0,0)">
+    <span class="plan_item_hora">${a.hora.slice(0, 5)}</span>
+    <span class="plan_item_texto">${plan_esc(plan_nome(plan_tarefa(a.tarefa_id)))}</span>
+    <span class="plan_suave">${a.dia < plan_hojeTexto() ? plan_dataCurta(a.dia) : plan_textoMinutos(a.minutos)}</span></button>`;
+}
+function plan_telaHoje() {
+  const dias = plan_estado.hojeDia, data = plan_dataEm(dias);
+  const abertas = plan_agendaAberta(data);
+  const atrasadas = dias === 0 ? plan_atrasadas() : [];
+  const foco = [...abertas, ...atrasadas].find(a => a.id === plan_estado.foco) || abertas[0] || atrasadas[0];
+  const depois = abertas.filter(a => a !== foco), semRegistro = atrasadas.filter(a => a !== foco);
+  const p = plan_proposta = plan_montarDia(dias);
+  const feitas = dias === 0 ? plan_dados.registros.filter(x => !x.anulado_em && x.resultado !== "nao_fiz"
+    && plan_dataLocal(x.registrado_em) === data && plan_tarefa(x.tarefa_id)) : [];
+  const nomeDia = dias === 0 ? "hoje" : "amanhã";
+
+  let vazio = "";
+  if (!foco && !p.itens.length) {
+    vazio = !plan_dados.tarefas.some(t => !t.arquivada_em && !t.concluida_em)
+      ? `<p><strong>Nenhuma tarefa para fazer.</strong></p><button class="plan_botao" onclick="plan_abrirTarefa()">Nova tarefa</button>`
+      : p.vagas <= 0 ? `<p><strong>Você já cuidou do que estava combinado para ${nomeDia}.</strong></p><p>Descansar também vale.</p>`
+      : p.naoCoube.length ? `<p><strong>Não cabe mais nada no tempo livre de ${nomeDia}.</strong></p>`
+      : `<p><strong>Nada para propor ${nomeDia}.</strong></p>`;
+    if (dias === 0 && plan_dados.tarefas.length) vazio += `<button class="plan_botao plan_botao_contorno" onclick="plan_verDia(1)">Deixar amanhã pronto</button>`;
+    vazio = `<div class="plan_vazio">${vazio}</div>`;
+  }
+  return `
+    <div class="plan_chips">${["Hoje", "Amanhã"].map((n, d) =>
+      `<button class="plan_chip ${d === dias ? "plan_escolhido" : ""}" aria-pressed="${d === dias}" onclick="plan_verDia(${d})">${n}, ${plan_dataCurta(plan_dataEm(d))}</button>`).join("")}</div>
+    ${dias === 0 ? plan_blocoCostura() : ""}
+    ${dias === 0 && plan_dados.estudoFalhou ? `<p class="plan_suave">Não consegui ler o Estudo agora. O resto funciona normalmente.</p>` : ""}
+    ${plan_convitePraLigar()}
+    ${foco ? plan_cartaoAgora(foco) : ""}
+    ${depois.length ? `<h2 class="plan_titulo_secao">Também combinado</h2>${depois.map(plan_linhaAgenda).join("")}` : ""}
+    ${semRegistro.length ? `<h2 class="plan_titulo_secao">Pendente de outro dia</h2>${semRegistro.map(plan_linhaAgenda).join("")}` : ""}
+    ${p.itens.length ? `<h2 class="plan_titulo_secao">Minha proposta para ${nomeDia}</h2>
+      ${p.itens.map(i => `<div class="plan_cartao plan_item">
+        <span class="plan_item_hora">${plan_paraHora(i.hora)}</span>
+        <span class="plan_item_texto"><strong>${plan_esc(plan_nome(i.tarefa))}</strong>
+          <span class="plan_suave" style="display:block">${plan_textoMinutos(i.minutos)}</span>
+          ${i.motivo ? `<span class="plan_motivo">${plan_esc(i.motivo)}</span>` : ""}</span>
+        <button class="plan_botao plan_botao_contorno plan_botao_pequeno" aria-label="Trocar ${plan_esc(plan_nome(i.tarefa))}" onclick="plan_trocar('${i.tarefa.id}')">Trocar</button></div>`).join("")}
+      <button class="plan_botao plan_botao_largo" onclick="plan_aceitar()">${p.itens.length === 1 ? "Aceitar" : `Aceitar as ${p.itens.length}`}</button>` : ""}
+    ${plan_estado.recusadas.length ? `<button class="plan_voltar" onclick="plan_estado.recusadas=[]; plan_desenhar()">Trazer de volta as que troquei</button>` : ""}
+    ${vazio}
+    ${p.vagas <= 0 && !p.itens.length && p.sobra ? `<button class="plan_botao plan_botao_contorno plan_botao_largo" onclick="plan_estado.extras++; plan_desenhar()">Me dá mais uma</button>` : ""}
+    ${p.naoCoube.length && (foco || p.itens.length) ? `<p class="plan_suave">Não coube no tempo livre: ${p.naoCoube.map(t => `${plan_esc(plan_nome(t))} (${plan_textoMinutos(t.minutos_estimados)})`).join(", ")}.</p>` : ""}
+    ${feitas.length ? `<h2 class="plan_titulo_secao">Feito hoje</h2>${feitas.map(x => `
+      <button class="plan_cartao plan_item" onclick="plan_folhaTempo('${x.id}')">
+        <span class="plan_item_texto">✓ ${plan_esc(plan_nome(plan_tarefa(x.tarefa_id)))}${x.resultado !== "fiz_parte" ? "" : plan_aosPoucos(plan_tarefa(x.tarefa_id)) ? " (as de hoje)" : " (parte)"}</span>
+        <span class="plan_suave">${x.minutos_reais ? plan_textoMinutos(x.minutos_reais) : "pôr o tempo"}</span></button>`).join("")}` : ""}`;
+}
+function plan_trocar(tarefaId) { plan_estado.recusadas.push(tarefaId); plan_desenhar(); }
+function plan_aceitar() {
+  const { data, itens } = plan_proposta;
+  plan_acao(async () => {
+    if (itens.some(i => i.tarefa.id === "costura")) {
+      const criada = await plan_garantirCostura();
+      itens.forEach(i => { if (i.tarefa.id === "costura") i.tarefa = criada; });
+    }
+    const novas = await plan_executar(plan_banco.from("plan_agenda").insert(itens.map(i => ({
+      tarefa_id: i.tarefa.id, dia: data, hora: plan_paraHora(i.hora), minutos: i.minutos, situacao: "aceita"
     }))).select());
-    const gavetas = await est_executar(est_banco.from("est_treinos").upsert(escolhidos.map((c, i) => ({ id: c.treino, cartao_id: c.id, proxima_revisao: dias[i] }))).select());
-    fichas.forEach(l => est_naMesa("est_cartoes", l));
-    gavetas.forEach(l => est_naMesa("est_treinos", l));
-    if (g.estudo === "obi") Object.assign(est_ultimaOrigem.obi, { origem_tipo: "aula", origem_data: g.data });
-    est_geracao = null;
-    est_ir("inicio");
-    est_avisar(escolhidos.length === 1 ? "1 cartão guardado!" : `${escolhidos.length} cartões guardados!`);
+    plan_dados.agenda.push(...novas);
+    plan_desenhar();
+    window.scrollTo(0, 0);
+    plan_avisar("Combinado!");
   });
 }
 
-/* =========================================================
-   10. MEUS CARTÕES
-   ========================================================= */
-function est_telaCartoes() {
-  return `
-    <div class="est_chips">${Object.entries(est_NOMES).map(([v, nome]) =>
-      `<button class="est_chip ${est_estado.filtro === v ? "est_escolhido" : ""}" aria-pressed="${est_estado.filtro === v}" onclick="est_filtrar('${v}')">${nome}</button>`).join("")}</div>
-    <input class="est_entrada" style="margin:12px 0" type="search" aria-label="Procurar" placeholder="Procurar" value="${est_esc(est_estado.busca)}"
-      oninput="est_estado.busca = this.value; est_estado.mostrar = 50; est_mostrarLista()">
-    <div id="est_lista">${est_htmlLista()}</div>`;
+/* ----- Modo foco -----
+   O relógio fica guardado no banco (a hora em que foi ligado), e não na tela.
+   Por isso ele continua certo se você fechar o app ou trocar de aparelho. */
+function plan_segundosDoFoco(a) {
+  const correndo = a.foco_inicio ? Math.max(0, Math.floor((Date.now() - new Date(a.foco_inicio).getTime()) / 1000)) : 0;
+  return (a.foco_segundos || 0) + correndo;
 }
-function est_filtrar(codigo) { Object.assign(est_estado, { filtro: codigo, busca: "", mostrar: 50 }); est_desenhar(); }
-function est_mostrarLista() { document.getElementById("est_lista").innerHTML = est_htmlLista(); }
-function est_htmlLista() {
-  const busca = est_semAcento(est_estado.busca).trim();
-  const achados = est_dados.cartoes.filter(c => c.estudo === est_estado.filtro
-    && (!busca || est_semAcento([c.pergunta, c.resposta, c.pronuncia, c.exemplo].join(" ")).includes(busca)))
-    .sort((a, b) => b.criado_em.localeCompare(a.criado_em));
-  const ativos = achados.filter(c => !c.arquivado_em), arquivados = achados.filter(c => c.arquivado_em);
-  const gavetas = new Map(est_dados.treinos.filter(t => t.sentido === "ver").map(t => [t.cartao_id, t]));
-  const orelhas = new Map(est_dados.treinos.filter(t => t.sentido === "ouvir").map(t => [t.cartao_id, t]));
-  const hoje = est_hoje();
-  const quando = t => `Gaveta ${t.caixa} de 6 · ${t.proxima_revisao <= hoje ? "para hoje" : `volta em ${est_dataCurta(t.proxima_revisao)}`}`;
-  const lista = ativos.slice(0, est_estado.mostrar).map(c => {
-    const t = gavetas.get(c.id), o = orelhas.get(c.id);
-    return `<button class="est_cartao" onclick="est_abrirCartao('${c.id}')">
-      <strong>${est_esc(c.pergunta)}</strong>
-      <span class="est_passo">${est_esc(c.resposta)}</span>
-      ${t ? `<span class="est_detalhes">${o ? "👁️ " : ""}${quando(t)}</span>` : ""}
-      ${o ? `<span class="est_detalhes" style="margin-top:0">👂 ${quando(o)}</span>` : ""}
-    </button>`;
-  }).join("");
+// Minutos para o registro. Relógio esquecido (mais de 3x o previsto e de 2h) não vale: o app pergunta.
+function plan_minutosDoFoco(a) {
+  const minutos = Math.round(plan_segundosDoFoco(a) / 60);
+  if (minutos < 1 || (minutos > 120 && minutos > a.minutos * 3)) return null;
+  return minutos;
+}
+function plan_agendaDoFoco() { return plan_dados.agenda.find(a => a.id === plan_estado.foco && a.situacao === "aceita"); }
+function plan_abrirFoco(agendaId) { plan_estado.foco = agendaId; plan_prenderTela(); plan_ir("foco"); }
+function plan_comecarFoco(agendaId) {
+  plan_prepararSom(); // o celular só deixa tocar som depois de um toque seu
+  const a = plan_dados.agenda.find(x => x.id === agendaId);
+  if (a.foco_inicio) return plan_abrirFoco(agendaId);
+  plan_acao(async () => {
+    // Um relógio por vez: pausa o que estiver ligado
+    for (const outra of plan_dados.agenda.filter(x => x.foco_inicio && x.situacao === "aceita")) await plan_guardarPausa(outra);
+    await plan_gravar("plan_agenda", agendaId, { foco_inicio: new Date().toISOString() });
+    plan_abrirFoco(agendaId);
+  });
+}
+function plan_guardarPausa(a) {
+  return plan_gravar("plan_agenda", a.id, { foco_segundos: plan_segundosDoFoco(a), foco_inicio: null });
+}
+function plan_pausarFoco(agendaId) {
+  plan_acao(async () => { await plan_guardarPausa(plan_dados.agenda.find(x => x.id === agendaId)); plan_desenhar(); });
+}
+function plan_sairDoFoco() { plan_soltarTela(); plan_ir("hoje"); }
+
+function plan_textoRelogio(a) {
+  const falta = a.minutos * 60 - plan_segundosDoFoco(a), s = Math.abs(falta);
+  const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), dois = n => String(n).padStart(2, "0");
+  return `${falta < 0 ? "+" : ""}${h ? `${h}:${dois(m)}` : m}:${dois(s % 60)}`;
+}
+function plan_fraseDoFoco(a) {
+  if (plan_segundosDoFoco(a) >= a.minutos * 60) return "Deu o tempo! Pode parar ou seguir mais um pouco.";
+  return a.foco_inicio ? "Só isto agora. O resto espera." : "Pausado";
+}
+function plan_telaFoco() {
+  const a = plan_agendaDoFoco(), t = plan_tarefa(a.tarefa_id), temPartes = plan_partes(t).length > 0;
+  const restamHoje = plan_partesDoDia(a, t).filter(p => !p.feita).length;
   return `
-    <p class="est_suave">${est_quantos(ativos.length)}</p>
-    ${lista || `<div class="est_vazio"><p><strong>${busca ? "Nada encontrado." : "Nenhum cartão ainda."}</strong></p>
-      ${busca ? "" : `<button class="est_botao" onclick="est_abrirGerar('${est_estado.filtro}')">Gerar os primeiros</button>`}</div>`}
-    ${ativos.length > est_estado.mostrar ? `<button class="est_botao est_botao_contorno est_botao_largo" onclick="est_estado.mostrar += 50; est_mostrarLista()">Mostrar mais</button>` : ""}
-    ${arquivados.length ? `<details class="est_arquivados"><summary>Arquivados (${arquivados.length})</summary>
-      ${arquivados.map(c => `<div class="est_cartao est_linha" style="display:flex"><span>${est_esc(c.pergunta)}</span>
-        <button class="est_botao est_botao_contorno est_botao_pequeno" onclick="est_arquivar('${c.id}',false)">Restaurar</button></div>`).join("")}</details>` : ""}`;
+    <section class="plan_foco">
+      <div class="plan_foco_nome">${plan_esc(plan_nome(t))}</div>
+      <h2 class="plan_foco_passo">${plan_esc(plan_proximoPasso(t))}</h2>
+      ${plan_ehEstudo(t) ? plan_detalhesEstudo(t) : t.onde_parei ? `<p>📍 Parei em: ${plan_esc(t.onde_parei)}</p>` : ""}
+      <div class="plan_foco_relogio" id="plan_relogio" role="timer">${plan_textoRelogio(a)}</div>
+      <p class="plan_foco_frase" id="plan_foco_frase" role="status">${plan_fraseDoFoco(a)}</p>
+      <div class="plan_grupo_botoes">
+        ${temPartes
+          ? `<button class="plan_botao plan_botao_principal" onclick="plan_alternarParte('${a.id}',${plan_partes(t).findIndex(p => !p.feita)})">${plan_faltam(t).length === 1 ? "Feito, terminei!" : restamHoje === 1 ? "Feito por hoje!" : "Feito, próxima parte"}</button>`
+          : `<button class="plan_botao plan_botao_principal" onclick="plan_fiz('${a.id}')">Terminei</button>`}
+        ${a.foco_inicio
+          ? `<button class="plan_botao" onclick="plan_pausarFoco('${a.id}')">Pausar</button>`
+          : `<button class="plan_botao" onclick="plan_comecarFoco('${a.id}')">Continuar</button>`}
+        <button class="plan_botao" onclick="${temPartes ? "plan_pareiAqui" : "plan_folhaParte"}('${a.id}')">Parei por aqui</button>
+        ${t.origem === "costura" ? `<a class="plan_botao" href="${plan_ENDERECO_COSTURA}">Abrir no Ateliê</a>` : ""}
+        ${plan_ehEstudo(t) ? `<a class="plan_botao" href="${plan_ENDERECO_ESTUDO}">Abrir o Estudo</a>` : ""}
+      </div>
+      <button class="plan_voltar" onclick="plan_sairDoFoco()">Ver o meu dia</button>
+    </section>`;
+}
+// A cada segundo, só o relógio muda. Quando dá o tempo, toca um som e vibra.
+let plan_jaTocou = "";
+setInterval(() => {
+  const a = plan_estado.tela === "foco" && plan_agendaDoFoco(), relogio = document.getElementById("plan_relogio");
+  if (!a || !relogio || !a.foco_inicio) return;
+  relogio.textContent = plan_textoRelogio(a);
+  const passou = plan_segundosDoFoco(a) - a.minutos * 60;
+  if (passou < 0) { if (plan_jaTocou === a.id) plan_jaTocou = ""; return; }
+  const frase = document.getElementById("plan_foco_frase");
+  if (frase.textContent !== plan_fraseDoFoco(a)) frase.textContent = plan_fraseDoFoco(a);
+  if (plan_jaTocou !== a.id) { plan_jaTocou = a.id; if (passou < 60) plan_tocar(); }
+}, 1000);
+
+let plan_som = null;
+function plan_prepararSom() {
+  try { plan_som = plan_som || new (window.AudioContext || window.webkitAudioContext)(); plan_som.resume(); } catch (e) { /* sem som */ }
+}
+function plan_tocar() {
+  try { if (navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch (e) { /* sem vibração */ }
+  if (!plan_som) return;
+  [0, .35, .7].forEach(depois => { // três toques curtos
+    const nota = plan_som.createOscillator(), volume = plan_som.createGain(), t = plan_som.currentTime + depois;
+    nota.frequency.value = 660;
+    volume.gain.setValueAtTime(.2, t);
+    volume.gain.exponentialRampToValueAtTime(.001, t + .3);
+    nota.connect(volume).connect(plan_som.destination);
+    nota.start(t); nota.stop(t + .3);
+  });
+}
+// Pede ao celular para não apagar a tela durante o foco (nem todo aparelho deixa)
+let plan_telaPresa = null;
+async function plan_prenderTela() {
+  try { plan_telaPresa = await navigator.wakeLock.request("screen"); } catch (e) { plan_telaPresa = null; }
+}
+function plan_soltarTela() {
+  if (plan_telaPresa) plan_telaPresa.release().catch(() => {});
+  plan_telaPresa = null;
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && plan_estado.tela === "foco") plan_prenderTela();
+  if (document.visibilityState === "hidden" && plan_estado.revelado) { plan_estado.revelado = ""; plan_desenhar(); }
+});
+
+// Depois de registrar: se o foco já mediu o tempo, só comemora; se não, pergunta
+function plan_festejar(registro, desfazer) {
+  if (!registro.minutos_reais) return plan_folhaTempo(registro.id, desfazer);
+  plan_avisar(`${registro.resultado === "fiz_parte" ? "Feito por hoje!" : "Feito!"} 🎉 ${plan_textoMinutos(registro.minutos_reais)}`, desfazer);
 }
 
-/* =========================================================
-   11. FOLHA, AVISO, TEMA E INTERNET
-   ========================================================= */
-function est_abrirFolha(html) {
-  const lugar = document.getElementById("est_folha");
-  lugar.innerHTML = `<div class="est_folha" role="dialog" aria-modal="true">${html}</div>`;
-  lugar.classList.add("est_visivel");
+/* ----- Registrar o que aconteceu ----- */
+// Grava o registro, encerra o horário e atualiza a tarefa.
+// Se este horário já tinha um registro anulado, ele é reaproveitado.
+async function plan_registrar(agendaId, campos, camposTarefa = null) {
+  const a = plan_dados.agenda.find(x => x.id === agendaId);
+  // Se você usou o modo foco, o tempo entra sozinho
+  if (campos.resultado !== "nao_fiz") campos = { minutos_reais: plan_minutosDoFoco(a), ...campos };
+  const velho = plan_dados.registros.find(x => x.agenda_id === agendaId);
+  const registro = await plan_gravar("plan_registros", velho && velho.id, {
+    tarefa_id: a.tarefa_id, agenda_id: a.id, motivo: null, minutos_reais: null, onde_parei: null,
+    anulado_em: null, registrado_em: new Date().toISOString(), ...campos
+  });
+  if (camposTarefa) await plan_gravar("plan_tarefas", a.tarefa_id, camposTarefa);
+  await plan_gravar("plan_agenda", a.id, {
+    situacao: "encerrada", foco_inicio: null, foco_segundos: plan_segundosDoFoco(a)
+  });
+  plan_estado.foco = null;
+  return registro;
 }
-function est_fecharFolha() {
-  const lugar = document.getElementById("est_folha");
-  lugar.classList.remove("est_visivel");
+function plan_desfazerRegistro(registro, tarefaAntes, agendaNova = null) {
+  plan_acao(async () => {
+    if (agendaNova) await plan_gravar("plan_agenda", agendaNova.id, { situacao: "cancelada" });
+    await plan_gravar("plan_agenda", registro.agenda_id, { situacao: "aceita" });
+    await plan_gravar("plan_tarefas", registro.tarefa_id, tarefaAntes);
+    await plan_gravar("plan_registros", registro.id, { anulado_em: new Date().toISOString() });
+    plan_fecharFolha();
+    plan_desenhar();
+    plan_avisar("Desfeito");
+  });
+}
+function plan_antes(agendaId) {
+  const t = plan_tarefa(plan_dados.agenda.find(a => a.id === agendaId).tarefa_id);
+  return { onde_parei: t.onde_parei, concluida_em: t.concluida_em, partes: plan_partes(t) };
+}
+
+// FIZ: guarda na hora, com 1 toque. O tempo é perguntado depois, e dá para pular.
+function plan_fiz(agendaId) {
+  plan_acao(async () => {
+    const antes = plan_antes(agendaId);
+    const t = plan_tarefa(plan_dados.agenda.find(a => a.id === agendaId).tarefa_id);
+    const mudar = {};
+    if (t.repeticao === "uma_vez") mudar.concluida_em = new Date().toISOString();
+    if (plan_partes(t).length) mudar.partes = plan_partes(t).map(p => ({ nome: p.nome, feita: false })); // zera para a próxima vez
+    const registro = await plan_registrar(agendaId, { resultado: "fiz" }, Object.keys(mudar).length ? mudar : null);
+    plan_desenhar();
+    plan_festejar(registro, () => plan_desfazerRegistro(registro, antes));
+  });
+}
+let plan_aoDesfazerFolha = null;
+function plan_folhaTempo(registroId, desfazer = null) {
+  const x = plan_dados.registros.find(y => y.id === registroId);
+  plan_aoDesfazerFolha = desfazer;
+  plan_abrirFolha(`
+    <h2>${!desfazer ? "" : x.resultado === "fiz_parte" ? "Feito por hoje! 🎉 " : "Feito! 🎉 "}Quanto tempo levou ${plan_esc(plan_nome(plan_tarefa(x.tarefa_id)))}?</h2>
+    <div class="plan_chips">${[5, 15, 25, 45, 60, 90, 120, 180].map(m =>
+      `<button class="plan_chip ${x.minutos_reais === m ? "plan_escolhido" : ""}" onclick="plan_guardarTempo('${x.id}',${m})">${plan_textoMinutos(m)}</button>`).join("")}</div>
+    <div class="plan_grupo_botoes">
+      <button class="plan_botao plan_botao_contorno" onclick="plan_fecharFolha()">${desfazer ? "Pular" : "Fechar"}</button>
+      ${desfazer ? `<button class="plan_voltar" onclick="plan_aoDesfazerFolha()">Desfazer, ainda não fiz</button>` : ""}
+    </div>`);
+}
+function plan_guardarTempo(registroId, minutos) {
+  plan_acao(async () => {
+    await plan_gravar("plan_registros", registroId, { minutos_reais: minutos });
+    plan_fecharFolha(); plan_desenhar(); plan_avisar(`Guardado: ${plan_textoMinutos(minutos)}`);
+  });
+}
+
+// FIZ PARTE: pergunta onde parou
+function plan_folhaParte(agendaId) {
+  const t = plan_tarefa(plan_dados.agenda.find(a => a.id === agendaId).tarefa_id);
+  if (plan_ehEstudo(t)) return plan_fizParteEstudo(agendaId);
+  plan_abrirFolha(`
+    <h2>Fazer parte também conta. Onde você parou?</h2>
+    <form onsubmit="event.preventDefault(); plan_fizParte('${agendaId}')">
+      <input class="plan_entrada" id="plan_parte_texto" aria-label="Onde parei" value="${plan_esc(t.onde_parei || "")}" placeholder="Exercício 3">
+      <div class="plan_grupo_botoes"><button class="plan_botao" type="submit">Guardar</button>
+      <button class="plan_botao plan_botao_contorno" type="button" onclick="plan_fecharFolha()">Cancelar</button></div>
+    </form>`);
+  document.getElementById("plan_parte_texto").focus();
+}
+// No Estudo, "onde parei" fica só no Estudo: aqui não se pergunta nem se guarda texto
+function plan_fizParteEstudo(agendaId) {
+  plan_acao(async () => {
+    const antes = plan_antes(agendaId);
+    const registro = await plan_registrar(agendaId, { resultado: "fiz_parte" });
+    plan_desenhar();
+    plan_avisar("Guardado. Onde você parou, anote no Estudo", () => plan_desfazerRegistro(registro, antes));
+  });
+}
+function plan_fizParte(agendaId) {
+  const texto = document.getElementById("plan_parte_texto").value.trim() || null;
+  plan_acao(async () => {
+    const antes = plan_antes(agendaId);
+    const registro = await plan_registrar(agendaId, { resultado: "fiz_parte", onde_parei: texto }, { onde_parei: texto });
+    plan_fecharFolha(); plan_desenhar();
+    plan_avisar("Guardado", () => plan_desfazerRegistro(registro, antes));
+  });
+}
+
+// NÃO FIZ: só o motivo. "Adiei" leva para a escolha da nova hora.
+const plan_MOTIVOS = { cansada: "Cansada", sem_tempo: "Sem tempo", imprevisto: "Imprevisto", esqueci: "Esqueci" };
+function plan_folhaNaoFiz(agendaId) {
+  const a = plan_dados.agenda.find(x => x.id === agendaId);
+  plan_abrirFolha(`
+    <h2>Tudo bem. O que aconteceu?</h2>
+    <div class="plan_chips">${Object.entries(plan_MOTIVOS).map(([v, n]) =>
+      `<button class="plan_chip" onclick="plan_naoFiz('${agendaId}','${v}')">${n}</button>`).join("")}
+      <button class="plan_chip" onclick="plan_folhaHora('${a.tarefa_id}','${agendaId}')">Adiei</button></div>
+    <div class="plan_grupo_botoes"><button class="plan_botao plan_botao_contorno" onclick="plan_fecharFolha()">Cancelar</button></div>`);
+}
+function plan_naoFiz(agendaId, motivo) {
+  plan_acao(async () => {
+    const antes = plan_antes(agendaId);
+    const registro = await plan_registrar(agendaId, { resultado: "nao_fiz", motivo });
+    plan_fecharFolha(); plan_desenhar();
+    plan_avisar("Anotado", () => plan_desfazerRegistro(registro, antes));
+  });
+}
+
+// ADIAR (ou marcar hora para uma tarefa): sempre com dia e hora certos
+function plan_folhaHora(tarefaId, agendaId = "") {
+  const d = new Date(), agora = d.getHours() * 60 + d.getMinutes();
+  const redondo = m => Math.ceil((agora + m) / 5) * 5;
+  const rapidas = [[30, "Em 30 min"], [60, "Em 1 hora"], [120, "Em 2 horas"]].filter(([m]) => redondo(m) < 1440)
+    .map(([m, n]) => `<button class="plan_chip" onclick="plan_marcar('${tarefaId}','${agendaId}','${plan_hojeTexto()}','${plan_paraHora(redondo(m))}')">${n} (${plan_paraHora(redondo(m))})</button>`).join("");
+  plan_abrirFolha(`
+    <h2>${agendaId ? "Adiar" : "Marcar"} ${plan_esc(plan_nome(plan_tarefa(tarefaId)))} para quando?</h2>
+    <div class="plan_chips">${rapidas}</div>
+    <form style="margin-top:16px" onsubmit="event.preventDefault(); plan_marcar('${tarefaId}','${agendaId}',document.getElementById('plan_hora_dia').value,document.getElementById('plan_hora_hora').value)">
+      <div class="plan_duas">
+        <label class="plan_campo"><span>Dia</span><input class="plan_entrada" id="plan_hora_dia" type="date" required min="${plan_hojeTexto()}" value="${plan_dataEm(1)}"></label>
+        <label class="plan_campo"><span>Hora</span><input class="plan_entrada" id="plan_hora_hora" type="time" required value="20:00"></label>
+      </div>
+      <div class="plan_grupo_botoes" style="margin-top:0"><button class="plan_botao" type="submit">Marcar neste dia e hora</button>
+      <button class="plan_botao plan_botao_contorno" type="button" onclick="plan_fecharFolha()">Cancelar</button></div>
+    </form>`);
+}
+function plan_marcar(tarefaId, agendaId, dia, hora) {
+  plan_acao(async () => {
+    const velha = plan_dados.agenda.find(a => a.id === agendaId);
+    const nova = await plan_gravar("plan_agenda", null, {
+      tarefa_id: tarefaId, dia, hora, minutos: velha ? velha.minutos : plan_minutosQueFaltam(plan_tarefa(tarefaId)),
+      situacao: "aceita", adiada_de: velha ? velha.id : null
+    });
+    let desfazer = () => plan_acao(async () => {
+      await plan_gravar("plan_agenda", nova.id, { situacao: "cancelada" });
+      plan_desenhar(); plan_avisar("Desfeito");
+    });
+    if (velha) {
+      const antes = plan_antes(agendaId);
+      const registro = await plan_registrar(agendaId, { resultado: "nao_fiz", motivo: "adiei" });
+      desfazer = () => plan_desfazerRegistro(registro, antes, nova);
+    }
+    plan_fecharFolha();
+    plan_ir("hoje");
+    const quando = dia === plan_hojeTexto() ? "hoje" : dia === plan_dataEm(1) ? "amanhã" : plan_dataCurta(dia);
+    plan_avisar(`Marcado: ${quando} às ${hora.slice(0, 5)}`, desfazer);
+  });
+}
+
+// A folha que sobe de baixo
+function plan_abrirFolha(html) {
+  const lugar = document.getElementById("plan_folha");
+  lugar.innerHTML = `<div class="plan_folha" role="dialog" aria-modal="true">${html}</div>`;
+  lugar.classList.add("plan_visivel");
+}
+function plan_fecharFolha() {
+  const lugar = document.getElementById("plan_folha");
+  lugar.classList.remove("plan_visivel");
   lugar.innerHTML = "";
 }
-let est_timerAviso = null;
-function est_avisar(texto, desfazer = null) {
-  document.getElementById("est_aviso_texto").textContent = texto;
-  const botao = document.getElementById("est_aviso_desfazer");
+document.addEventListener("keydown", e => { if (e.key === "Escape") plan_fecharFolha(); });
+// A cada minuto, a proposta se ajusta ao relógio
+setInterval(() => {
+  if (plan_estado.tela === "hoje" && !plan_ocupado && document.visibilityState === "visible") plan_desenhar();
+}, 60000);
+
+/* =========================================================
+   6d. "E AGORA?"
+   Você diz o tempo e a energia; o app dá no máximo 3 opções,
+   de categorias diferentes, nesta ordem:
+   1) costura, 2) estudo e o que vence, 3) casa e o resto,
+   4) lazer e descanso.
+   ========================================================= */
+const plan_CASA_ATE = 21; // depois desta hora, nada de casa
+const plan_TEMPOS = { 15: "15 min", 30: "30 min", 60: "1 hora", 240: "A noite toda" };
+const plan_DISPOSICAO = { cansada: "Cansada", normal: "Normal", disposta: "Disposta" };
+const plan_NIVEL = { leve: 1, normal: 2, media: 2, exigente: 3, pesada: 3, cansada: 1, disposta: 3 };
+
+function plan_periodoAgora() { const h = new Date().getHours(); return h >= 4 && h < 12 ? "manha" : h >= 12 && h < 18 ? "tarde" : "noite"; }
+// Aprendizado: recusas menos escolhas desta tarefa, neste período do dia, no último mês
+function plan_recusas(tarefaId) {
+  return plan_dados.sugestoes.filter(x => x.tarefa_id === tarefaId && x.periodo === plan_periodoAgora())
+    .reduce((soma, x) => soma + (x.escolhida ? -2 : 1), 0);
+}
+function plan_opcoesAgora() {
+  const { tempo, energia } = plan_estado, hoje = plan_hojeTexto(), hora = new Date().getHours();
+  const alvo = plan_NIVEL[energia], semCasa = hora >= plan_CASA_ATE || hora < 5;
+  const distancia = o => Math.abs(o.nivel - alvo);
+  const nova = o => !plan_estado.agoraRecusadas.includes(o.chave);
+
+  // 1) Costura: sempre primeiro. Entre as encomendas, a etapa que combina com a sua energia
+  const costura = plan_encomendasAbertas().map(e => ({
+    chave: `costura:${e.projeto_id}`, encomenda: e.projeto_id, categoria: "costura", nivel: plan_NIVEL[e.energia] || 2,
+    titulo: `Encomenda: ${e.cliente}`, passo: plan_passoCostura(e), minutos: Math.min(tempo, 120)
+  })).filter(nova).sort((a, b) => (energia === "cansada" ? Math.max(a.nivel, 2) - Math.max(b.nivel, 2) : 0));
+
+  // 2) Tarefas que podem ser feitas agora
+  const marcadas = plan_dados.agenda.filter(a => a.situacao === "aceita" && a.dia <= hoje && plan_tarefa(a.tarefa_id) && (!plan_tarefa(a.tarefa_id).origem || plan_ehEstudo(plan_tarefa(a.tarefa_id))));
+  const lista = [...new Set([...marcadas.map(a => plan_tarefa(a.tarefa_id)), ...plan_candidatas(hoje)])];
+  const tarefas = lista.map(t => {
+    const vence = plan_vence(t, hoje), partes = plan_partes(t).length, umaParte = partes ? Math.max(5, Math.round(t.minutos_estimados / partes / 5) * 5) : 0;
+    let minutos = plan_minutosQueFaltam(t), titulo = plan_nome(t);
+    if (minutos > tempo) {
+      if (partes && umaParte <= tempo) { minutos = umaParte; titulo = `${plan_nome(t)}: só uma parte`; }
+      else if (["estudo", "lazer"].includes(t.categoria)) { minutos = tempo; titulo = `${plan_nome(t)}: só um pouco`; }
+      else return null; // não cabe no tempo
+    }
+    const recusas = plan_recusas(t.id);
+    const grupo = recusas >= 3 && !vence ? 5 : vence || t.categoria === "estudo" ? 2 : ["lazer", "descanso"].includes(t.categoria) ? 4 : 3;
+    return { chave: t.id, tarefa: t, agenda: marcadas.find(a => a.tarefa_id === t.id), categoria: t.categoria, nivel: plan_NIVEL[t.energia] || 2, titulo, passo: plan_proximoPasso(t), minutos, grupo, vence };
+  }).filter(o => o && nova(o) && !(semCasa && o.categoria === "casa") && !(energia === "cansada" && o.nivel === 3))
+    .sort((a, b) => a.grupo - b.grupo || b.vence - a.vence || distancia(a) - distancia(b) || a.tarefa.prioridade - b.tarefa.prioridade);
+
+  // 3) Descansar de verdade é uma opção: garantida se você está cansada, e completa a lista nos outros casos
+  const descanso = { chave: "descanso", categoria: "descanso", titulo: "Descansar de verdade", passo: "Deixar o celular longe e não fazer nada", minutos: tempo };
+  const vagas = energia === "cansada" && nova(descanso) ? 2 : 3;
+  const escolhidas = costura.slice(0, 1);
+  tarefas.forEach(o => { if (escolhidas.length < vagas && !escolhidas.some(e => e.categoria === o.categoria)) escolhidas.push(o); });
+  tarefas.forEach(o => { if (escolhidas.length < vagas && !escolhidas.includes(o)) escolhidas.push(o); });
+  if (escolhidas.length < 3 && nova(descanso)) escolhidas.push(descanso);
+  return escolhidas;
+}
+
+let plan_opcoes = [];
+function plan_telaAgora() {
+  const e = plan_estado;
+  const chips = (campo, opcoes) => Object.entries(opcoes).map(([v, n]) =>
+    `<button class="plan_chip ${String(e[campo]) === v ? "plan_escolhido" : ""}" aria-pressed="${String(e[campo]) === v}" onclick="plan_responderAgora('${campo}','${v}')">${n}</button>`).join("");
+  if (e.descansando) return `<div class="plan_vazio" style="padding-top:60px"><p><strong>Bom descanso!</strong></p><p>Descansar também estava na lista. Pode fechar o app.</p>
+    <button class="plan_botao plan_botao_contorno" onclick="plan_estado.descansando=false; plan_desenhar()">Voltar</button></div>`;
+  plan_opcoes = e.tempo && e.energia ? plan_opcoesAgora() : [];
+  return `
+    <h2 class="plan_titulo_secao">Quanto tempo você tem?</h2><div class="plan_chips">${chips("tempo", plan_TEMPOS)}</div>
+    <h2 class="plan_titulo_secao">Como está a energia?</h2><div class="plan_chips">${chips("energia", plan_DISPOSICAO)}</div>
+    ${!e.tempo || !e.energia ? "" : `<h2 class="plan_titulo_secao">Escolha uma</h2>
+      ${plan_opcoes.map((o, i) => `<div class="plan_cartao plan_opcao ${o.categoria === "costura" ? "plan_costura" : ""}">
+        <strong>${plan_esc(o.titulo)}</strong><span class="plan_opcao_passo">👉 ${plan_esc(o.passo)}</span>
+        ${o.tarefa && plan_ehEstudo(o.tarefa) ? plan_detalhesEstudo(o.tarefa) : ""}
+        <span class="plan_suave">${o.categoria === "costura" ? "Costura" : plan_CATEGORIAS[o.categoria]} · ${o.minutos === 240 ? "a noite toda" : plan_textoMinutos(o.minutos)}${o.categoria === "costura" && e.energia === "cansada" && o.nivel === 3 ? " · etapa pesada, vá com calma" : ""}</span><br>
+        <button class="plan_botao plan_botao_pequeno" onclick="plan_vamos(${i})">Vamos!</button></div>`).join("")}
+      ${plan_opcoes.length ? `<button class="plan_botao plan_botao_contorno plan_botao_largo" onclick="plan_nenhuma()">Nenhuma destas</button>`
+        : `<div class="plan_vazio"><p><strong>Acabaram as ideias para agora.</strong></p><button class="plan_botao plan_botao_contorno" onclick="plan_estado.agoraRecusadas=[]; plan_desenhar()">Ver de novo</button></div>`}`}`;
+}
+function plan_responderAgora(campo, valor) {
+  plan_estado[campo] = campo === "tempo" ? Number(valor) : valor;
+  plan_estado.agoraRecusadas = [];
+  plan_desenhar();
+}
+async function plan_guardarSugestoes(opcoes, escolhida) {
+  const novas = await plan_executar(plan_banco.from("plan_sugestoes").insert(opcoes.map(o => ({
+    tarefa_id: o.tarefa ? o.tarefa.id : null, categoria: o.categoria, escolhida,
+    periodo: plan_periodoAgora(), energia: plan_estado.energia, minutos: plan_estado.tempo
+  }))).select());
+  plan_dados.sugestoes.push(...novas);
+}
+function plan_nenhuma() {
+  const mostradas = plan_opcoes;
+  plan_acao(async () => {
+    await plan_guardarSugestoes(mostradas, false);
+    plan_estado.agoraRecusadas.push(...mostradas.map(o => o.chave));
+    plan_desenhar();
+    window.scrollTo(0, 0);
+  });
+}
+// "Vamos!": marca a tarefa para agora e já abre o modo foco
+function plan_vamos(i) {
+  const o = plan_opcoes[i];
+  plan_prepararSom();
+  plan_acao(async () => {
+    await plan_guardarSugestoes([o], true);
+    if (o.chave === "descanso") { plan_estado.descansando = true; plan_desenhar(); return; }
+    const t = o.categoria === "costura" ? await plan_garantirCostura() : o.tarefa;
+    if (o.encomenda) plan_estado.encomenda = o.encomenda;
+    for (const outra of plan_dados.agenda.filter(x => x.foco_inicio && x.situacao === "aceita")) await plan_guardarPausa(outra);
+    const agora = new Date(), ligar = { foco_inicio: agora.toISOString() };
+    const marcada = plan_dados.agenda.find(a => a.tarefa_id === t.id && a.situacao === "aceita" && a.dia <= plan_hojeTexto());
+    const a = marcada ? await plan_gravar("plan_agenda", marcada.id, { ...ligar, minutos: o.minutos })
+      : await plan_gravar("plan_agenda", null, { tarefa_id: t.id, dia: plan_hojeTexto(), hora: plan_paraHora(agora.getHours() * 60 + agora.getMinutes()), minutos: o.minutos, situacao: "aceita", ...ligar });
+    plan_abrirFoco(a.id);
+  });
+}
+
+/* =========================================================
+   7. TELA TAREFAS
+   ========================================================= */
+function plan_textoRepeticao(t) {
+  if (t.repeticao === "dias_fixos") return plan_textoDias(t.dias_semana);
+  if (t.repeticao === "vezes_por_semana") return `${t.vezes_por_semana}x por semana`;
+  return "uma vez";
+}
+function plan_cartaoTarefa(t) {
+  const atrasada = t.prazo && t.prazo < plan_hojeTexto();
+  const prazo = t.prazo ? ` · <span class="${atrasada ? "plan_atrasada" : ""}">${atrasada ? "venceu em" : "até"} ${plan_dataCurta(t.prazo)}</span>` : "";
+  return `
+    <button class="plan_cartao" onclick="plan_abrirTarefa('${t.id}')">
+      <strong>${plan_esc(t.nome)}</strong>
+      <span class="plan_passo">👉 ${plan_esc(plan_proximoPasso(t))}</span>
+      ${t.onde_parei ? `<span class="plan_passo">📍 Parei em: ${plan_esc(t.onde_parei)}</span>` : ""}
+      <span class="plan_detalhes">${plan_CATEGORIAS[t.categoria]} · ${plan_partes(t).length ? `${plan_partes(t).length - plan_faltam(t).length} de ${plan_partes(t).length} partes · ` : ""}${plan_textoMinutos(t.minutos_estimados)} · ${plan_textoRepeticao(t)}${prazo}</span>
+    </button>`;
+}
+function plan_telaTarefas() {
+  const ativas = plan_dados.tarefas.filter(t => !t.origem && !t.arquivada_em && !t.concluida_em);
+  const grupos = [1, 2, 3].map(p => {
+    const lista = ativas.filter(t => t.prioridade === p);
+    if (!lista.length) return "";
+    return `<h2 class="plan_titulo_secao">Prioridade ${plan_PRIORIDADES[p].toLowerCase()}</h2>${lista.map(plan_cartaoTarefa).join("")}`;
+  }).join("");
+  return `
+    <button class="plan_botao plan_botao_largo" onclick="plan_abrirTarefa()">Nova tarefa</button>
+    ${plan_convitePraLigar()}
+    ${plan_listaEstudos()}
+    ${grupos || `<div class="plan_vazio"><p><strong>Nenhuma tarefa ainda.</strong></p>
+      <p>Comece com uma só, a que você mais adia. Escreva um primeiro passo bem pequeno, como "abrir a apostila na pág. 34".</p></div>`}
+    ${plan_listaArquivados("plan_tarefas", plan_dados.tarefas.filter(t => t.arquivada_em))}
+    <div class="plan_vazio">
+      <p>${plan_esc(plan_estado.email)}</p>
+      <button class="plan_botao plan_botao_contorno plan_botao_pequeno" onclick="plan_sair()">Sair</button>
+      <p class="plan_suave">Sair daqui também sai da Costura neste navegador.</p>
+    </div>`;
+}
+function plan_listaArquivados(tabela, lista) {
+  if (!lista.length) return "";
+  return `<details class="plan_arquivadas"><summary>Arquivados (${lista.length})</summary>
+    ${lista.map(f => `<div class="plan_cartao plan_linha"><span>${plan_esc(f.nome)}</span>
+      <button class="plan_botao plan_botao_contorno plan_botao_pequeno" onclick="plan_arquivar('${tabela}','${f.id}',false)">Restaurar</button></div>`).join("")}
+  </details>`;
+}
+
+/* =========================================================
+   8. FORMULÁRIOS
+   O que você digita fica no "rascunho" até tocar em Guardar.
+   ========================================================= */
+let plan_rascunho = {};
+function plan_abrirTarefa(id = null) {
+  const t = plan_dados.tarefas.find(x => x.id === id);
+  plan_rascunho = t
+    ? { ...t, onde_parei: t.onde_parei || "", dias_semana: [...(t.dias_semana || [])], vezes_por_semana: t.vezes_por_semana || 3, prazo: t.prazo || "",
+        partes: plan_partes(t).map(p => ({ ...p })), dividir: plan_partes(t).length > 0, mexeuPartes: true, partes_por_dia: t.partes_por_dia || 0 }
+    : { id: null, nome: "", primeiro_passo: "", onde_parei: "", categoria: "outro", prioridade: 2, minutos_estimados: 25,
+        energia: "normal", repeticao: "uma_vez", dias_semana: [], vezes_por_semana: 3, periodo_preferido: "qualquer", prazo: "", no_celular: false,
+        partes: [], dividir: false, mexeuPartes: false, partes_por_dia: 0 };
+  plan_estado.mais = !!t;
+  plan_ir("tarefa");
+}
+function plan_abrirHorario(id = null) {
+  const h = plan_dados.horarios.find(x => x.id === id);
+  plan_rascunho = h
+    ? { ...h, dias_semana: [...h.dias_semana], inicio: h.inicio.slice(0, 5), fim: h.fim.slice(0, 5) }
+    : { id: null, nome: "", tipo: "trabalho", dias_semana: [1, 2, 3, 4, 5], inicio: "", fim: "" };
+  plan_ir("horario");
+}
+function plan_abrirPausa() {
+  plan_rascunho = { id: null, ids: [], pausa_inicio: plan_hojeTexto(), pausa_fim: "" };
+  plan_ir("pausa");
+}
+function plan_alternarPausa(id) {
+  const ids = plan_rascunho.ids;
+  plan_rascunho.ids = ids.includes(id) ? ids.filter(x => x !== id) : [...ids, id];
+  plan_desenhar();
+}
+function plan_escolher(campo, valor) { plan_rascunho[campo] = valor; plan_desenhar(); }
+function plan_alternarDia(dia) {
+  const d = plan_rascunho.dias_semana;
+  plan_rascunho.dias_semana = d.includes(dia) ? d.filter(x => x !== dia) : [...d, dia].sort((a, b) => a - b);
+  plan_desenhar();
+}
+function plan_mostrarErro(texto) {
+  const lugar = document.getElementById("plan_form_erro");
+  lugar.textContent = texto;
+  lugar.scrollIntoView({ block: "center" });
+}
+
+/* ----- Sugestões de primeiro passo -----
+   O app procura estas palavras no nome da tarefa e mostra os passos.
+   Para mudar ou acrescentar, edite esta lista: [palavras, categoria, passos].
+   Vale a primeira linha que combinar, então as mais específicas vêm antes. */
+const plan_SUGESTOES = [
+  [["banheiro", "vaso"], "casa", ["Jogar produto no vaso", "Pegar o balde e o sabão", "Tirar o tapete do banheiro"]],
+  [["marmita"], "casa", ["Tirar a carne do congelador", "Separar os potes", "Colocar o arroz para cozinhar"]],
+  [["louca", "pia"], "casa", ["Abrir a torneira e lavar um copo", "Guardar a louça que já está seca", "Colocar as panelas de molho"]],
+  [["roupa", "roupas", "guarda-roupa"], "casa", ["Juntar as roupas em um cesto", "Colocar as roupas na máquina", "Dobrar uma peça"]],
+  [["quarto", "cama"], "casa", ["Esticar o lençol", "Recolher as roupas do chão", "Abrir a janela"]],
+  [["sala", "sofa"], "casa", ["Recolher o que está no sofá", "Levar os copos para a cozinha", "Dobrar a manta"]],
+  [["cozinha", "fogao", "geladeira"], "casa", ["Tirar tudo de cima da bancada", "Passar um pano no fogão", "Jogar fora o que venceu"]],
+  [["chao", "varrer", "faxina", "aspirar"], "casa", ["Pegar a vassoura", "Tirar as cadeiras do caminho", "Varrer só um cômodo"]],
+  [["lixo"], "casa", ["Amarrar o saco da cozinha", "Juntar o lixo do banheiro"]],
+  [["ingles"], "estudo", ["Abrir a apostila onde parei", "Colocar o fone e ouvir 1 áudio", "Ler 1 frase em voz alta"]],
+  [["obi"], "estudo", ["Abrir o caderno onde parei", "Reler a última anotação", "Separar o material na mesa"]],
+  [["estudar", "estudo", "prova", "licao", "exercicio"], "estudo", ["Abrir o material onde parei", "Ler só o primeiro parágrafo", "Fazer só o primeiro exercício"]],
+  [["livro", "ler", "leitura", "pdf"], "lazer", ["Abrir na página onde parei", "Ler só 1 página"]],
+  [["serie", "filme", "episodio", "drama"], "lazer", ["Abrir o aplicativo e dar play", "Escolher o que assistir"]],
+  [["costura", "costurar", "bordar"], "criar", ["Ligar a máquina", "Separar o tecido e a linha", "Limpar a mesa"]],
+  [["descansar", "descanso", "dormir"], "descanso", ["Deixar o celular longe", "Deitar e fechar os olhos"]],
+  [["ligar", "marcar", "consulta", "medico", "dentista"], "", ["Procurar o número do telefone", "Abrir a agenda e ver os dias livres"]],
+  [["comprar", "mercado", "compras"], "", ["Anotar 3 itens que faltam", "Olhar o que já tem no armário"]],
+  [["pagar", "conta", "boleto"], "", ["Abrir o aplicativo do banco", "Pegar o boleto"]],
+  [["exercitar", "caminhar", "caminhada", "academia", "treino"], "", ["Colocar o tênis", "Encher a garrafa de água"]],
+  [["limpar", "lavar", "arrumar", "organizar"], "casa", ["Pegar um pano e o produto", "Guardar 5 coisas fora do lugar", "Começar por um cantinho só"]]
+];
+// Tarefas que se dividem em partes. O app manda fazer uma de cada vez, nesta ordem.
+const plan_PARTES_PRONTAS = [
+  [["banheiro"], ["Lavar o vaso", "Lavar o box", "Lavar a pia", "Limpar o espelho", "Limpar os pisos da parede", "Limpar o chão"]],
+  [["quarto"], ["Arrumar a cama", "Guardar as roupas", "Tirar o que está fora do lugar", "Tirar o pó", "Limpar o chão"]],
+  [["sala"], ["Tirar o que está fora do lugar", "Arrumar o sofá", "Tirar o pó", "Limpar o chão"]],
+  [["cozinha"], ["Lavar a louça", "Limpar o fogão", "Limpar a bancada", "Limpar a pia", "Limpar o chão"]]
+];
+const plan_SUGESTOES_GERAIS = ["Separar o que vou usar", "Fazer só os primeiros 2 minutos"];
+
+// "Lavar a Louça" vira ["lavar", "a", "louca"]: sem acento e sem maiúscula
+function plan_palavras(texto) {
+  return texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().split(/[^a-z0-9-]+/).filter(Boolean);
+}
+function plan_regraSugestao() {
+  const palavras = plan_palavras(plan_rascunho.nome);
+  return plan_SUGESTOES.find(([chaves]) => chaves.some(c => palavras.includes(c) || palavras.includes(c + "s")));
+}
+function plan_htmlSugestoes() {
+  const r = plan_rascunho;
+  if (r.nome.trim().length < 3) return "";
+  const regra = plan_regraSugestao();
+  const passos = regra ? regra[2] : plan_SUGESTOES_GERAIS;
+  // Se você já escreveu o seu próprio passo, as sugestões saem do caminho
+  if (r.primeiro_passo.trim() && !passos.includes(r.primeiro_passo)) return "";
+  return `<div class="plan_chips plan_sugestoes">${passos.map(p =>
+    `<button type="button" class="plan_chip ${p === r.primeiro_passo ? "plan_escolhido" : ""}" aria-pressed="${p === r.primeiro_passo}" onclick="plan_usarSugestao(this.textContent)">${plan_esc(p)}</button>`).join("")}</div>`;
+}
+function plan_mostrarSugestoes() {
+  const lugar = document.getElementById("plan_sugestoes");
+  if (lugar) lugar.innerHTML = plan_htmlSugestoes();
+}
+function plan_usarSugestao(passo) {
+  const r = plan_rascunho, regra = plan_regraSugestao();
+  r.primeiro_passo = passo;
+  if (!r.id && r.categoria === "outro" && regra && regra[1]) r.categoria = regra[1]; // já acerta a categoria
+  plan_desenhar();
+}
+
+/* ----- Partes no formulário ----- */
+function plan_partesProntas() {
+  const palavras = plan_palavras(plan_rascunho.nome);
+  const achou = plan_PARTES_PRONTAS.find(([chaves]) => chaves.some(c => palavras.includes(c)));
+  return achou ? achou[1].map(nome => ({ nome, feita: false })) : [];
+}
+function plan_aoDigitar(campo) {
+  const r = plan_rascunho;
+  if (campo === "nome" && !r.mexeuPartes && document.getElementById("plan_passos")) {
+    r.partes = plan_partesProntas(); // tarefa nova: a lista já vem junto com o nome
+    if (r.partes.length && r.categoria === "outro") r.categoria = "casa";
+    const achou = r.partes.length > 0;
+    if (achou !== r.dividir) { // sugestão para limpezas grandes: 1h no total, 1 vez por semana, 2 partes por dia
+      Object.assign(r, achou ? { minutos_estimados: 60, repeticao: "vezes_por_semana", vezes_por_semana: 1, partes_por_dia: 2 }
+        : { minutos_estimados: 25, repeticao: "uma_vez", vezes_por_semana: 3, partes_por_dia: 0 });
+      r.dividir = achou;
+      plan_desenhar();
+      const nome = document.querySelector("#plan_tela input"); // volta o cursor para o nome
+      nome.focus(); nome.setSelectionRange(nome.value.length, nome.value.length);
+      return;
+    }
+    plan_mostrarPassos();
+  } else plan_mostrarSugestoes();
+}
+function plan_mostrarPassos() { document.getElementById("plan_passos").innerHTML = plan_htmlPassos(); }
+function plan_htmlPassos() {
+  const r = plan_rascunho;
+  if (!r.dividir) return `
+    ${plan_campoTexto("primeiro_passo", "Qual o primeiro passo, bem pequeno?", "Abrir a apostila na pág. 34")}
+    <div id="plan_sugestoes">${plan_htmlSugestoes()}</div>
+    <button type="button" class="plan_voltar" onclick="plan_dividir(true)">Dividir em partes</button>`;
+  return `<fieldset class="plan_campo"><legend>Partes: o app manda uma de cada vez, nesta ordem</legend>
+    ${r.partes.map((p, i) => `<div class="plan_parte_linha"><span>${i + 1}. ${plan_esc(p.nome)}</span>
+      ${i ? `<button type="button" aria-label="Subir ${plan_esc(p.nome)}" onclick="plan_subirParte(${i})">↑</button>` : ""}
+      <button type="button" aria-label="Tirar ${plan_esc(p.nome)}" onclick="plan_tirarParte(${i})">✕</button></div>`).join("")}
+    <div class="plan_parte_nova">
+      <input class="plan_entrada" id="plan_parte_nova" aria-label="Nova parte" placeholder="Outra parte"
+        value="${plan_esc(r.parteNova)}" oninput="plan_rascunho.parteNova = this.value"
+        onkeydown="if(event.key==='Enter'){event.preventDefault();plan_acrescentarParte(true)}">
+      <button type="button" class="plan_botao plan_botao_contorno" onclick="plan_acrescentarParte(true)">Pôr</button></div>
+    ${plan_campoChips("partes_por_dia", "Quantas partes por dia?", { 1: "1", 2: "2", 3: "3", 4: "4", 0: "Todas" })}
+    <button type="button" class="plan_voltar" onclick="plan_dividir(false)">Não dividir em partes</button></fieldset>`;
+}
+function plan_dividir(sim) {
+  const r = plan_rascunho;
+  r.dividir = sim; r.mexeuPartes = true;
+  if (sim && !r.partes.length) { r.partes = plan_partesProntas(); r.partes_por_dia = r.partes.length ? 2 : 0; }
+  plan_mostrarPassos();
+}
+function plan_acrescentarParte(focar = false) {
+  const nome = (plan_rascunho.parteNova || "").trim();
+  if (!nome) return;
+  plan_rascunho.parteNova = "";
+  plan_rascunho.partes.push({ nome, feita: false });
+  plan_rascunho.mexeuPartes = true;
+  plan_mostrarPassos();
+  if (focar) document.getElementById("plan_parte_nova").focus();
+}
+function plan_tirarParte(i) { plan_rascunho.partes.splice(i, 1); plan_rascunho.mexeuPartes = true; plan_mostrarPassos(); }
+function plan_subirParte(i) {
+  const p = plan_rascunho.partes;
+  [p[i - 1], p[i]] = [p[i], p[i - 1]];
+  plan_rascunho.mexeuPartes = true;
+  plan_mostrarPassos();
+}
+
+// Peças dos formulários
+function plan_campoTexto(campo, rotulo, exemplo = "", tipo = "text") {
+  return `<label class="plan_campo"><span>${rotulo}</span>
+    <input class="plan_entrada" type="${tipo}" value="${plan_esc(plan_rascunho[campo])}" placeholder="${plan_esc(exemplo)}"
+      oninput="plan_rascunho.${campo} = this.value; plan_aoDigitar('${campo}')"></label>`;
+}
+function plan_campoChips(campo, rotulo, opcoes) {
+  return `<fieldset class="plan_campo"><legend>${rotulo}</legend><div class="plan_chips">
+    ${Object.entries(opcoes).map(([valor, texto]) => {
+      const sim = String(plan_rascunho[campo]) === valor;
+      return `<button type="button" class="plan_chip ${sim ? "plan_escolhido" : ""}" aria-pressed="${sim}" onclick="plan_escolher('${campo}','${valor}')">${texto}</button>`;
+    }).join("")}</div></fieldset>`;
+}
+function plan_campoDias() {
+  return `<fieldset class="plan_campo"><legend>Quais dias?</legend><div class="plan_dias">
+    ${plan_DIAS.map((nome, dia) => {
+      const sim = plan_rascunho.dias_semana.includes(dia);
+      return `<button type="button" class="plan_chip ${sim ? "plan_escolhido" : ""}" aria-pressed="${sim}" onclick="plan_alternarDia(${dia})">${nome}</button>`;
+    }).join("")}</div></fieldset>`;
+}
+function plan_botoesFormulario(tabela) {
+  return `<p class="plan_erro" id="plan_form_erro" role="alert"></p>
+    <button class="plan_botao plan_botao_largo" type="submit">Guardar</button>
+    ${plan_rascunho.id ? `<div class="plan_grupo_botoes"><button type="button" class="plan_botao plan_botao_contorno"
+      onclick="plan_arquivar('${tabela}','${plan_rascunho.id}',true)">Arquivar</button></div>` : ""}`;
+}
+
+function plan_telaTarefa() {
+  const r = plan_rascunho;
+  const minutos = plan_MINUTOS[r.minutos_estimados] ? plan_MINUTOS
+    : { ...plan_MINUTOS, [r.minutos_estimados]: plan_textoMinutos(r.minutos_estimados) };
+  return `
+    <button class="plan_voltar" onclick="plan_ir('tarefas')">‹ Voltar</button>
+    <form class="plan_cartao" onsubmit="event.preventDefault(); plan_salvarTarefa()">
+      ${plan_campoTexto("nome", "O que é?", "Estudar inglês")}
+      <div id="plan_passos">${plan_htmlPassos()}</div>
+      <details class="plan_mais" ${plan_estado.mais ? "open" : ""} ontoggle="plan_estado.mais = this.open">
+        <summary>Mais detalhes (pode pular)</summary>
+        ${plan_campoTexto("onde_parei", "Onde parei", "Exercício 3")}
+        ${plan_campoChips("minutos_estimados", "Quanto tempo acho que leva?", minutos)}
+        ${plan_campoChips("repeticao", "Repete?", plan_REPETICOES)}
+        ${r.repeticao === "dias_fixos" ? plan_campoDias() : ""}
+        ${r.repeticao === "vezes_por_semana" ? plan_campoChips("vezes_por_semana", "Quantas vezes por semana?", plan_VEZES) : ""}
+        ${r.repeticao === "uma_vez" ? plan_campoTexto("prazo", "Tem data limite?", "", "date") : ""}
+        ${plan_campoChips("periodo_preferido", "Quando rende mais?", plan_PERIODOS)}
+        ${plan_campoChips("categoria", "Categoria", plan_CATEGORIAS)}
+        ${plan_campoChips("prioridade", "Prioridade", plan_PRIORIDADES)}
+        ${plan_campoChips("no_celular", "Dá para fazer no celular, no trabalho?", { true: "Sim", false: "Não" })}
+        ${plan_campoChips("energia", "Quanta energia pede?", plan_ENERGIAS)}
+      </details>
+      ${plan_botoesFormulario("plan_tarefas")}
+      ${r.id ? `<div class="plan_grupo_botoes"><button type="button" class="plan_botao plan_botao_contorno" onclick="plan_folhaHora('${r.id}')">Marcar dia e hora</button></div>` : ""}
+    </form>`;
+}
+
+/* =========================================================
+   8b. ESTUDO: ligar (uma vez) e mudar os dias
+   ========================================================= */
+function plan_tarefaDoEstudo(origem) { return plan_dados.tarefas.find(t => t.origem === origem); }
+function plan_estudosPorLigar() {
+  return Object.keys(plan_ESTUDOS).filter(o => plan_resumoEstudo({ origem: o }) && !plan_tarefaDoEstudo(o));
+}
+function plan_convitePraLigar() {
+  if (!plan_estudosPorLigar().length) return "";
+  return `<div class="plan_cartao" style="margin-top:12px"><strong>O Estudo está pronto para ser ligado</strong>
+    <span class="plan_detalhes">Você confere tudo antes. Nada muda até tocar em Guardar.</span>
+    <button class="plan_botao plan_botao_pequeno" style="margin-top:10px" onclick="plan_abrirEstudo('${plan_estudosPorLigar()[0]}')">Ligar o Estudo</button></div>`;
+}
+function plan_listaEstudos() {
+  const lista = plan_dados.tarefas.filter(plan_ehEstudo);
+  if (!lista.length) return "";
+  return `<h2 class="plan_titulo_secao">Do Estudo</h2>${lista.map(t => `
+    <button class="plan_cartao" onclick="plan_abrirEstudo('${t.origem}')"><strong>${plan_esc(plan_nome(t))}</strong>
+      <span class="plan_detalhes">${plan_textoMinutos(t.minutos_estimados)} · ${plan_textoRepeticao(t)} · ${plan_PERIODOS[t.periodo_preferido].toLowerCase()}</span></button>`).join("")}`;
+}
+// Tarefas comuns que podem virar a tarefa do Estudo
+function plan_comuns() { return plan_dados.tarefas.filter(t => !t.origem && !t.arquivada_em && !t.concluida_em); }
+// Copia só as SUAS ESCOLHAS de horário. Nome, primeiro passo e onde parei não são copiados.
+function plan_escolhasDe(t, origem) {
+  const e = plan_resumoEstudo({ origem });
+  if (!t) return { repeticao: "vezes_por_semana", dias_semana: [], vezes_por_semana: 3, periodo_preferido: "qualquer", prioridade: 2,
+    minutos_estimados: (e && Number(e.minutos_estimados)) || 25, energia: "normal", no_celular: false };
+  return { repeticao: t.repeticao === "uma_vez" ? "vezes_por_semana" : t.repeticao, dias_semana: [...(t.dias_semana || [])],
+    vezes_por_semana: t.vezes_por_semana || 3, periodo_preferido: t.periodo_preferido, prioridade: t.prioridade,
+    minutos_estimados: t.minutos_estimados, energia: t.energia, no_celular: !!t.no_celular };
+}
+function plan_abrirEstudo(origem) {
+  const existe = plan_tarefaDoEstudo(origem);
+  // Sugere as tarefas comuns pelo nome; quem decide é você
+  const comuns = existe ? [] : plan_comuns().filter(t => plan_palavras(t.nome).includes(plan_ESTUDOS[origem].palavra)).map(t => t.id);
+  plan_rascunho = { id: existe ? existe.id : null, origem, nova: !existe, comuns, ...plan_escolhasDe(existe || plan_tarefa(comuns[0]), origem) };
+  plan_ir("estudo");
+}
+function plan_alternarComum(id) {
+  const r = plan_rascunho, primeira = r.comuns[0];
+  r.comuns = r.comuns.includes(id) ? r.comuns.filter(x => x !== id) : [...r.comuns, id];
+  if (r.comuns[0] !== primeira) Object.assign(r, plan_escolhasDe(plan_tarefa(r.comuns[0]), r.origem));
+  plan_desenhar();
+}
+function plan_combinadasDe(ids) { return plan_dados.agenda.filter(a => a.situacao === "aceita" && ids.includes(a.tarefa_id)); }
+function plan_telaEstudo() {
+  const r = plan_rascunho, nome = plan_nome({ origem: r.origem, nome: plan_ESTUDOS[r.origem].nome });
+  const minutos = plan_MINUTOS[r.minutos_estimados] ? plan_MINUTOS : { ...plan_MINUTOS, [r.minutos_estimados]: plan_textoMinutos(r.minutos_estimados) };
+  const { uma_vez, ...repeticoes } = plan_REPETICOES;
+  const escolhidas = r.comuns.map(plan_tarefa), horarios = plan_combinadasDe(r.comuns).length;
+  const eraUmaVez = escolhidas[0] && escolhidas[0].repeticao === "uma_vez";
+  return `
+    <button class="plan_voltar" onclick="plan_ir('tarefas')">‹ Voltar</button>
+    <form class="plan_cartao" onsubmit="event.preventDefault(); plan_salvarEstudo()">
+      <h2 style="margin:0 0 14px; font-size:20px">${r.nova ? "Ligar: " : ""}${plan_esc(nome)}</h2>
+      ${r.nova ? `<fieldset class="plan_campo"><legend>Quais tarefas suas são deste estudo?</legend>
+        ${plan_comuns().length ? `<div class="plan_chips">${plan_comuns().map(t => {
+          const sim = r.comuns.includes(t.id);
+          return `<button type="button" class="plan_chip ${sim ? "plan_escolhido" : ""}" aria-pressed="${sim}" onclick="plan_alternarComum('${t.id}')">${plan_esc(t.nome)}</button>`;
+        }).join("")}</div>` : `<p class="plan_suave" style="margin:0">Você não tem tarefas comuns agora.</p>`}</fieldset>
+        ${eraUmaVez ? `<p class="plan_suave">Esta tarefa estava como "uma vez só". Aqui o estudo precisa se repetir: escolha abaixo.</p>` : ""}` : ""}
+      ${plan_campoChips("repeticao", "Quando estudar?", repeticoes)}
+      ${r.repeticao === "dias_fixos" ? plan_campoDias() : plan_campoChips("vezes_por_semana", "Quantas vezes por semana?", plan_VEZES)}
+      ${plan_campoChips("periodo_preferido", "Quando rende mais?", plan_PERIODOS)}
+      ${plan_campoChips("minutos_estimados", "Quanto tempo reservar?", minutos)}
+      ${plan_campoChips("prioridade", "Prioridade", plan_PRIORIDADES)}
+      ${plan_campoChips("energia", "Quanta energia pede?", plan_ENERGIAS)}
+      ${plan_campoChips("no_celular", "Dá para fazer no celular, no trabalho?", { true: "Sim", false: "Não" })}
+      ${r.nova ? `<div class="plan_resumo_gravar"><strong>Ao tocar em Guardar:</strong><ul>
+        <li>Cria a tarefa especial "${plan_esc(plan_ESTUDOS[r.origem].nome)}"</li>
+        ${escolhidas.length ? escolhidas.map(t => `<li>Arquiva "${plan_esc(t.nome)}" (não apaga)</li>`).join("") : "<li>Não arquiva nenhuma tarefa</li>"}
+        ${horarios ? `<li>Passa para ela ${horarios === 1 ? "1 horário já combinado" : `${horarios} horários já combinados`}</li>` : ""}</ul></div>` : ""}
+      <p class="plan_erro" id="plan_form_erro" role="alert"></p>
+      <button class="plan_botao plan_botao_largo" type="submit">Guardar</button>
+      ${r.nova ? "" : `<div class="plan_grupo_botoes"><button type="button" class="plan_botao plan_botao_contorno" onclick="plan_folhaHora('${r.id}')">Marcar dia e hora</button></div>`}
+    </form>`;
+}
+function plan_salvarEstudo() {
+  const r = plan_rascunho;
+  if (r.repeticao === "dias_fixos" && !r.dias_semana.length) return plan_mostrarErro("Escolha pelo menos um dia da semana.");
+  const campos = {
+    repeticao: r.repeticao, dias_semana: r.repeticao === "dias_fixos" ? r.dias_semana : null,
+    vezes_por_semana: r.repeticao === "vezes_por_semana" ? Number(r.vezes_por_semana) : null,
+    periodo_preferido: r.periodo_preferido, prioridade: Number(r.prioridade),
+    minutos_estimados: Number(r.minutos_estimados), energia: r.energia, no_celular: String(r.no_celular) === "true"
+  };
+  plan_acao(async () => {
+    // 1) a tarefa especial, só com textos fixos: nada do conteúdo do Estudo
+    const existe = plan_tarefaDoEstudo(r.origem);
+    const especial = await plan_gravar("plan_tarefas", existe && existe.id, existe ? campos
+      : { ...campos, origem: r.origem, nome: plan_ESTUDOS[r.origem].nome, primeiro_passo: "Abrir o Estudo", categoria: "estudo" });
+    if (r.nova) {
+      // 2) os horários já combinados passam para ela (um por dia)
+      for (const a of plan_combinadasDe(r.comuns)) {
+        const repetido = plan_combinadasDe([especial.id]).some(b => b.dia === a.dia);
+        await plan_gravar("plan_agenda", a.id, repetido ? { situacao: "cancelada", foco_inicio: null } : { tarefa_id: especial.id });
+      }
+      // 3) arquiva as comuns
+      for (const id of r.comuns) await plan_gravar("plan_tarefas", id, { arquivada_em: new Date().toISOString() });
+    }
+    const falta = r.nova && plan_estudosPorLigar()[0];
+    if (falta) plan_abrirEstudo(falta); else plan_ir("tarefas");
+    plan_avisar(!r.nova ? "Estudo alterado" : falta ? "Guardado! Agora o próximo" : "Estudo ligado!");
+  });
+}
+
+/* =========================================================
+   9. TELA MINHA SEMANA
+   ========================================================= */
+function plan_telaSemana() {
+  const ativos = plan_dados.horarios.filter(h => !h.arquivado_em).sort((a, b) => a.inicio.localeCompare(b.inicio));
+  const faixas = plan_faixasDoDia(plan_estado.dia, ativos);
+  const livre = faixas.filter(f => f.livre).reduce((soma, f) => soma + f.fim - f.ini, 0);
+  const dia = ativos.length ? `
+    <h2 class="plan_titulo_secao">Seus próximos 7 dias</h2>
+    <div class="plan_dias">${[0, 1, 2, 3, 4, 5, 6].map(d =>
+      `<button class="plan_chip ${d === plan_estado.dia ? "plan_escolhido" : ""}" aria-pressed="${d === plan_estado.dia}" onclick="plan_estado.dia=${d}; plan_desenhar()">${plan_DIAS[plan_diaDaSemana(plan_dataEm(d))]}<br>${plan_dataEm(d).slice(8)}</button>`).join("")}</div>
+    <p><strong>${plan_estado.dia === 0 ? "Hoje: " : ""}${plan_textoMinutos(livre)} livres</strong></p>
+    ${faixas.map(f => `<div class="plan_faixa ${f.livre ? "plan_faixa_livre" : ""}">
+      <span class="plan_faixa_hora">${plan_paraHora(f.ini)}–${plan_paraHora(f.fim)}</span>
+      <span>${f.livre ? `Livre · ${plan_textoMinutos(f.fim - f.ini)}` : plan_esc(f.nome)}</span></div>`).join("")}` : "";
+  return `
+    <button class="plan_botao plan_botao_largo" onclick="plan_abrirHorario()">Novo horário fixo</button>
+    ${ativos.length ? `<h2 class="plan_titulo_secao">Horários fixos</h2>` + ativos.map(h => `
+      <button class="plan_cartao" onclick="plan_abrirHorario('${h.id}')">
+        <strong>${plan_esc(h.nome)}</strong>
+        <span class="plan_detalhes">${h.inicio.slice(0, 5)} às ${h.fim.slice(0, 5)} · ${plan_textoDias(h.dias_semana)}</span>
+        ${plan_temPausa(h) ? `<span class="plan_passo">🏖️ ${plan_textoPausa(h)}</span>` : ""}
+      </button>
+      ${plan_temPausa(h) ? `<button class="plan_botao plan_botao_contorno plan_botao_pequeno plan_encerrar" onclick="plan_encerrarPausa('${h.id}')">Encerrar férias: ${plan_esc(h.nome)}</button>` : ""}`).join("")
+      + `<button class="plan_botao plan_botao_contorno plan_botao_largo" onclick="plan_abrirPausa()">🏖️ Estou de férias</button>`
+      : `<div class="plan_vazio"><p><strong>Nenhum horário fixo ainda.</strong></p>
+         <p>Cadastre trabalho, aulas, almoço e sono. O que sobrar é o seu tempo livre.</p></div>`}
+    ${dia}
+    ${plan_listaArquivados("plan_horarios_fixos", plan_dados.horarios.filter(h => h.arquivado_em))}`;
+}
+function plan_telaPausa() {
+  const ativos = plan_dados.horarios.filter(h => !h.arquivado_em);
+  return `
+    <button class="plan_voltar" onclick="plan_ir('semana')">‹ Voltar</button>
+    <form class="plan_cartao" onsubmit="event.preventDefault(); plan_salvarPausa()">
+      <fieldset class="plan_campo"><legend>De férias de quê?</legend><div class="plan_chips">
+        ${ativos.map(h => {
+          const sim = plan_rascunho.ids.includes(h.id);
+          return `<button type="button" class="plan_chip ${sim ? "plan_escolhido" : ""}" aria-pressed="${sim}" onclick="plan_alternarPausa('${h.id}')">${plan_esc(h.nome)}</button>`;
+        }).join("")}</div></fieldset>
+      <div class="plan_duas">
+        ${plan_campoTexto("pausa_inicio", "Primeiro dia", "", "date")}
+        ${plan_campoTexto("pausa_fim", "Último dia", "", "date")}
+      </div>
+      <p class="plan_suave" style="margin:0">Depois do último dia, o horário volta sozinho. Se ainda não sabe a data, deixe o último dia vazio.</p>
+      ${plan_botoesFormulario("plan_horarios_fixos")}
+    </form>`;
+}
+function plan_telaHorario() {
+  return `
+    <button class="plan_voltar" onclick="plan_ir('semana')">‹ Voltar</button>
+    <form class="plan_cartao" onsubmit="event.preventDefault(); plan_salvarHorario()">
+      ${plan_campoChips("tipo", "O que é?", plan_TIPOS_HORARIO)}
+      ${plan_campoTexto("nome", "Nome (pode deixar vazio)", plan_TIPOS_HORARIO[plan_rascunho.tipo])}
+      ${plan_campoDias()}
+      <div class="plan_duas">
+        ${plan_campoTexto("inicio", "Começa", "", "time")}
+        ${plan_campoTexto("fim", "Termina", "", "time")}
+      </div>
+      <p class="plan_suave" style="margin:0">Sono pode passar da meia-noite. Marque o dia em que você vai dormir.</p>
+      ${plan_botoesFormulario("plan_horarios_fixos")}
+    </form>`;
+}
+
+/* =========================================================
+   10. AVISO, TEMA E INTERNET
+   ========================================================= */
+let plan_timerAviso = null;
+function plan_avisar(texto, desfazer = null) {
+  document.getElementById("plan_aviso_texto").textContent = texto;
+  const botao = document.getElementById("plan_aviso_desfazer");
   botao.style.display = desfazer ? "" : "none";
   botao.onclick = desfazer;
-  const aviso = document.getElementById("est_aviso");
-  aviso.classList.add("est_visivel");
-  clearTimeout(est_timerAviso);
-  est_timerAviso = setTimeout(() => aviso.classList.remove("est_visivel"), desfazer ? 5000 : 2500);
+  const aviso = document.getElementById("plan_aviso");
+  aviso.classList.add("plan_visivel");
+  clearTimeout(plan_timerAviso);
+  plan_timerAviso = setTimeout(() => aviso.classList.remove("plan_visivel"), desfazer ? 5000 : 2500);
 }
 
-const est_TEMAS = ["auto", "claro", "escuro"];
-const est_NOME_TEMA = { auto: "🌓 Automático", claro: "☀️ Claro", escuro: "🌙 Escuro" };
-let est_temaAtual = "auto";
-try { est_temaAtual = localStorage.getItem("est_tema") || "auto"; } catch (e) { /* sem memória */ }
-function est_aplicarTema() {
-  document.documentElement.setAttribute("data-est-tema", est_temaAtual);
-  document.getElementById("est_botao_tema").textContent = est_NOME_TEMA[est_temaAtual];
+const plan_TEMAS = ["auto", "claro", "escuro"];
+const plan_NOME_TEMA = { auto: "🌓 Automático", claro: "☀️ Claro", escuro: "🌙 Escuro" };
+let plan_temaAtual = "auto";
+try { plan_temaAtual = localStorage.getItem("plan_tema") || "auto"; } catch (e) { /* sem memória */ }
+function plan_aplicarTema() {
+  document.documentElement.setAttribute("data-plan-tema", plan_temaAtual);
+  document.getElementById("plan_botao_tema").textContent = plan_NOME_TEMA[plan_temaAtual];
 }
-function est_trocarTema() {
-  est_temaAtual = est_TEMAS[(est_TEMAS.indexOf(est_temaAtual) + 1) % est_TEMAS.length];
-  try { localStorage.setItem("est_tema", est_temaAtual); } catch (e) { /* vale só agora */ }
-  est_aplicarTema();
+function plan_trocarTema() {
+  plan_temaAtual = plan_TEMAS[(plan_TEMAS.indexOf(plan_temaAtual) + 1) % plan_TEMAS.length];
+  try { localStorage.setItem("plan_tema", plan_temaAtual); } catch (e) { /* vale só agora */ }
+  plan_aplicarTema();
 }
-function est_conferirInternet() {
-  document.getElementById("est_offline").classList.toggle("est_visivel", !navigator.onLine);
-}
-window.addEventListener("online", est_conferirInternet);
-window.addEventListener("offline", est_conferirInternet);
 
-// Ao sair do app, o Obi se fecha. Ao voltar, busca as novidades
-// (menos no meio de uma revisão ou de um formulário).
+function plan_conferirInternet() {
+  document.getElementById("plan_offline").classList.toggle("plan_visivel", !navigator.onLine);
+}
+window.addEventListener("online", plan_conferirInternet);
+window.addEventListener("offline", plan_conferirInternet);
+
+// Ao voltar para o app, busca as novidades (menos no meio de um formulário)
 document.addEventListener("visibilitychange", async () => {
-  const parada = () => ["inicio", "cartoes"].includes(est_estado.tela) && !document.querySelector(".est_folha") && !est_ocupado;
-  if (document.visibilityState !== "visible") {
-    if (est_estado.tela === "inicio" && est_estado.obiAberto && parada()) { est_estado.obiAberto = false; est_desenhar(); }
-    return;
-  }
-  if (!parada()) return;
+  if (document.visibilityState !== "visible" || plan_ocupado) return;
+  if (!["hoje", "foco", "tarefas", "semana"].includes(plan_estado.tela)) return;
   try {
-    await est_carregarTudo();
-    if (est_estado.tela === "inicio" && parada()) est_desenhar();
-    else if (est_estado.tela === "cartoes") est_mostrarLista();
+    await plan_carregarTudo();
+    if (["hoje", "foco", "tarefas", "semana"].includes(plan_estado.tela)) plan_desenhar();
   } catch (e) { /* tenta na próxima vez */ }
 });
 
 /* =========================================================
-   12. COMEÇAR
+   11. COMEÇAR
    ========================================================= */
-async function est_comecar() {
-  est_aplicarTema();
-  est_conferirInternet();
+async function plan_comecar() {
+  plan_aplicarTema();
+  plan_conferirInternet();
   if (!window.supabase) { // a biblioteca não carregou (sem internet)
-    if (est_estado.tela === "erro") { location.reload(); return; }
-    est_ir("erro");
+    if (plan_estado.tela === "erro") { location.reload(); return; }
+    plan_ir("erro");
     return;
   }
-  if (!est_banco) {
-    est_banco = window.supabase.createClient(est_SUPABASE_URL, est_SUPABASE_CHAVE);
-    est_banco.auth.onAuthStateChange(evento => {
-      if (evento === "SIGNED_OUT" && est_estado.tela !== "login") est_limpar();
+  if (!plan_banco) {
+    plan_banco = window.supabase.createClient(plan_SUPABASE_URL, plan_SUPABASE_CHAVE);
+    plan_banco.auth.onAuthStateChange(evento => {
+      if (evento === "SIGNED_OUT" && plan_estado.tela !== "login") plan_ir("login");
     });
   }
-  const { data } = await est_banco.auth.getSession();
+  const { data } = await plan_banco.auth.getSession();
   if (data.session) {
-    est_estado.email = data.session.user.email || "";
-    await est_iniciarSessao();
+    plan_estado.email = data.session.user.email || "";
+    await plan_iniciarSessao();
   } else {
-    est_ir("login");
+    plan_ir("login");
   }
 }
-est_comecar();
+plan_comecar();
 </script>
 </body>
 </html>

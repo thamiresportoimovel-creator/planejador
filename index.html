@@ -210,6 +210,11 @@ details.plan_mais > summary { cursor: pointer; color: var(--plan_azul); font-wei
 .plan_opcao_passo { display: block; font-size: 18px; margin: 2px 0; overflow-wrap: anywhere; }
 .plan_opcao .plan_botao { margin-top: 12px; }
 .plan_foco a.plan_botao { text-decoration: none; }
+/* Estudo */
+.plan_mostrar { border: 0; background: none; color: inherit; text-decoration: underline; min-height: 44px; padding: 0; cursor: pointer; }
+.plan_agora a.plan_botao { text-decoration: none; }
+.plan_resumo_gravar { background: var(--plan_azul_claro); border-radius: 10px; padding: 12px 14px; margin: 0 0 8px; }
+.plan_resumo_gravar ul { margin: 6px 0 0; padding-left: 20px; }
 /* Modo foco: só a tarefa, mais nada */
 body.plan_em_foco { background: #1E3A8A; }
 body.plan_em_foco .plan_topo { display: none; }
@@ -315,7 +320,7 @@ const plan_DIAS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"]; // 0 = dom
    Cada mudança é gravada primeiro no armário; só depois que
    ele confirma, a mesa é atualizada.
    ========================================================= */
-const plan_dados = { tarefas: [], horarios: [], agenda: [], registros: [], costura: [], costuraFalhou: false, sugestoes: [] };
+const plan_dados = { tarefas: [], horarios: [], agenda: [], registros: [], costura: [], costuraFalhou: false, estudo: [], estudoFalhou: false, sugestoes: [] };
 const plan_LISTA_DA_TABELA = { plan_tarefas: "tarefas", plan_horarios_fixos: "horarios", plan_agenda: "agenda", plan_registros: "registros" };
 
 async function plan_executar(consulta) {
@@ -324,7 +329,7 @@ async function plan_executar(consulta) {
   return data;
 }
 async function plan_carregarTudo() {
-  const costura = Promise.all([plan_lerCostura(), plan_lerSugestoes()]);
+  const costura = Promise.all([plan_lerCostura(), plan_lerEstudo(), plan_lerSugestoes()]);
   const [tarefas, horarios, agenda, registros] = await Promise.all([
     plan_executar(plan_banco.from("plan_tarefas").select("*").order("criado_em")),
     plan_executar(plan_banco.from("plan_horarios_fixos").select("*").order("inicio")),
@@ -340,6 +345,16 @@ async function plan_lerSugestoes() {
   try {
     plan_dados.sugestoes = await plan_executar(plan_banco.from("plan_sugestoes").select("*").gte("criado_em", plan_dataEm(-30)).order("criado_em"));
   } catch (erro) { console.error("[plan] sugestões:", erro); plan_dados.sugestoes = []; }
+}
+// Inglês e Obi: SÓ LEITURA, pela janela est_resumo. Se falhar, o app avisa e segue.
+async function plan_lerEstudo() {
+  try {
+    plan_dados.estudo = await plan_executar(plan_banco.from("est_resumo").select("*"));
+    plan_dados.estudoFalhou = false;
+  } catch (erro) {
+    console.error("[plan] estudo:", erro);
+    plan_dados.estudoFalhou = true;
+  }
 }
 // Encomendas da Costura: SÓ LEITURA, pela janela cos_resumo.
 // Se a Costura der erro, o Planejador continua funcionando sem ela.
@@ -544,10 +559,11 @@ function plan_arquivar(tabela, id, arquivar) {
 /* =========================================================
    5. NAVEGAÇÃO ENTRE TELAS
    ========================================================= */
-const plan_estado = { tela: "carregando", dia: 0, hojeDia: 0, foco: null, recusadas: [], extras: 0, encomenda: null, tempo: 0, energia: "", agoraRecusadas: [], descansando: false, email: "", mensagem: "", mais: false };
+const plan_estado = { tela: "carregando", dia: 0, hojeDia: 0, foco: null, recusadas: [], extras: 0, encomenda: null, tempo: 0, energia: "", agoraRecusadas: [], descansando: false, revelado: "", email: "", mensagem: "", mais: false };
 const plan_TELAS_SEM_BARRA = ["login", "carregando", "erro", "foco"];
 
 function plan_ir(tela) {
+  plan_estado.revelado = ""; // ao mudar de tela, o Obi volta a ficar fechado
   plan_estado.tela = tela;
   plan_desenhar();
   window.scrollTo(0, 0);
@@ -555,7 +571,7 @@ function plan_ir(tela) {
 function plan_desenhar() {
   const telas = {
     login: plan_telaLogin, carregando: plan_telaCarregando, erro: plan_telaErro,
-    hoje: plan_telaHoje, foco: plan_telaFoco, agora: plan_telaAgora, tarefas: plan_telaTarefas, tarefa: plan_telaTarefa,
+    hoje: plan_telaHoje, foco: plan_telaFoco, agora: plan_telaAgora, tarefas: plan_telaTarefas, tarefa: plan_telaTarefa, estudo: plan_telaEstudo,
     semana: plan_telaSemana, horario: plan_telaHorario, pausa: plan_telaPausa
   };
   // Se a tarefa do foco já foi encerrada (aqui ou em outro aparelho), volta ao Hoje
@@ -566,7 +582,7 @@ function plan_desenhar() {
   document.getElementById("plan_tela").innerHTML = telas[tela]();
   document.getElementById("plan_nav_hoje").classList.toggle("plan_ativo", tela === "hoje");
   document.getElementById("plan_nav_agora").classList.toggle("plan_ativo", tela === "agora");
-  document.getElementById("plan_nav_tarefas").classList.toggle("plan_ativo", tela === "tarefas" || tela === "tarefa");
+  document.getElementById("plan_nav_tarefas").classList.toggle("plan_ativo", ["tarefas", "tarefa", "estudo"].includes(tela));
   document.getElementById("plan_nav_semana").classList.toggle("plan_ativo", ["semana", "horario", "pausa"].includes(tela));
 }
 
@@ -610,7 +626,7 @@ async function plan_entrar() {
 async function plan_sair() {
   // "local" = sai só neste aparelho (os outros continuam conectados)
   try { await plan_banco.auth.signOut({ scope: "local" }); } catch (e) { /* segue para a tela de entrar */ }
-  Object.assign(plan_dados, { tarefas: [], horarios: [], agenda: [], registros: [], costura: [], costuraFalhou: false, sugestoes: [] });
+  Object.assign(plan_dados, { tarefas: [], horarios: [], agenda: [], registros: [], costura: [], costuraFalhou: false, estudo: [], estudoFalhou: false, sugestoes: [] });
   plan_fecharFolha();
   plan_ir("login");
 }
@@ -673,8 +689,48 @@ async function plan_garantirCostura() {
   const { id, ...campos } = plan_tarefaCostura();
   return id === "costura" ? plan_gravar("plan_tarefas", null, campos) : plan_tarefa(id);
 }
+/* Estudo: duas tarefas especiais (origem = "estudo_ingles" e "estudo_obi").
+   O Planejador guarda só QUANDO estudar. O QUE estudar vem da est_resumo e
+   nunca é copiado para as tabelas plan_. */
+const plan_ENDERECO_ESTUDO = "../estudo/";
+const plan_RODADA = 10; // cartões por rodada no Estudo
+const plan_ESTUDOS = {
+  estudo_ingles: { nome: "Estudar inglês", palavra: "ingles" },
+  estudo_obi: { nome: "Estudar Obi", palavra: "obi" }
+};
+function plan_ehEstudo(t) { return !!plan_ESTUDOS[t.origem]; }
+function plan_resumoEstudo(t) { return plan_dados.estudo.find(e => `estudo_${e.estudo}` === t.origem); }
+// Sem resposta do Estudo, o Obi é tratado como privado, por garantia
+function plan_privado(t) { const e = plan_resumoEstudo(t); return e ? !!e.privado : t.origem === "estudo_obi"; }
+function plan_nome(t) {
+  if (!plan_ehEstudo(t) || !plan_privado(t)) return t.nome;
+  const e = plan_resumoEstudo(t);
+  return e ? e.nome : "Obi";
+}
+function plan_textoCartoes(n) { return n === 1 ? "1 cartão" : `${n} cartões`; }
+// Este texto aparece na tela sem toque: nunca pode trazer o conteúdo de um estudo privado
+function plan_passoEstudo(t) {
+  const e = plan_resumoEstudo(t);
+  if (e && e.cartoes_hoje > 0) return `Revisar ${plan_textoCartoes(Math.min(Number(e.cartoes_hoje), plan_RODADA))}`;
+  return (e && !plan_privado(t) && e.proximo_passo) || "Abrir o Estudo";
+}
+// Quantidade de cartões e "onde parei". No estudo privado, os textos só abrem com um toque.
+function plan_detalhesEstudo(t) {
+  const e = plan_resumoEstudo(t);
+  if (!e) return "";
+  const cartoes = `<p class="plan_agora_parei">${Number(e.cartoes_hoje) ? `${plan_textoCartoes(Number(e.cartoes_hoje))} para hoje` : "Nenhum cartão para hoje"}</p>`;
+  const parei = e.onde_parei ? `<p class="plan_agora_parei">📍 Parei em: ${plan_esc(e.onde_parei)}</p>` : "";
+  if (!plan_privado(t)) return cartoes + parei;
+  if (!e.onde_parei && !e.proximo_passo) return cartoes;
+  const aberto = plan_estado.revelado === t.origem;
+  return `${cartoes}${aberto ? `${parei}${e.proximo_passo ? `<p class="plan_agora_parei">Próximo passo: ${plan_esc(e.proximo_passo)}</p>` : ""}` : ""}
+    <button type="button" class="plan_mostrar" aria-expanded="${aberto}" onclick="plan_revelar('${t.origem}')">${aberto ? "Esconder" : "Mostrar onde parei"}</button>`;
+}
+function plan_revelar(origem) { plan_estado.revelado = plan_estado.revelado === origem ? "" : origem; plan_desenhar(); }
+
 // O próximo passo: a primeira parte que falta ou, sem partes, o primeiro passo
 function plan_proximoPasso(t) {
+  if (plan_ehEstudo(t)) return plan_passoEstudo(t);
   if (t.origem === "costura") {
     const e = plan_encomendaDaVez();
     return e ? `${plan_passoCostura(e)} (${e.cliente})` : t.primeiro_passo;
@@ -783,7 +839,7 @@ function plan_candidatas(data) {
   if (diaSemana === 1) segunda = data; // amanhã já é outra semana
   const feitas = plan_dados.registros.filter(x => !x.anulado_em && x.resultado !== "nao_fiz");
   return plan_dados.tarefas.filter(t => {
-    if (t.origem || t.arquivada_em || t.concluida_em || plan_estado.recusadas.includes(t.id)) return false;
+    if ((t.origem && !plan_ehEstudo(t)) || t.arquivada_em || t.concluida_em || plan_estado.recusadas.includes(t.id)) return false;
     if (plan_dados.agenda.some(a => a.tarefa_id === t.id && a.dia === data && a.situacao !== "cancelada")) return false;
     if (feitas.some(x => x.tarefa_id === t.id && plan_diaDoEsforco(x.registrado_em) === data)) return false;
     // Pendente volta no dia seguinte, seja qual for o dia da repetição
@@ -857,7 +913,7 @@ function plan_montarDia(dias) {
     if (ini === null) { naoCoube.push(t); continue; }
     itens.push({ tarefa: t, hora: ini, minutos,
       motivo: plan_vence(t, data) ? (t.prazo < plan_hojeTexto() ? "Já venceu" : t.prazo === plan_hojeTexto() ? "Vence hoje" : "Vence amanhã")
-        : plan_textoContinua(t) });
+        : plan_ehEstudo(t) ? plan_proximoPasso(t) : plan_textoContinua(t) });
     espacos = plan_tirarDosEspacos(espacos, ini, ini + minutos);
     vagas--;
   }
@@ -909,12 +965,13 @@ function plan_cartaoAgora(a) {
   return `
     <section class="plan_agora">
       <div class="plan_agora_hora">${quando} · ${a.hora.slice(0, 5)} · ${plan_textoMinutos(a.minutos)}</div>
-      <div class="plan_agora_nome">${plan_esc(t.nome)}</div>
+      <div class="plan_agora_nome">${plan_esc(plan_nome(t))}</div>
       <div class="plan_agora_passo">👉 ${plan_esc(plan_proximoPasso(t))}</div>
       ${plan_partes(t).length ? plan_partesDoCartao(a, t) : ""}
-      ${t.onde_parei ? `<p class="plan_agora_parei">📍 Parei em: ${plan_esc(t.onde_parei)}</p>` : ""}
+      ${plan_ehEstudo(t) ? plan_detalhesEstudo(t) : t.onde_parei ? `<p class="plan_agora_parei">📍 Parei em: ${plan_esc(t.onde_parei)}</p>` : ""}
       <div class="plan_agora_botoes">
         <button class="plan_botao plan_botao_largo" onclick="plan_comecarFoco('${a.id}')">${a.foco_inicio ? "Voltar ao foco" : a.foco_segundos ? "Continuar" : "Começar"}</button>
+        ${plan_ehEstudo(t) ? `<a class="plan_botao plan_botao_largo" href="${plan_ENDERECO_ESTUDO}">Abrir o Estudo</a>` : ""}
         ${plan_partes(t).length ? `
         <button class="plan_botao plan_botao_largo" onclick="plan_alternarParte('${a.id}',${plan_partes(t).findIndex(p => !p.feita)})">${plan_faltam(t).length === 1 ? "Feito, terminei!" : plan_partesDoDia(a, t).filter(p => !p.feita).length === 1 ? "Feito por hoje!" : "Feito, próxima parte"}</button>
         <button class="plan_botao" onclick="plan_fiz('${a.id}')">Fiz todas as ${plan_partes(t).length}</button>
@@ -966,7 +1023,7 @@ function plan_pareiAqui(agendaId) {
 function plan_linhaAgenda(a) {
   return `<button class="plan_cartao plan_item" onclick="plan_estado.foco='${a.id}'; plan_desenhar(); window.scrollTo(0,0)">
     <span class="plan_item_hora">${a.hora.slice(0, 5)}</span>
-    <span class="plan_item_texto">${plan_esc(plan_tarefa(a.tarefa_id).nome)}</span>
+    <span class="plan_item_texto">${plan_esc(plan_nome(plan_tarefa(a.tarefa_id)))}</span>
     <span class="plan_suave">${a.dia < plan_hojeTexto() ? plan_dataCurta(a.dia) : plan_textoMinutos(a.minutos)}</span></button>`;
 }
 function plan_telaHoje() {
@@ -994,24 +1051,26 @@ function plan_telaHoje() {
     <div class="plan_chips">${["Hoje", "Amanhã"].map((n, d) =>
       `<button class="plan_chip ${d === dias ? "plan_escolhido" : ""}" aria-pressed="${d === dias}" onclick="plan_verDia(${d})">${n}, ${plan_dataCurta(plan_dataEm(d))}</button>`).join("")}</div>
     ${dias === 0 ? plan_blocoCostura() : ""}
+    ${dias === 0 && plan_dados.estudoFalhou ? `<p class="plan_suave">Não consegui ler o Estudo agora. O resto funciona normalmente.</p>` : ""}
+    ${plan_convitePraLigar()}
     ${foco ? plan_cartaoAgora(foco) : ""}
     ${depois.length ? `<h2 class="plan_titulo_secao">Também combinado</h2>${depois.map(plan_linhaAgenda).join("")}` : ""}
     ${semRegistro.length ? `<h2 class="plan_titulo_secao">Pendente de outro dia</h2>${semRegistro.map(plan_linhaAgenda).join("")}` : ""}
     ${p.itens.length ? `<h2 class="plan_titulo_secao">Minha proposta para ${nomeDia}</h2>
       ${p.itens.map(i => `<div class="plan_cartao plan_item">
         <span class="plan_item_hora">${plan_paraHora(i.hora)}</span>
-        <span class="plan_item_texto"><strong>${plan_esc(i.tarefa.nome)}</strong>
+        <span class="plan_item_texto"><strong>${plan_esc(plan_nome(i.tarefa))}</strong>
           <span class="plan_suave" style="display:block">${plan_textoMinutos(i.minutos)}</span>
           ${i.motivo ? `<span class="plan_motivo">${plan_esc(i.motivo)}</span>` : ""}</span>
-        <button class="plan_botao plan_botao_contorno plan_botao_pequeno" aria-label="Trocar ${plan_esc(i.tarefa.nome)}" onclick="plan_trocar('${i.tarefa.id}')">Trocar</button></div>`).join("")}
+        <button class="plan_botao plan_botao_contorno plan_botao_pequeno" aria-label="Trocar ${plan_esc(plan_nome(i.tarefa))}" onclick="plan_trocar('${i.tarefa.id}')">Trocar</button></div>`).join("")}
       <button class="plan_botao plan_botao_largo" onclick="plan_aceitar()">${p.itens.length === 1 ? "Aceitar" : `Aceitar as ${p.itens.length}`}</button>` : ""}
     ${plan_estado.recusadas.length ? `<button class="plan_voltar" onclick="plan_estado.recusadas=[]; plan_desenhar()">Trazer de volta as que troquei</button>` : ""}
     ${vazio}
     ${p.vagas <= 0 && !p.itens.length && p.sobra ? `<button class="plan_botao plan_botao_contorno plan_botao_largo" onclick="plan_estado.extras++; plan_desenhar()">Me dá mais uma</button>` : ""}
-    ${p.naoCoube.length && (foco || p.itens.length) ? `<p class="plan_suave">Não coube no tempo livre: ${p.naoCoube.map(t => `${plan_esc(t.nome)} (${plan_textoMinutos(t.minutos_estimados)})`).join(", ")}.</p>` : ""}
+    ${p.naoCoube.length && (foco || p.itens.length) ? `<p class="plan_suave">Não coube no tempo livre: ${p.naoCoube.map(t => `${plan_esc(plan_nome(t))} (${plan_textoMinutos(t.minutos_estimados)})`).join(", ")}.</p>` : ""}
     ${feitas.length ? `<h2 class="plan_titulo_secao">Feito hoje</h2>${feitas.map(x => `
       <button class="plan_cartao plan_item" onclick="plan_folhaTempo('${x.id}')">
-        <span class="plan_item_texto">✓ ${plan_esc(plan_tarefa(x.tarefa_id).nome)}${x.resultado !== "fiz_parte" ? "" : plan_aosPoucos(plan_tarefa(x.tarefa_id)) ? " (as de hoje)" : " (parte)"}</span>
+        <span class="plan_item_texto">✓ ${plan_esc(plan_nome(plan_tarefa(x.tarefa_id)))}${x.resultado !== "fiz_parte" ? "" : plan_aosPoucos(plan_tarefa(x.tarefa_id)) ? " (as de hoje)" : " (parte)"}</span>
         <span class="plan_suave">${x.minutos_reais ? plan_textoMinutos(x.minutos_reais) : "pôr o tempo"}</span></button>`).join("")}` : ""}`;
 }
 function plan_trocar(tarefaId) { plan_estado.recusadas.push(tarefaId); plan_desenhar(); }
@@ -1080,9 +1139,9 @@ function plan_telaFoco() {
   const restamHoje = plan_partesDoDia(a, t).filter(p => !p.feita).length;
   return `
     <section class="plan_foco">
-      <div class="plan_foco_nome">${plan_esc(t.nome)}</div>
+      <div class="plan_foco_nome">${plan_esc(plan_nome(t))}</div>
       <h2 class="plan_foco_passo">${plan_esc(plan_proximoPasso(t))}</h2>
-      ${t.onde_parei ? `<p>📍 Parei em: ${plan_esc(t.onde_parei)}</p>` : ""}
+      ${plan_ehEstudo(t) ? plan_detalhesEstudo(t) : t.onde_parei ? `<p>📍 Parei em: ${plan_esc(t.onde_parei)}</p>` : ""}
       <div class="plan_foco_relogio" id="plan_relogio" role="timer">${plan_textoRelogio(a)}</div>
       <p class="plan_foco_frase" id="plan_foco_frase" role="status">${plan_fraseDoFoco(a)}</p>
       <div class="plan_grupo_botoes">
@@ -1094,6 +1153,7 @@ function plan_telaFoco() {
           : `<button class="plan_botao" onclick="plan_comecarFoco('${a.id}')">Continuar</button>`}
         <button class="plan_botao" onclick="${temPartes ? "plan_pareiAqui" : "plan_folhaParte"}('${a.id}')">Parei por aqui</button>
         ${t.origem === "costura" ? `<a class="plan_botao" href="${plan_ENDERECO_COSTURA}">Abrir no Ateliê</a>` : ""}
+        ${plan_ehEstudo(t) ? `<a class="plan_botao" href="${plan_ENDERECO_ESTUDO}">Abrir o Estudo</a>` : ""}
       </div>
       <button class="plan_voltar" onclick="plan_sairDoFoco()">Ver o meu dia</button>
     </section>`;
@@ -1138,6 +1198,7 @@ function plan_soltarTela() {
 }
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible" && plan_estado.tela === "foco") plan_prenderTela();
+  if (document.visibilityState === "hidden" && plan_estado.revelado) { plan_estado.revelado = ""; plan_desenhar(); }
 });
 
 // Depois de registrar: se o foco já mediu o tempo, só comemora; se não, pergunta
@@ -1199,7 +1260,7 @@ function plan_folhaTempo(registroId, desfazer = null) {
   const x = plan_dados.registros.find(y => y.id === registroId);
   plan_aoDesfazerFolha = desfazer;
   plan_abrirFolha(`
-    <h2>${!desfazer ? "" : x.resultado === "fiz_parte" ? "Feito por hoje! 🎉 " : "Feito! 🎉 "}Quanto tempo levou ${plan_esc(plan_tarefa(x.tarefa_id).nome)}?</h2>
+    <h2>${!desfazer ? "" : x.resultado === "fiz_parte" ? "Feito por hoje! 🎉 " : "Feito! 🎉 "}Quanto tempo levou ${plan_esc(plan_nome(plan_tarefa(x.tarefa_id)))}?</h2>
     <div class="plan_chips">${[5, 15, 25, 45, 60, 90, 120, 180].map(m =>
       `<button class="plan_chip ${x.minutos_reais === m ? "plan_escolhido" : ""}" onclick="plan_guardarTempo('${x.id}',${m})">${plan_textoMinutos(m)}</button>`).join("")}</div>
     <div class="plan_grupo_botoes">
@@ -1217,6 +1278,7 @@ function plan_guardarTempo(registroId, minutos) {
 // FIZ PARTE: pergunta onde parou
 function plan_folhaParte(agendaId) {
   const t = plan_tarefa(plan_dados.agenda.find(a => a.id === agendaId).tarefa_id);
+  if (plan_ehEstudo(t)) return plan_fizParteEstudo(agendaId);
   plan_abrirFolha(`
     <h2>Fazer parte também conta. Onde você parou?</h2>
     <form onsubmit="event.preventDefault(); plan_fizParte('${agendaId}')">
@@ -1225,6 +1287,15 @@ function plan_folhaParte(agendaId) {
       <button class="plan_botao plan_botao_contorno" type="button" onclick="plan_fecharFolha()">Cancelar</button></div>
     </form>`);
   document.getElementById("plan_parte_texto").focus();
+}
+// No Estudo, "onde parei" fica só no Estudo: aqui não se pergunta nem se guarda texto
+function plan_fizParteEstudo(agendaId) {
+  plan_acao(async () => {
+    const antes = plan_antes(agendaId);
+    const registro = await plan_registrar(agendaId, { resultado: "fiz_parte" });
+    plan_desenhar();
+    plan_avisar("Guardado. Onde você parou, anote no Estudo", () => plan_desfazerRegistro(registro, antes));
+  });
 }
 function plan_fizParte(agendaId) {
   const texto = document.getElementById("plan_parte_texto").value.trim() || null;
@@ -1263,7 +1334,7 @@ function plan_folhaHora(tarefaId, agendaId = "") {
   const rapidas = [[30, "Em 30 min"], [60, "Em 1 hora"], [120, "Em 2 horas"]].filter(([m]) => redondo(m) < 1440)
     .map(([m, n]) => `<button class="plan_chip" onclick="plan_marcar('${tarefaId}','${agendaId}','${plan_hojeTexto()}','${plan_paraHora(redondo(m))}')">${n} (${plan_paraHora(redondo(m))})</button>`).join("");
   plan_abrirFolha(`
-    <h2>${agendaId ? "Adiar" : "Marcar"} ${plan_esc(plan_tarefa(tarefaId).nome)} para quando?</h2>
+    <h2>${agendaId ? "Adiar" : "Marcar"} ${plan_esc(plan_nome(plan_tarefa(tarefaId)))} para quando?</h2>
     <div class="plan_chips">${rapidas}</div>
     <form style="margin-top:16px" onsubmit="event.preventDefault(); plan_marcar('${tarefaId}','${agendaId}',document.getElementById('plan_hora_dia').value,document.getElementById('plan_hora_hora').value)">
       <div class="plan_duas">
@@ -1345,14 +1416,14 @@ function plan_opcoesAgora() {
   })).filter(nova).sort((a, b) => (energia === "cansada" ? Math.max(a.nivel, 2) - Math.max(b.nivel, 2) : 0));
 
   // 2) Tarefas que podem ser feitas agora
-  const marcadas = plan_dados.agenda.filter(a => a.situacao === "aceita" && a.dia <= hoje && plan_tarefa(a.tarefa_id) && !plan_tarefa(a.tarefa_id).origem);
+  const marcadas = plan_dados.agenda.filter(a => a.situacao === "aceita" && a.dia <= hoje && plan_tarefa(a.tarefa_id) && (!plan_tarefa(a.tarefa_id).origem || plan_ehEstudo(plan_tarefa(a.tarefa_id))));
   const lista = [...new Set([...marcadas.map(a => plan_tarefa(a.tarefa_id)), ...plan_candidatas(hoje)])];
   const tarefas = lista.map(t => {
     const vence = plan_vence(t, hoje), partes = plan_partes(t).length, umaParte = partes ? Math.max(5, Math.round(t.minutos_estimados / partes / 5) * 5) : 0;
-    let minutos = plan_minutosQueFaltam(t), titulo = t.nome;
+    let minutos = plan_minutosQueFaltam(t), titulo = plan_nome(t);
     if (minutos > tempo) {
-      if (partes && umaParte <= tempo) { minutos = umaParte; titulo = `${t.nome}: só uma parte`; }
-      else if (["estudo", "lazer"].includes(t.categoria)) { minutos = tempo; titulo = `${t.nome}: só um pouco`; }
+      if (partes && umaParte <= tempo) { minutos = umaParte; titulo = `${plan_nome(t)}: só uma parte`; }
+      else if (["estudo", "lazer"].includes(t.categoria)) { minutos = tempo; titulo = `${plan_nome(t)}: só um pouco`; }
       else return null; // não cabe no tempo
     }
     const recusas = plan_recusas(t.id);
@@ -1385,6 +1456,7 @@ function plan_telaAgora() {
     ${!e.tempo || !e.energia ? "" : `<h2 class="plan_titulo_secao">Escolha uma</h2>
       ${plan_opcoes.map((o, i) => `<div class="plan_cartao plan_opcao ${o.categoria === "costura" ? "plan_costura" : ""}">
         <strong>${plan_esc(o.titulo)}</strong><span class="plan_opcao_passo">👉 ${plan_esc(o.passo)}</span>
+        ${o.tarefa && plan_ehEstudo(o.tarefa) ? plan_detalhesEstudo(o.tarefa) : ""}
         <span class="plan_suave">${o.categoria === "costura" ? "Costura" : plan_CATEGORIAS[o.categoria]} · ${o.minutos === 240 ? "a noite toda" : plan_textoMinutos(o.minutos)}${o.categoria === "costura" && e.energia === "cansada" && o.nivel === 3 ? " · etapa pesada, vá com calma" : ""}</span><br>
         <button class="plan_botao plan_botao_pequeno" onclick="plan_vamos(${i})">Vamos!</button></div>`).join("")}
       ${plan_opcoes.length ? `<button class="plan_botao plan_botao_contorno plan_botao_largo" onclick="plan_nenhuma()">Nenhuma destas</button>`
@@ -1457,6 +1529,8 @@ function plan_telaTarefas() {
   }).join("");
   return `
     <button class="plan_botao plan_botao_largo" onclick="plan_abrirTarefa()">Nova tarefa</button>
+    ${plan_convitePraLigar()}
+    ${plan_listaEstudos()}
     ${grupos || `<div class="plan_vazio"><p><strong>Nenhuma tarefa ainda.</strong></p>
       <p>Comece com uma só, a que você mais adia. Escreva um primeiro passo bem pequeno, como "abrir a apostila na pág. 34".</p></div>`}
     ${plan_listaArquivados("plan_tarefas", plan_dados.tarefas.filter(t => t.arquivada_em))}
@@ -1702,6 +1776,112 @@ function plan_telaTarefa() {
       ${plan_botoesFormulario("plan_tarefas")}
       ${r.id ? `<div class="plan_grupo_botoes"><button type="button" class="plan_botao plan_botao_contorno" onclick="plan_folhaHora('${r.id}')">Marcar dia e hora</button></div>` : ""}
     </form>`;
+}
+
+/* =========================================================
+   8b. ESTUDO: ligar (uma vez) e mudar os dias
+   ========================================================= */
+function plan_tarefaDoEstudo(origem) { return plan_dados.tarefas.find(t => t.origem === origem); }
+function plan_estudosPorLigar() {
+  return Object.keys(plan_ESTUDOS).filter(o => plan_resumoEstudo({ origem: o }) && !plan_tarefaDoEstudo(o));
+}
+function plan_convitePraLigar() {
+  if (!plan_estudosPorLigar().length) return "";
+  return `<div class="plan_cartao" style="margin-top:12px"><strong>O Estudo está pronto para ser ligado</strong>
+    <span class="plan_detalhes">Você confere tudo antes. Nada muda até tocar em Guardar.</span>
+    <button class="plan_botao plan_botao_pequeno" style="margin-top:10px" onclick="plan_abrirEstudo('${plan_estudosPorLigar()[0]}')">Ligar o Estudo</button></div>`;
+}
+function plan_listaEstudos() {
+  const lista = plan_dados.tarefas.filter(plan_ehEstudo);
+  if (!lista.length) return "";
+  return `<h2 class="plan_titulo_secao">Do Estudo</h2>${lista.map(t => `
+    <button class="plan_cartao" onclick="plan_abrirEstudo('${t.origem}')"><strong>${plan_esc(plan_nome(t))}</strong>
+      <span class="plan_detalhes">${plan_textoMinutos(t.minutos_estimados)} · ${plan_textoRepeticao(t)} · ${plan_PERIODOS[t.periodo_preferido].toLowerCase()}</span></button>`).join("")}`;
+}
+// Tarefas comuns que podem virar a tarefa do Estudo
+function plan_comuns() { return plan_dados.tarefas.filter(t => !t.origem && !t.arquivada_em && !t.concluida_em); }
+// Copia só as SUAS ESCOLHAS de horário. Nome, primeiro passo e onde parei não são copiados.
+function plan_escolhasDe(t, origem) {
+  const e = plan_resumoEstudo({ origem });
+  if (!t) return { repeticao: "vezes_por_semana", dias_semana: [], vezes_por_semana: 3, periodo_preferido: "qualquer", prioridade: 2,
+    minutos_estimados: (e && Number(e.minutos_estimados)) || 25, energia: "normal", no_celular: false };
+  return { repeticao: t.repeticao === "uma_vez" ? "vezes_por_semana" : t.repeticao, dias_semana: [...(t.dias_semana || [])],
+    vezes_por_semana: t.vezes_por_semana || 3, periodo_preferido: t.periodo_preferido, prioridade: t.prioridade,
+    minutos_estimados: t.minutos_estimados, energia: t.energia, no_celular: !!t.no_celular };
+}
+function plan_abrirEstudo(origem) {
+  const existe = plan_tarefaDoEstudo(origem);
+  // Sugere as tarefas comuns pelo nome; quem decide é você
+  const comuns = existe ? [] : plan_comuns().filter(t => plan_palavras(t.nome).includes(plan_ESTUDOS[origem].palavra)).map(t => t.id);
+  plan_rascunho = { id: existe ? existe.id : null, origem, nova: !existe, comuns, ...plan_escolhasDe(existe || plan_tarefa(comuns[0]), origem) };
+  plan_ir("estudo");
+}
+function plan_alternarComum(id) {
+  const r = plan_rascunho, primeira = r.comuns[0];
+  r.comuns = r.comuns.includes(id) ? r.comuns.filter(x => x !== id) : [...r.comuns, id];
+  if (r.comuns[0] !== primeira) Object.assign(r, plan_escolhasDe(plan_tarefa(r.comuns[0]), r.origem));
+  plan_desenhar();
+}
+function plan_combinadasDe(ids) { return plan_dados.agenda.filter(a => a.situacao === "aceita" && ids.includes(a.tarefa_id)); }
+function plan_telaEstudo() {
+  const r = plan_rascunho, nome = plan_nome({ origem: r.origem, nome: plan_ESTUDOS[r.origem].nome });
+  const minutos = plan_MINUTOS[r.minutos_estimados] ? plan_MINUTOS : { ...plan_MINUTOS, [r.minutos_estimados]: plan_textoMinutos(r.minutos_estimados) };
+  const { uma_vez, ...repeticoes } = plan_REPETICOES;
+  const escolhidas = r.comuns.map(plan_tarefa), horarios = plan_combinadasDe(r.comuns).length;
+  const eraUmaVez = escolhidas[0] && escolhidas[0].repeticao === "uma_vez";
+  return `
+    <button class="plan_voltar" onclick="plan_ir('tarefas')">‹ Voltar</button>
+    <form class="plan_cartao" onsubmit="event.preventDefault(); plan_salvarEstudo()">
+      <h2 style="margin:0 0 14px; font-size:20px">${r.nova ? "Ligar: " : ""}${plan_esc(nome)}</h2>
+      ${r.nova ? `<fieldset class="plan_campo"><legend>Quais tarefas suas são deste estudo?</legend>
+        ${plan_comuns().length ? `<div class="plan_chips">${plan_comuns().map(t => {
+          const sim = r.comuns.includes(t.id);
+          return `<button type="button" class="plan_chip ${sim ? "plan_escolhido" : ""}" aria-pressed="${sim}" onclick="plan_alternarComum('${t.id}')">${plan_esc(t.nome)}</button>`;
+        }).join("")}</div>` : `<p class="plan_suave" style="margin:0">Você não tem tarefas comuns agora.</p>`}</fieldset>
+        ${eraUmaVez ? `<p class="plan_suave">Esta tarefa estava como "uma vez só". Aqui o estudo precisa se repetir: escolha abaixo.</p>` : ""}` : ""}
+      ${plan_campoChips("repeticao", "Quando estudar?", repeticoes)}
+      ${r.repeticao === "dias_fixos" ? plan_campoDias() : plan_campoChips("vezes_por_semana", "Quantas vezes por semana?", plan_VEZES)}
+      ${plan_campoChips("periodo_preferido", "Quando rende mais?", plan_PERIODOS)}
+      ${plan_campoChips("minutos_estimados", "Quanto tempo reservar?", minutos)}
+      ${plan_campoChips("prioridade", "Prioridade", plan_PRIORIDADES)}
+      ${plan_campoChips("energia", "Quanta energia pede?", plan_ENERGIAS)}
+      ${plan_campoChips("no_celular", "Dá para fazer no celular, no trabalho?", { true: "Sim", false: "Não" })}
+      ${r.nova ? `<div class="plan_resumo_gravar"><strong>Ao tocar em Guardar:</strong><ul>
+        <li>Cria a tarefa especial "${plan_esc(plan_ESTUDOS[r.origem].nome)}"</li>
+        ${escolhidas.length ? escolhidas.map(t => `<li>Arquiva "${plan_esc(t.nome)}" (não apaga)</li>`).join("") : "<li>Não arquiva nenhuma tarefa</li>"}
+        ${horarios ? `<li>Passa para ela ${horarios === 1 ? "1 horário já combinado" : `${horarios} horários já combinados`}</li>` : ""}</ul></div>` : ""}
+      <p class="plan_erro" id="plan_form_erro" role="alert"></p>
+      <button class="plan_botao plan_botao_largo" type="submit">Guardar</button>
+      ${r.nova ? "" : `<div class="plan_grupo_botoes"><button type="button" class="plan_botao plan_botao_contorno" onclick="plan_folhaHora('${r.id}')">Marcar dia e hora</button></div>`}
+    </form>`;
+}
+function plan_salvarEstudo() {
+  const r = plan_rascunho;
+  if (r.repeticao === "dias_fixos" && !r.dias_semana.length) return plan_mostrarErro("Escolha pelo menos um dia da semana.");
+  const campos = {
+    repeticao: r.repeticao, dias_semana: r.repeticao === "dias_fixos" ? r.dias_semana : null,
+    vezes_por_semana: r.repeticao === "vezes_por_semana" ? Number(r.vezes_por_semana) : null,
+    periodo_preferido: r.periodo_preferido, prioridade: Number(r.prioridade),
+    minutos_estimados: Number(r.minutos_estimados), energia: r.energia, no_celular: String(r.no_celular) === "true"
+  };
+  plan_acao(async () => {
+    // 1) a tarefa especial, só com textos fixos: nada do conteúdo do Estudo
+    const existe = plan_tarefaDoEstudo(r.origem);
+    const especial = await plan_gravar("plan_tarefas", existe && existe.id, existe ? campos
+      : { ...campos, origem: r.origem, nome: plan_ESTUDOS[r.origem].nome, primeiro_passo: "Abrir o Estudo", categoria: "estudo" });
+    if (r.nova) {
+      // 2) os horários já combinados passam para ela (um por dia)
+      for (const a of plan_combinadasDe(r.comuns)) {
+        const repetido = plan_combinadasDe([especial.id]).some(b => b.dia === a.dia);
+        await plan_gravar("plan_agenda", a.id, repetido ? { situacao: "cancelada", foco_inicio: null } : { tarefa_id: especial.id });
+      }
+      // 3) arquiva as comuns
+      for (const id of r.comuns) await plan_gravar("plan_tarefas", id, { arquivada_em: new Date().toISOString() });
+    }
+    const falta = r.nova && plan_estudosPorLigar()[0];
+    if (falta) plan_abrirEstudo(falta); else plan_ir("tarefas");
+    plan_avisar(!r.nova ? "Estudo alterado" : falta ? "Guardado! Agora o próximo" : "Estudo ligado!");
+  });
 }
 
 /* =========================================================

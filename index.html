@@ -154,6 +154,7 @@ button.plan_cartao:active { background: var(--plan_azul_claro); }
   border-radius: 999px; min-height: 44px; padding: 8px 14px; font-weight: 600; cursor: pointer;
 }
 .plan_chip.plan_escolhido { background: var(--plan_botao); border-color: var(--plan_botao); color: #fff; }
+.plan_sugestoes { margin: -6px 0 16px; }
 .plan_dias { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
 .plan_dias .plan_chip { padding: 8px 0; font-size: 14px; border-radius: 10px; }
 .plan_duas { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -189,6 +190,17 @@ details.plan_mais > summary { cursor: pointer; color: var(--plan_azul); font-wei
 .plan_item_hora { flex: none; width: 48px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .plan_item_texto { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .plan_motivo { display: block; font-size: 14px; font-weight: 600; color: var(--plan_azul); }
+.plan_agora_botoes .plan_botao_largo { grid-column: 1 / -1; }
+.plan_partes { list-style: none; margin: 12px 0 0; padding: 0; }
+.plan_partes button {
+  display: flex; gap: 10px; align-items: center; width: 100%; min-height: 40px; padding: 4px 0;
+  border: 0; background: none; color: #fff; text-align: left; cursor: pointer; overflow-wrap: anywhere;
+}
+.plan_parte_feita { text-decoration: line-through; opacity: .7; }
+.plan_parte_linha { display: flex; align-items: center; gap: 4px; border-top: 1px solid var(--plan_borda); }
+.plan_parte_linha span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.plan_parte_linha button { flex: none; width: 44px; height: 44px; border: 0; background: none; color: var(--plan_suave); cursor: pointer; font-size: 18px; }
+.plan_parte_nova { display: flex; gap: 8px; margin: 8px 0; }
 /* Folha que sobe de baixo, para perguntas rápidas */
 .plan_fundo_folha {
   position: fixed; inset: 0; z-index: 20; display: none;
@@ -415,10 +427,13 @@ function plan_salvarTarefa() {
   const r = plan_rascunho;
   const nome = r.nome.trim(), passo = r.primeiro_passo.trim();
   if (!nome) return plan_mostrarErro("Falta o nome da tarefa.");
-  if (!passo) return plan_mostrarErro("Falta o primeiro passo. Pense em algo que você faz em 1 minuto.");
+  if (r.dividir) plan_acrescentarParte(); // pega também o que ficou escrito e não foi acrescentado
+  const partes = r.dividir ? r.partes : [];
+  if (r.dividir && !partes.length) return plan_mostrarErro("Escreva pelo menos uma parte, ou toque em Não dividir.");
+  if (!r.dividir && !passo) return plan_mostrarErro("Falta o primeiro passo. Pense em algo que você faz em 1 minuto.");
   if (r.repeticao === "dias_fixos" && !r.dias_semana.length) return plan_mostrarErro("Escolha pelo menos um dia da semana.");
   const campos = {
-    nome, primeiro_passo: passo,
+    nome, partes, partes_por_dia: partes.length ? Number(r.partes_por_dia) || null : null, primeiro_passo: partes.length ? partes[0].nome : passo,
     onde_parei: r.onde_parei.trim() || null,
     categoria: r.categoria, prioridade: Number(r.prioridade),
     minutos_estimados: Number(r.minutos_estimados), energia: r.energia, no_celular: String(r.no_celular) === "true",
@@ -588,6 +603,46 @@ const plan_RESPIRO = 15;         // descanso entre uma tarefa e outra
 const plan_JANELA_PERIODO = { manha: [300, 720], almoco: [660, 840], tarde: [720, 1080], noite: [1080, 1440], qualquer: [0, 1440] };
 
 function plan_tarefa(id) { return plan_dados.tarefas.find(t => t.id === id); }
+function plan_partes(t) { return t.partes || []; }
+function plan_faltam(t) { return plan_partes(t).filter(p => !p.feita); }
+function plan_comecou(t) { return plan_partes(t).some(p => p.feita) && plan_faltam(t).length > 0; }
+// O próximo passo: a primeira parte que falta ou, sem partes, o primeiro passo
+function plan_proximoPasso(t) { const f = plan_faltam(t); return f.length ? f[0].nome : t.primeiro_passo; }
+// Tarefa feita aos poucos: tem um número de partes por dia
+function plan_aosPoucos(t) { return t.partes_por_dia > 0 && t.partes_por_dia < plan_partes(t).length; }
+// Tempo para as partes de hoje (2 de 6 partes = um terço do tempo)
+function plan_minutosQueFaltam(t) {
+  if (!plan_comecou(t) && !plan_aosPoucos(t)) return t.minutos_estimados;
+  const quantas = plan_aosPoucos(t) ? Math.min(t.partes_por_dia, plan_faltam(t).length) : plan_faltam(t).length;
+  return Math.max(5, Math.round(t.minutos_estimados * quantas / plan_partes(t).length / 5) * 5);
+}
+// As partes deste dia: as que você já marcou nele e as próximas, até completar a conta
+function plan_partesDoDia(a, t) {
+  const todas = plan_partes(t).map((p, i) => ({ ...p, i }));
+  if (!plan_aosPoucos(t)) return todas;
+  const feitas = todas.filter(p => p.feita && p.agenda === a.id);
+  const proximas = todas.filter(p => !p.feita).slice(0, Math.max(0, t.partes_por_dia - feitas.length));
+  return [...feitas, ...proximas].sort((x, y) => x.i - y.i);
+}
+// "Continua: parte 3 de 6" (aos poucos) ou "Pendente: faltam 4 partes"
+function plan_textoContinua(t) {
+  if (!plan_aosPoucos(t)) return plan_comecou(t) ? `Pendente: ${plan_textoFaltam(t)}` : plan_pendente(t) ? "Pendente" : "";
+  const total = plan_partes(t).length, n = total - plan_faltam(t).length;
+  return n ? `Continua: parte ${n + 1} de ${total}` : `Só ${t.partes_por_dia} de ${total} partes`;
+}
+function plan_ehSemanal(t) {
+  return t.repeticao === "vezes_por_semana" ? t.vezes_por_semana === 1 : t.repeticao === "dias_fixos" && t.dias_semana.length === 1;
+}
+// Pendente: parou no meio das partes, ou é semanal e da última vez não terminou
+function plan_pendente(t) {
+  if (plan_comecou(t)) return true;
+  if (!plan_ehSemanal(t)) return false;
+  const ultimo = plan_dados.registros.filter(x => x.tarefa_id === t.id && !x.anulado_em)
+    .sort((a, b) => a.registrado_em.localeCompare(b.registrado_em)).pop();
+  return !!ultimo && ultimo.resultado !== "fiz" && ultimo.motivo !== "adiei";
+}
+// O que você faz de madrugada, até as 4h, conta para o dia anterior
+function plan_diaDoEsforco(iso) { return plan_dataLocal(new Date(new Date(iso).getTime() - 4 * 3600000).toISOString()); }
 function plan_registroDa(agendaId) { return plan_dados.registros.find(x => x.agenda_id === agendaId && !x.anulado_em); }
 function plan_dataLocal(iso) {
   const d = new Date(iso), dois = n => String(n).padStart(2, "0");
@@ -657,11 +712,13 @@ function plan_candidatas(data) {
   return plan_dados.tarefas.filter(t => {
     if (t.arquivada_em || t.concluida_em || plan_estado.recusadas.includes(t.id)) return false;
     if (plan_dados.agenda.some(a => a.tarefa_id === t.id && a.dia === data && a.situacao !== "cancelada")) return false;
-    if (feitas.some(x => x.tarefa_id === t.id && plan_dataLocal(x.registrado_em) === data)) return false;
+    if (feitas.some(x => x.tarefa_id === t.id && plan_diaDoEsforco(x.registrado_em) === data)) return false;
+    // Pendente volta no dia seguinte, seja qual for o dia da repetição
+    if (plan_pendente(t)) return !plan_dados.agenda.some(a => a.tarefa_id === t.id && a.situacao === "aceita");
     const marcadas = plan_dados.agenda.filter(a => a.tarefa_id === t.id && a.situacao === "aceita" && a.dia >= segunda);
     if (t.repeticao === "dias_fixos") return t.dias_semana.includes(diaSemana);
     if (t.repeticao === "vezes_por_semana") {
-      return feitas.filter(x => x.tarefa_id === t.id && plan_dataLocal(x.registrado_em) >= segunda).length + marcadas.length < t.vezes_por_semana;
+      return feitas.filter(x => x.tarefa_id === t.id && (x.resultado === "fiz" || !plan_partes(t).length) && plan_diaDoEsforco(x.registrado_em) >= segunda).length + marcadas.length < t.vezes_por_semana;
     }
     return !marcadas.length; // uma vez só: não repete se já está marcada
   });
@@ -673,10 +730,16 @@ function plan_ordenar(lista, data) {
   const ultima = t => plan_dados.registros.filter(x => x.tarefa_id === t.id && !x.anulado_em).map(x => x.registrado_em).sort().pop() || "";
   const rotina = t => t.repeticao === "uma_vez" ? 1 : 0;
   return [...lista].sort((a, b) =>
-    (plan_vence(b, data) - plan_vence(a, data)) || (a.prioridade - b.prioridade) || (rotina(a) - rotina(b)) ||
+    (plan_vence(b, data) - plan_vence(a, data)) || (plan_pendente(b) - plan_pendente(a)) || (a.prioridade - b.prioridade) || (rotina(a) - rotina(b)) ||
     (a.prazo || "9999").localeCompare(b.prazo || "9999") || ultima(a).localeCompare(ultima(b)));
 }
 
+function plan_textoFaltam(t) { const n = plan_faltam(t).length; return n === 1 ? "falta 1 parte" : `faltam ${n} partes`; }
+// Combinadas em dias anteriores que ficaram sem resposta
+function plan_atrasadas() {
+  return plan_dados.agenda.filter(a => a.situacao === "aceita" && a.dia < plan_hojeTexto() && plan_tarefa(a.tarefa_id))
+    .sort((a, b) => (a.dia + a.hora).localeCompare(b.dia + b.hora));
+}
 function plan_montarDia(dias) {
   const data = plan_dataEm(dias), itens = [], naoCoube = [];
   let candidatas = plan_ordenar(plan_candidatas(data), data);
@@ -690,7 +753,7 @@ function plan_montarDia(dias) {
     const urgente = noCelular.find(t => plan_urgente(t, data));
     const t = urgente || noCelular.find(x => x.categoria === "lazer");
     if (t && !passou) {
-      const minutos = Math.min(t.minutos_estimados, plan_MINUTOS_ALMOCO, almoco.fim - almoco.ini);
+      const minutos = Math.min(plan_minutosQueFaltam(t), plan_MINUTOS_ALMOCO, almoco.fim - almoco.ini);
       itens.push({ tarefa: t, hora: Math.max(almoco.ini, almoco.fim - minutos - 5), minutos,
         motivo: urgente ? "No almoço: urgente, dá no celular" : "No almoço: um lazer no celular" });
       candidatas = candidatas.filter(x => x !== t);
@@ -699,15 +762,18 @@ function plan_montarDia(dias) {
 
   // 2) Resto do dia. O que foi adiado não ocupa vaga: quem ocupa é o novo horário
   const usadas = doDia.filter(a => !plan_ehDoAlmoco(a, almoco) && (plan_registroDa(a.id) || {}).motivo !== "adiei").length;
-  let vagas = plan_LIMITE_DIA + plan_estado.extras - usadas;
+  const atrasadas = dias === 0 ? plan_atrasadas().length : 0;
+  let vagas = plan_LIMITE_DIA + plan_estado.extras - usadas - atrasadas;
   let espacos = plan_espacosLivres(dias);
   for (const t of candidatas) {
     if (vagas <= 0) break;
-    const ini = plan_acharHora(espacos, t.minutos_estimados, t.periodo_preferido);
+    const minutos = plan_minutosQueFaltam(t);
+    const ini = plan_acharHora(espacos, minutos, t.periodo_preferido);
     if (ini === null) { naoCoube.push(t); continue; }
-    itens.push({ tarefa: t, hora: ini, minutos: t.minutos_estimados,
-      motivo: plan_vence(t, data) ? (t.prazo < plan_hojeTexto() ? "Já venceu" : t.prazo === plan_hojeTexto() ? "Vence hoje" : "Vence amanhã") : "" });
-    espacos = plan_tirarDosEspacos(espacos, ini, ini + t.minutos_estimados);
+    itens.push({ tarefa: t, hora: ini, minutos,
+      motivo: plan_vence(t, data) ? (t.prazo < plan_hojeTexto() ? "Já venceu" : t.prazo === plan_hojeTexto() ? "Vence hoje" : "Vence amanhã")
+        : plan_textoContinua(t) });
+    espacos = plan_tirarDosEspacos(espacos, ini, ini + minutos);
     vagas--;
   }
   itens.sort((a, b) => a.hora - b.hora);
@@ -725,20 +791,62 @@ function plan_verDia(dias) {
 }
 function plan_cartaoAgora(a) {
   const t = plan_tarefa(a.tarefa_id), hoje = plan_hojeTexto();
-  const quando = a.dia < hoje ? `Ficou de ${plan_dataCurta(a.dia)}` : a.dia > hoje ? "Amanhã" : "Hoje";
+  const quando = a.dia < hoje ? `${plan_aosPoucos(t) ? "Continua de" : "Pendente de"} ${plan_dataCurta(a.dia)}` : a.dia > hoje ? "Amanhã" : "Hoje";
   return `
     <section class="plan_agora">
       <div class="plan_agora_hora">${quando} · ${a.hora.slice(0, 5)} · ${plan_textoMinutos(a.minutos)}</div>
       <div class="plan_agora_nome">${plan_esc(t.nome)}</div>
-      <div class="plan_agora_passo">👉 ${plan_esc(t.primeiro_passo)}</div>
+      <div class="plan_agora_passo">👉 ${plan_esc(plan_proximoPasso(t))}</div>
+      ${plan_partes(t).length ? plan_partesDoCartao(a, t) : ""}
       ${t.onde_parei ? `<p class="plan_agora_parei">📍 Parei em: ${plan_esc(t.onde_parei)}</p>` : ""}
       <div class="plan_agora_botoes">
+        ${plan_partes(t).length ? `
+        <button class="plan_botao plan_botao_largo" onclick="plan_alternarParte('${a.id}',${plan_partes(t).findIndex(p => !p.feita)})">${plan_faltam(t).length === 1 ? "Feito, terminei!" : plan_partesDoDia(a, t).filter(p => !p.feita).length === 1 ? "Feito por hoje!" : "Feito, próxima parte"}</button>
+        <button class="plan_botao" onclick="plan_fiz('${a.id}')">Fiz todas as ${plan_partes(t).length}</button>
+        <button class="plan_botao" onclick="plan_pareiAqui('${a.id}')">Parei por aqui</button>` : `
         <button class="plan_botao" onclick="plan_fiz('${a.id}')">Fiz</button>
-        <button class="plan_botao" onclick="plan_folhaParte('${a.id}')">Fiz parte</button>
+        <button class="plan_botao" onclick="plan_folhaParte('${a.id}')">Fiz parte</button>`}
         <button class="plan_botao" onclick="plan_folhaNaoFiz('${a.id}')">Não fiz</button>
         <button class="plan_botao" onclick="plan_folhaHora('${t.id}','${a.id}')">Adiar</button>
       </div>
     </section>`;
+}
+function plan_partesDoCartao(a, t) {
+  return `<ul class="plan_partes">${plan_partesDoDia(a, t).map(p => `<li><button aria-pressed="${!!p.feita}" onclick="plan_alternarParte('${a.id}',${p.i})">
+    <span aria-hidden="true">${p.feita ? "☑" : "☐"}</span><span class="${p.feita ? "plan_parte_feita" : ""}">${plan_esc(p.nome)}</span></button></li>`).join("")}</ul>
+  ${plan_aosPoucos(t) ? `<p class="plan_agora_parei">${plan_partes(t).length - plan_faltam(t).length} de ${plan_partes(t).length} partes prontas no total</p>` : ""}`;
+}
+// Marca ou desmarca uma parte. Ao marcar a última, a tarefa inteira fica feita.
+// Se a tarefa é aos poucos, ao completar as partes de hoje o dia já conta como feito.
+function plan_alternarParte(agendaId, i) {
+  const a = plan_dados.agenda.find(x => x.id === agendaId), t = plan_tarefa(a.tarefa_id);
+  const partes = plan_partes(t).map((p, n) => n !== i ? p : { nome: p.nome, feita: !p.feita, ...(p.feita ? {} : { agenda: a.id }) });
+  if (partes.every(p => p.feita)) return plan_fiz(agendaId);
+  const depois = { ...t, partes };
+  const completouHoje = plan_aosPoucos(t) && partes[i].feita && plan_partesDoDia(a, depois).every(p => p.feita);
+  plan_acao(async () => {
+    const antes = plan_antes(agendaId);
+    if (completouHoje) {
+      const registro = await plan_registrar(agendaId, { resultado: "fiz_parte", onde_parei: plan_proximoPasso(depois) }, { partes });
+      plan_desenhar();
+      plan_folhaTempo(registro.id, () => plan_desfazerRegistro(registro, antes));
+      return;
+    }
+    await plan_gravar("plan_tarefas", t.id, { partes });
+    plan_estado.foco = agendaId;
+    plan_desenhar();
+  });
+}
+// Guarda o que já foi feito; o resto volta amanhã
+function plan_pareiAqui(agendaId) {
+  const t = plan_tarefa(plan_dados.agenda.find(a => a.id === agendaId).tarefa_id);
+  if (!plan_partes(t).some(p => p.feita && (!plan_aosPoucos(t) || p.agenda === agendaId))) return plan_folhaNaoFiz(agendaId);
+  plan_acao(async () => {
+    const antes = plan_antes(agendaId);
+    const registro = await plan_registrar(agendaId, { resultado: "fiz_parte", onde_parei: plan_proximoPasso(t) });
+    plan_desenhar();
+    plan_avisar(plan_aosPoucos(t) ? "Guardado. Amanhã continua daqui" : `Guardado. Amanhã ${plan_textoFaltam(t)}`, () => plan_desfazerRegistro(registro, antes));
+  });
 }
 function plan_linhaAgenda(a) {
   return `<button class="plan_cartao plan_item" onclick="plan_estado.foco='${a.id}'; plan_desenhar(); window.scrollTo(0,0)">
@@ -749,8 +857,8 @@ function plan_linhaAgenda(a) {
 function plan_telaHoje() {
   const dias = plan_estado.hojeDia, data = plan_dataEm(dias);
   const abertas = plan_agendaAberta(data);
-  const atrasadas = dias === 0 ? plan_dados.agenda.filter(a => a.situacao === "aceita" && a.dia < data && plan_tarefa(a.tarefa_id)) : [];
-  const foco = [...abertas, ...atrasadas].find(a => a.id === plan_estado.foco) || abertas[0];
+  const atrasadas = dias === 0 ? plan_atrasadas() : [];
+  const foco = [...abertas, ...atrasadas].find(a => a.id === plan_estado.foco) || abertas[0] || atrasadas[0];
   const depois = abertas.filter(a => a !== foco), semRegistro = atrasadas.filter(a => a !== foco);
   const p = plan_proposta = plan_montarDia(dias);
   const feitas = dias === 0 ? plan_dados.registros.filter(x => !x.anulado_em && x.resultado !== "nao_fiz"
@@ -772,6 +880,7 @@ function plan_telaHoje() {
       `<button class="plan_chip ${d === dias ? "plan_escolhido" : ""}" aria-pressed="${d === dias}" onclick="plan_verDia(${d})">${n}, ${plan_dataCurta(plan_dataEm(d))}</button>`).join("")}</div>
     ${foco ? plan_cartaoAgora(foco) : ""}
     ${depois.length ? `<h2 class="plan_titulo_secao">Também combinado</h2>${depois.map(plan_linhaAgenda).join("")}` : ""}
+    ${semRegistro.length ? `<h2 class="plan_titulo_secao">Pendente de outro dia</h2>${semRegistro.map(plan_linhaAgenda).join("")}` : ""}
     ${p.itens.length ? `<h2 class="plan_titulo_secao">Minha proposta para ${nomeDia}</h2>
       ${p.itens.map(i => `<div class="plan_cartao plan_item">
         <span class="plan_item_hora">${plan_paraHora(i.hora)}</span>
@@ -784,10 +893,9 @@ function plan_telaHoje() {
     ${vazio}
     ${p.vagas <= 0 && !p.itens.length && p.sobra ? `<button class="plan_botao plan_botao_contorno plan_botao_largo" onclick="plan_estado.extras++; plan_desenhar()">Me dá mais uma</button>` : ""}
     ${p.naoCoube.length && (foco || p.itens.length) ? `<p class="plan_suave">Não coube no tempo livre: ${p.naoCoube.map(t => `${plan_esc(t.nome)} (${plan_textoMinutos(t.minutos_estimados)})`).join(", ")}.</p>` : ""}
-    ${semRegistro.length ? `<h2 class="plan_titulo_secao">Ficou sem registro</h2>${semRegistro.map(plan_linhaAgenda).join("")}` : ""}
     ${feitas.length ? `<h2 class="plan_titulo_secao">Feito hoje</h2>${feitas.map(x => `
       <button class="plan_cartao plan_item" onclick="plan_folhaTempo('${x.id}')">
-        <span class="plan_item_texto">✓ ${plan_esc(plan_tarefa(x.tarefa_id).nome)}${x.resultado === "fiz_parte" ? " (parte)" : ""}</span>
+        <span class="plan_item_texto">✓ ${plan_esc(plan_tarefa(x.tarefa_id).nome)}${x.resultado !== "fiz_parte" ? "" : plan_aosPoucos(plan_tarefa(x.tarefa_id)) ? " (as de hoje)" : " (parte)"}</span>
         <span class="plan_suave">${x.minutos_reais ? plan_textoMinutos(x.minutos_reais) : "pôr o tempo"}</span></button>`).join("")}` : ""}`;
 }
 function plan_trocar(tarefaId) { plan_estado.recusadas.push(tarefaId); plan_desenhar(); }
@@ -832,7 +940,7 @@ function plan_desfazerRegistro(registro, tarefaAntes, agendaNova = null) {
 }
 function plan_antes(agendaId) {
   const t = plan_tarefa(plan_dados.agenda.find(a => a.id === agendaId).tarefa_id);
-  return { onde_parei: t.onde_parei, concluida_em: t.concluida_em };
+  return { onde_parei: t.onde_parei, concluida_em: t.concluida_em, partes: plan_partes(t) };
 }
 
 // FIZ: guarda na hora, com 1 toque. O tempo é perguntado depois, e dá para pular.
@@ -840,8 +948,10 @@ function plan_fiz(agendaId) {
   plan_acao(async () => {
     const antes = plan_antes(agendaId);
     const t = plan_tarefa(plan_dados.agenda.find(a => a.id === agendaId).tarefa_id);
-    const registro = await plan_registrar(agendaId, { resultado: "fiz" },
-      t.repeticao === "uma_vez" ? { concluida_em: new Date().toISOString() } : null);
+    const mudar = {};
+    if (t.repeticao === "uma_vez") mudar.concluida_em = new Date().toISOString();
+    if (plan_partes(t).length) mudar.partes = plan_partes(t).map(p => ({ nome: p.nome, feita: false })); // zera para a próxima vez
+    const registro = await plan_registrar(agendaId, { resultado: "fiz" }, Object.keys(mudar).length ? mudar : null);
     plan_desenhar();
     plan_folhaTempo(registro.id, () => plan_desfazerRegistro(registro, antes));
   });
@@ -851,7 +961,7 @@ function plan_folhaTempo(registroId, desfazer = null) {
   const x = plan_dados.registros.find(y => y.id === registroId);
   plan_aoDesfazerFolha = desfazer;
   plan_abrirFolha(`
-    <h2>${desfazer ? "Feito! 🎉 " : ""}Quanto tempo levou ${plan_esc(plan_tarefa(x.tarefa_id).nome)}?</h2>
+    <h2>${!desfazer ? "" : x.resultado === "fiz_parte" ? "Feito por hoje! 🎉 " : "Feito! 🎉 "}Quanto tempo levou ${plan_esc(plan_tarefa(x.tarefa_id).nome)}?</h2>
     <div class="plan_chips">${[5, 15, 25, 45, 60, 90, 120, 180].map(m =>
       `<button class="plan_chip ${x.minutos_reais === m ? "plan_escolhido" : ""}" onclick="plan_guardarTempo('${x.id}',${m})">${plan_textoMinutos(m)}</button>`).join("")}</div>
     <div class="plan_grupo_botoes">
@@ -930,7 +1040,7 @@ function plan_marcar(tarefaId, agendaId, dia, hora) {
   plan_acao(async () => {
     const velha = plan_dados.agenda.find(a => a.id === agendaId);
     const nova = await plan_gravar("plan_agenda", null, {
-      tarefa_id: tarefaId, dia, hora, minutos: velha ? velha.minutos : plan_tarefa(tarefaId).minutos_estimados,
+      tarefa_id: tarefaId, dia, hora, minutos: velha ? velha.minutos : plan_minutosQueFaltam(plan_tarefa(tarefaId)),
       situacao: "aceita", adiada_de: velha ? velha.id : null
     });
     let desfazer = () => plan_acao(async () => {
@@ -980,9 +1090,9 @@ function plan_cartaoTarefa(t) {
   return `
     <button class="plan_cartao" onclick="plan_abrirTarefa('${t.id}')">
       <strong>${plan_esc(t.nome)}</strong>
-      <span class="plan_passo">👉 ${plan_esc(t.primeiro_passo)}</span>
+      <span class="plan_passo">👉 ${plan_esc(plan_proximoPasso(t))}</span>
       ${t.onde_parei ? `<span class="plan_passo">📍 Parei em: ${plan_esc(t.onde_parei)}</span>` : ""}
-      <span class="plan_detalhes">${plan_CATEGORIAS[t.categoria]} · ${plan_textoMinutos(t.minutos_estimados)} · ${plan_textoRepeticao(t)}${prazo}</span>
+      <span class="plan_detalhes">${plan_CATEGORIAS[t.categoria]} · ${plan_partes(t).length ? `${plan_partes(t).length - plan_faltam(t).length} de ${plan_partes(t).length} partes · ` : ""}${plan_textoMinutos(t.minutos_estimados)} · ${plan_textoRepeticao(t)}${prazo}</span>
     </button>`;
 }
 function plan_telaTarefas() {
@@ -1019,9 +1129,11 @@ let plan_rascunho = {};
 function plan_abrirTarefa(id = null) {
   const t = plan_dados.tarefas.find(x => x.id === id);
   plan_rascunho = t
-    ? { ...t, onde_parei: t.onde_parei || "", dias_semana: [...(t.dias_semana || [])], vezes_por_semana: t.vezes_por_semana || 3, prazo: t.prazo || "" }
+    ? { ...t, onde_parei: t.onde_parei || "", dias_semana: [...(t.dias_semana || [])], vezes_por_semana: t.vezes_por_semana || 3, prazo: t.prazo || "",
+        partes: plan_partes(t).map(p => ({ ...p })), dividir: plan_partes(t).length > 0, mexeuPartes: true, partes_por_dia: t.partes_por_dia || 0 }
     : { id: null, nome: "", primeiro_passo: "", onde_parei: "", categoria: "outro", prioridade: 2, minutos_estimados: 25,
-        energia: "normal", repeticao: "uma_vez", dias_semana: [], vezes_por_semana: 3, periodo_preferido: "qualquer", prazo: "", no_celular: false };
+        energia: "normal", repeticao: "uma_vez", dias_semana: [], vezes_por_semana: 3, periodo_preferido: "qualquer", prazo: "", no_celular: false,
+        partes: [], dividir: false, mexeuPartes: false, partes_por_dia: 0 };
   plan_estado.mais = !!t;
   plan_ir("tarefa");
 }
@@ -1053,11 +1165,142 @@ function plan_mostrarErro(texto) {
   lugar.scrollIntoView({ block: "center" });
 }
 
+/* ----- Sugestões de primeiro passo -----
+   O app procura estas palavras no nome da tarefa e mostra os passos.
+   Para mudar ou acrescentar, edite esta lista: [palavras, categoria, passos].
+   Vale a primeira linha que combinar, então as mais específicas vêm antes. */
+const plan_SUGESTOES = [
+  [["banheiro", "vaso"], "casa", ["Jogar produto no vaso", "Pegar o balde e o sabão", "Tirar o tapete do banheiro"]],
+  [["marmita"], "casa", ["Tirar a carne do congelador", "Separar os potes", "Colocar o arroz para cozinhar"]],
+  [["louca", "pia"], "casa", ["Abrir a torneira e lavar um copo", "Guardar a louça que já está seca", "Colocar as panelas de molho"]],
+  [["roupa", "roupas", "guarda-roupa"], "casa", ["Juntar as roupas em um cesto", "Colocar as roupas na máquina", "Dobrar uma peça"]],
+  [["quarto", "cama"], "casa", ["Esticar o lençol", "Recolher as roupas do chão", "Abrir a janela"]],
+  [["sala", "sofa"], "casa", ["Recolher o que está no sofá", "Levar os copos para a cozinha", "Dobrar a manta"]],
+  [["cozinha", "fogao", "geladeira"], "casa", ["Tirar tudo de cima da bancada", "Passar um pano no fogão", "Jogar fora o que venceu"]],
+  [["chao", "varrer", "faxina", "aspirar"], "casa", ["Pegar a vassoura", "Tirar as cadeiras do caminho", "Varrer só um cômodo"]],
+  [["lixo"], "casa", ["Amarrar o saco da cozinha", "Juntar o lixo do banheiro"]],
+  [["ingles"], "estudo", ["Abrir a apostila onde parei", "Colocar o fone e ouvir 1 áudio", "Ler 1 frase em voz alta"]],
+  [["obi"], "estudo", ["Abrir o caderno onde parei", "Reler a última anotação", "Separar o material na mesa"]],
+  [["estudar", "estudo", "prova", "licao", "exercicio"], "estudo", ["Abrir o material onde parei", "Ler só o primeiro parágrafo", "Fazer só o primeiro exercício"]],
+  [["livro", "ler", "leitura", "pdf"], "lazer", ["Abrir na página onde parei", "Ler só 1 página"]],
+  [["serie", "filme", "episodio", "drama"], "lazer", ["Abrir o aplicativo e dar play", "Escolher o que assistir"]],
+  [["costura", "costurar", "bordar"], "criar", ["Ligar a máquina", "Separar o tecido e a linha", "Limpar a mesa"]],
+  [["descansar", "descanso", "dormir"], "descanso", ["Deixar o celular longe", "Deitar e fechar os olhos"]],
+  [["ligar", "marcar", "consulta", "medico", "dentista"], "", ["Procurar o número do telefone", "Abrir a agenda e ver os dias livres"]],
+  [["comprar", "mercado", "compras"], "", ["Anotar 3 itens que faltam", "Olhar o que já tem no armário"]],
+  [["pagar", "conta", "boleto"], "", ["Abrir o aplicativo do banco", "Pegar o boleto"]],
+  [["exercitar", "caminhar", "caminhada", "academia", "treino"], "", ["Colocar o tênis", "Encher a garrafa de água"]],
+  [["limpar", "lavar", "arrumar", "organizar"], "casa", ["Pegar um pano e o produto", "Guardar 5 coisas fora do lugar", "Começar por um cantinho só"]]
+];
+// Tarefas que se dividem em partes. O app manda fazer uma de cada vez, nesta ordem.
+const plan_PARTES_PRONTAS = [
+  [["banheiro"], ["Lavar o vaso", "Lavar o box", "Lavar a pia", "Limpar o espelho", "Limpar os pisos da parede", "Limpar o chão"]],
+  [["quarto"], ["Arrumar a cama", "Guardar as roupas", "Tirar o que está fora do lugar", "Tirar o pó", "Limpar o chão"]],
+  [["sala"], ["Tirar o que está fora do lugar", "Arrumar o sofá", "Tirar o pó", "Limpar o chão"]],
+  [["cozinha"], ["Lavar a louça", "Limpar o fogão", "Limpar a bancada", "Limpar a pia", "Limpar o chão"]]
+];
+const plan_SUGESTOES_GERAIS = ["Separar o que vou usar", "Fazer só os primeiros 2 minutos"];
+
+// "Lavar a Louça" vira ["lavar", "a", "louca"]: sem acento e sem maiúscula
+function plan_palavras(texto) {
+  return texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().split(/[^a-z0-9-]+/).filter(Boolean);
+}
+function plan_regraSugestao() {
+  const palavras = plan_palavras(plan_rascunho.nome);
+  return plan_SUGESTOES.find(([chaves]) => chaves.some(c => palavras.includes(c) || palavras.includes(c + "s")));
+}
+function plan_htmlSugestoes() {
+  const r = plan_rascunho;
+  if (r.nome.trim().length < 3) return "";
+  const regra = plan_regraSugestao();
+  const passos = regra ? regra[2] : plan_SUGESTOES_GERAIS;
+  // Se você já escreveu o seu próprio passo, as sugestões saem do caminho
+  if (r.primeiro_passo.trim() && !passos.includes(r.primeiro_passo)) return "";
+  return `<div class="plan_chips plan_sugestoes">${passos.map(p =>
+    `<button type="button" class="plan_chip ${p === r.primeiro_passo ? "plan_escolhido" : ""}" aria-pressed="${p === r.primeiro_passo}" onclick="plan_usarSugestao(this.textContent)">${plan_esc(p)}</button>`).join("")}</div>`;
+}
+function plan_mostrarSugestoes() {
+  const lugar = document.getElementById("plan_sugestoes");
+  if (lugar) lugar.innerHTML = plan_htmlSugestoes();
+}
+function plan_usarSugestao(passo) {
+  const r = plan_rascunho, regra = plan_regraSugestao();
+  r.primeiro_passo = passo;
+  if (!r.id && r.categoria === "outro" && regra && regra[1]) r.categoria = regra[1]; // já acerta a categoria
+  plan_desenhar();
+}
+
+/* ----- Partes no formulário ----- */
+function plan_partesProntas() {
+  const palavras = plan_palavras(plan_rascunho.nome);
+  const achou = plan_PARTES_PRONTAS.find(([chaves]) => chaves.some(c => palavras.includes(c)));
+  return achou ? achou[1].map(nome => ({ nome, feita: false })) : [];
+}
+function plan_aoDigitar(campo) {
+  const r = plan_rascunho;
+  if (campo === "nome" && !r.mexeuPartes && document.getElementById("plan_passos")) {
+    r.partes = plan_partesProntas(); // tarefa nova: a lista já vem junto com o nome
+    if (r.partes.length && r.categoria === "outro") r.categoria = "casa";
+    const achou = r.partes.length > 0;
+    if (achou !== r.dividir) { // sugestão para limpezas grandes: 1h no total, 1 vez por semana, 2 partes por dia
+      Object.assign(r, achou ? { minutos_estimados: 60, repeticao: "vezes_por_semana", vezes_por_semana: 1, partes_por_dia: 2 }
+        : { minutos_estimados: 25, repeticao: "uma_vez", vezes_por_semana: 3, partes_por_dia: 0 });
+      r.dividir = achou;
+      plan_desenhar();
+      const nome = document.querySelector("#plan_tela input"); // volta o cursor para o nome
+      nome.focus(); nome.setSelectionRange(nome.value.length, nome.value.length);
+      return;
+    }
+    plan_mostrarPassos();
+  } else plan_mostrarSugestoes();
+}
+function plan_mostrarPassos() { document.getElementById("plan_passos").innerHTML = plan_htmlPassos(); }
+function plan_htmlPassos() {
+  const r = plan_rascunho;
+  if (!r.dividir) return `
+    ${plan_campoTexto("primeiro_passo", "Qual o primeiro passo, bem pequeno?", "Abrir a apostila na pág. 34")}
+    <div id="plan_sugestoes">${plan_htmlSugestoes()}</div>
+    <button type="button" class="plan_voltar" onclick="plan_dividir(true)">Dividir em partes</button>`;
+  return `<fieldset class="plan_campo"><legend>Partes: o app manda uma de cada vez, nesta ordem</legend>
+    ${r.partes.map((p, i) => `<div class="plan_parte_linha"><span>${i + 1}. ${plan_esc(p.nome)}</span>
+      ${i ? `<button type="button" aria-label="Subir ${plan_esc(p.nome)}" onclick="plan_subirParte(${i})">↑</button>` : ""}
+      <button type="button" aria-label="Tirar ${plan_esc(p.nome)}" onclick="plan_tirarParte(${i})">✕</button></div>`).join("")}
+    <div class="plan_parte_nova">
+      <input class="plan_entrada" id="plan_parte_nova" aria-label="Nova parte" placeholder="Outra parte"
+        value="${plan_esc(r.parteNova)}" oninput="plan_rascunho.parteNova = this.value"
+        onkeydown="if(event.key==='Enter'){event.preventDefault();plan_acrescentarParte(true)}">
+      <button type="button" class="plan_botao plan_botao_contorno" onclick="plan_acrescentarParte(true)">Pôr</button></div>
+    ${plan_campoChips("partes_por_dia", "Quantas partes por dia?", { 1: "1", 2: "2", 3: "3", 4: "4", 0: "Todas" })}
+    <button type="button" class="plan_voltar" onclick="plan_dividir(false)">Não dividir em partes</button></fieldset>`;
+}
+function plan_dividir(sim) {
+  const r = plan_rascunho;
+  r.dividir = sim; r.mexeuPartes = true;
+  if (sim && !r.partes.length) { r.partes = plan_partesProntas(); r.partes_por_dia = r.partes.length ? 2 : 0; }
+  plan_mostrarPassos();
+}
+function plan_acrescentarParte(focar = false) {
+  const nome = (plan_rascunho.parteNova || "").trim();
+  if (!nome) return;
+  plan_rascunho.parteNova = "";
+  plan_rascunho.partes.push({ nome, feita: false });
+  plan_rascunho.mexeuPartes = true;
+  plan_mostrarPassos();
+  if (focar) document.getElementById("plan_parte_nova").focus();
+}
+function plan_tirarParte(i) { plan_rascunho.partes.splice(i, 1); plan_rascunho.mexeuPartes = true; plan_mostrarPassos(); }
+function plan_subirParte(i) {
+  const p = plan_rascunho.partes;
+  [p[i - 1], p[i]] = [p[i], p[i - 1]];
+  plan_rascunho.mexeuPartes = true;
+  plan_mostrarPassos();
+}
+
 // Peças dos formulários
 function plan_campoTexto(campo, rotulo, exemplo = "", tipo = "text") {
   return `<label class="plan_campo"><span>${rotulo}</span>
     <input class="plan_entrada" type="${tipo}" value="${plan_esc(plan_rascunho[campo])}" placeholder="${plan_esc(exemplo)}"
-      oninput="plan_rascunho.${campo} = this.value"></label>`;
+      oninput="plan_rascunho.${campo} = this.value; plan_aoDigitar('${campo}')"></label>`;
 }
 function plan_campoChips(campo, rotulo, opcoes) {
   return `<fieldset class="plan_campo"><legend>${rotulo}</legend><div class="plan_chips">
@@ -1088,7 +1331,7 @@ function plan_telaTarefa() {
     <button class="plan_voltar" onclick="plan_ir('tarefas')">‹ Voltar</button>
     <form class="plan_cartao" onsubmit="event.preventDefault(); plan_salvarTarefa()">
       ${plan_campoTexto("nome", "O que é?", "Estudar inglês")}
-      ${plan_campoTexto("primeiro_passo", "Qual o primeiro passo, bem pequeno?", "Abrir a apostila na pág. 34")}
+      <div id="plan_passos">${plan_htmlPassos()}</div>
       <details class="plan_mais" ${plan_estado.mais ? "open" : ""} ontoggle="plan_estado.mais = this.open">
         <summary>Mais detalhes (pode pular)</summary>
         ${plan_campoTexto("onde_parei", "Onde parei", "Exercício 3")}

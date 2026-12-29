@@ -195,6 +195,7 @@ details.plan_mais > summary { cursor: pointer; color: var(--plan_azul); font-wei
 .plan_item { display: flex; align-items: center; gap: 12px; }
 .plan_item_hora { flex: none; width: 48px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .plan_item_texto { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.plan_item_botoes { flex: none; display: grid; gap: 8px; }
 .plan_motivo { display: block; font-size: 14px; font-weight: 600; color: var(--plan_azul); }
 .plan_agora_botoes .plan_botao_largo { grid-column: 1 / -1; }
 .plan_partes { list-style: none; margin: 12px 0 0; padding: 0; }
@@ -1169,7 +1170,9 @@ function plan_telaHoje() {
         <span class="plan_item_texto"><strong>${plan_esc(plan_nome(i.tarefa))}</strong>
           <span class="plan_suave" style="display:block">${plan_textoMinutos(i.minutos)}</span>
           ${i.motivo ? `<span class="plan_motivo">${plan_esc(i.motivo)}</span>` : ""}</span>
-        <button class="plan_botao plan_botao_contorno plan_botao_pequeno" aria-label="Trocar ${plan_esc(plan_nome(i.tarefa))}" onclick="plan_trocar('${i.tarefa.id}')">Trocar</button></div>`).join("")}
+        <span class="plan_item_botoes">
+          ${p.itens.length > 1 ? `<button class="plan_botao plan_botao_pequeno" aria-label="Aceitar ${plan_esc(plan_nome(i.tarefa))}" onclick="plan_aceitar('${i.tarefa.id}')">Aceitar</button>` : ""}
+          <button class="plan_botao plan_botao_contorno plan_botao_pequeno" aria-label="Trocar ${plan_esc(plan_nome(i.tarefa))}" onclick="plan_trocar('${i.tarefa.id}')">Trocar</button></span></div>`).join("")}
       <button class="plan_botao plan_botao_largo" onclick="plan_aceitar()">${p.itens.length === 1 ? "Aceitar" : `Aceitar as ${p.itens.length}`}</button>` : ""}
     ${plan_estado.recusadas.length ? `<button class="plan_voltar" onclick="plan_estado.recusadas=[]; plan_desenhar()">Trazer de volta as que troquei</button>` : ""}
     ${vazio}
@@ -1181,8 +1184,10 @@ function plan_telaHoje() {
         <span class="plan_suave">${x.minutos_reais ? plan_textoMinutos(x.minutos_reais) : "pôr o tempo"}</span></button>`).join("")}` : ""}`;
 }
 function plan_trocar(tarefaId) { plan_estado.recusadas.push(tarefaId); plan_desenhar(); }
-function plan_aceitar() {
-  const { data, itens } = plan_proposta;
+// Sem id: aceita todas. Com id: só aquela; as outras continuam como proposta, sem gravar nada
+function plan_aceitar(tarefaId = null) {
+  const { data } = plan_proposta, itens = plan_proposta.itens.filter(i => !tarefaId || i.tarefa.id === tarefaId);
+  if (!itens.length) return;
   plan_acao(async () => {
     if (itens.some(i => i.tarefa.id === "costura")) {
       const criada = await plan_garantirCostura();

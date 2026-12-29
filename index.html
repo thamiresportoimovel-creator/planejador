@@ -240,6 +240,9 @@ textarea.plan_entrada { min-height: 120px; resize: vertical; }
 .plan_setas { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 14px 0; }
 .plan_setas button { min-width: 48px; }
 .plan_setas button:disabled { opacity: .3; }
+/* Lista de mercado */
+.plan_mercado_linha { display: flex; align-items: center; gap: 10px; padding: 6px 12px 6px 16px; }
+.plan_mercado_linha .plan_botao { flex: none; }
 /* Modo foco: só a tarefa, mais nada */
 body.plan_em_foco { background: #1E3A8A; }
 body.plan_em_foco .plan_topo { display: none; }
@@ -349,8 +352,8 @@ const plan_DIAS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"]; // 0 = dom
    Cada mudança é gravada primeiro no armário; só depois que
    ele confirma, a mesa é atualizada.
    ========================================================= */
-const plan_dados = { tarefas: [], horarios: [], agenda: [], registros: [], costura: [], costuraFalhou: false, estudo: [], estudoFalhou: false, compras: [], comprasFalhou: false, receitas: [], cardapio: [], cozinhas: [], marmitasFalhou: false, leituras: [], leiturasFalhou: false, dias: [], diasFalhou: false, historico: null, sugestoes: [] };
-const plan_LISTA_DA_TABELA = { plan_tarefas: "tarefas", plan_horarios_fixos: "horarios", plan_agenda: "agenda", plan_registros: "registros", plan_compras: "compras", plan_receitas: "receitas", plan_cardapio: "cardapio", plan_leituras: "leituras", plan_dias: "dias" };
+const plan_dados = { tarefas: [], horarios: [], agenda: [], registros: [], costura: [], costuraFalhou: false, estudo: [], estudoFalhou: false, compras: [], comprasFalhou: false, mercado: [], mercadoFalhou: false, receitas: [], cardapio: [], cozinhas: [], marmitasFalhou: false, leituras: [], leiturasFalhou: false, dias: [], diasFalhou: false, historico: null, sugestoes: [] };
+const plan_LISTA_DA_TABELA = { plan_tarefas: "tarefas", plan_horarios_fixos: "horarios", plan_agenda: "agenda", plan_registros: "registros", plan_compras: "compras", plan_receitas: "receitas", plan_cardapio: "cardapio", plan_leituras: "leituras", plan_dias: "dias", plan_mercado: "mercado" };
 
 async function plan_executar(consulta) {
   const { data, error } = await consulta;
@@ -358,7 +361,7 @@ async function plan_executar(consulta) {
   return data;
 }
 async function plan_carregarTudo() {
-  const costura = Promise.all([plan_lerCostura(), plan_lerEstudo(), plan_lerSugestoes(), plan_lerCompras(), plan_lerMarmitas(), plan_lerLeituras(), plan_lerDias()]);
+  const costura = Promise.all([plan_lerCostura(), plan_lerEstudo(), plan_lerSugestoes(), plan_lerCompras(), plan_lerMarmitas(), plan_lerLeituras(), plan_lerDias(), plan_lerMercado()]);
   const [tarefas, horarios, agenda, registros] = await Promise.all([
     plan_executar(plan_banco.from("plan_tarefas").select("*").order("criado_em")),
     plan_executar(plan_banco.from("plan_horarios_fixos").select("*").order("inicio")),
@@ -397,6 +400,12 @@ async function plan_lerMarmitas() {
     console.error("[plan] marmitas:", erro);
     plan_dados.marmitasFalhou = true;
   }
+}
+async function plan_lerMercado() {
+  try {
+    plan_dados.mercado = await plan_executar(plan_banco.from("plan_mercado").select("*").order("ordem"));
+    plan_dados.mercadoFalhou = false;
+  } catch (erro) { console.error("[plan] mercado:", erro); plan_dados.mercadoFalhou = true; }
 }
 async function plan_lerDias() {
   try {
@@ -624,8 +633,8 @@ function plan_encerrarPausa(id) {
 
 // Arquivar = guardar no armário. Nada é apagado: a ficha só ganha a data
 // em que foi arquivada. Restaurar é esvaziar essa data.
-const plan_CAMPO_ARQUIVO = { plan_tarefas: "arquivada_em", plan_horarios_fixos: "arquivado_em", plan_compras: "arquivado_em", plan_receitas: "arquivada_em", plan_leituras: "arquivada_em" };
-const plan_TELA_DA_TABELA = { plan_tarefas: "tarefas", plan_horarios_fixos: "semana", plan_compras: "compras", plan_receitas: "marmitas", plan_leituras: "leituras" };
+const plan_CAMPO_ARQUIVO = { plan_tarefas: "arquivada_em", plan_horarios_fixos: "arquivado_em", plan_compras: "arquivado_em", plan_receitas: "arquivada_em", plan_leituras: "arquivada_em", plan_mercado: "arquivado_em" };
+const plan_TELA_DA_TABELA = { plan_tarefas: "tarefas", plan_horarios_fixos: "semana", plan_compras: "compras", plan_receitas: "marmitas", plan_leituras: "leituras", plan_mercado: "mercado" };
 function plan_arquivar(tabela, id, arquivar) {
   plan_acao(async () => {
     const ficha = await plan_gravar(tabela, id, { [plan_CAMPO_ARQUIVO[tabela]]: arquivar ? new Date().toISOString() : null });
@@ -638,7 +647,7 @@ function plan_arquivar(tabela, id, arquivar) {
 /* =========================================================
    5. NAVEGAÇÃO ENTRE TELAS
    ========================================================= */
-const plan_estado = { tela: "carregando", dia: 0, hojeDia: 0, foco: null, recusadas: [], extras: 0, encomenda: null, semana: 0, abaRelatorio: "semana", buscaLeitura: "", tipoLeitura: "todos", tempo: 0, energia: "", agoraRecusadas: [], descansando: false, revelado: "", compra: { nome: "", urgencia: "preciso", tipo: "dia_a_dia" }, email: "", mensagem: "", mais: false };
+const plan_estado = { tela: "carregando", dia: 0, hojeDia: 0, foco: null, recusadas: [], extras: 0, encomenda: null, semana: 0, abaRelatorio: "semana", buscaLeitura: "", tipoLeitura: "todos", tempo: 0, energia: "", agoraRecusadas: [], descansando: false, revelado: "", compra: { nome: "", urgencia: "preciso", tipo: "mercado" }, filtroCompra: "todos", itemMercado: "", colar: "", email: "", mensagem: "", mais: false };
 const plan_TELAS_SEM_BARRA = ["login", "carregando", "erro", "foco"];
 
 function plan_ir(tela) {
@@ -654,7 +663,8 @@ function plan_desenhar() {
     semana: plan_telaSemana, horario: plan_telaHorario, pausa: plan_telaPausa,
     compras: plan_telaCompras, compra: plan_telaCompra, mais: plan_telaMais,
     marmitas: plan_telaMarmitas, receita: plan_telaReceita, cardapio: plan_telaCardapio,
-    leituras: plan_telaLeituras, leitura: plan_telaLeitura, importar: plan_telaImportar, relatorio: plan_telaRelatorio
+    leituras: plan_telaLeituras, leitura: plan_telaLeitura, importar: plan_telaImportar, relatorio: plan_telaRelatorio,
+    mercado: plan_telaMercado, itemMercado: plan_telaItemMercado, colarMercado: plan_telaColarMercado
   };
   // Se a tarefa do foco já foi encerrada (aqui ou em outro aparelho), volta ao Hoje
   if (plan_estado.tela === "foco" && !plan_agendaDoFoco()) { plan_estado.tela = "hoje"; plan_soltarTela(); }
@@ -665,7 +675,7 @@ function plan_desenhar() {
   document.getElementById("plan_nav_hoje").classList.toggle("plan_ativo", tela === "hoje");
   document.getElementById("plan_nav_agora").classList.toggle("plan_ativo", tela === "agora");
   document.getElementById("plan_nav_tarefas").classList.toggle("plan_ativo", ["tarefas", "tarefa", "estudo"].includes(tela));
-  document.getElementById("plan_nav_compras").classList.toggle("plan_ativo", ["compras", "compra"].includes(tela));
+  document.getElementById("plan_nav_compras").classList.toggle("plan_ativo", ["compras", "compra", "mercado", "itemMercado", "colarMercado"].includes(tela));
   document.getElementById("plan_nav_mais").classList.toggle("plan_ativo", ["mais", "semana", "horario", "pausa", "marmitas", "receita", "cardapio", "leituras", "leitura", "importar", "relatorio"].includes(tela));
 }
 
@@ -709,7 +719,7 @@ async function plan_entrar() {
 async function plan_sair() {
   // "local" = sai só neste aparelho (os outros continuam conectados)
   try { await plan_banco.auth.signOut({ scope: "local" }); } catch (e) { /* segue para a tela de entrar */ }
-  Object.assign(plan_dados, { tarefas: [], horarios: [], agenda: [], registros: [], costura: [], costuraFalhou: false, estudo: [], estudoFalhou: false, compras: [], comprasFalhou: false, receitas: [], cardapio: [], cozinhas: [], marmitasFalhou: false, leituras: [], leiturasFalhou: false, dias: [], diasFalhou: false, historico: null, sugestoes: [] });
+  Object.assign(plan_dados, { tarefas: [], horarios: [], agenda: [], registros: [], costura: [], costuraFalhou: false, estudo: [], estudoFalhou: false, compras: [], comprasFalhou: false, mercado: [], mercadoFalhou: false, receitas: [], cardapio: [], cozinhas: [], marmitasFalhou: false, leituras: [], leiturasFalhou: false, dias: [], diasFalhou: false, historico: null, sugestoes: [] });
   plan_fecharFolha();
   plan_ir("login");
 }
@@ -1990,8 +2000,7 @@ function plan_salvarEstudo() {
    círculo marca como comprado; nada é apagado.
    ========================================================= */
 const plan_URGENCIAS = { urgente: "Urgente", preciso: "Preciso", quero: "Quero" };
-const plan_TIPOS_COMPRA = { dia_a_dia: "Dia a dia", casa: "Casa", pessoal: "Pessoal", livro: "Livro" };
-const plan_ORIGENS_COMPRA = { marmita: "das marmitas", leitura: "das leituras" };
+const plan_TIPOS_COMPRA = { mercado: "Mercado", farmacia: "Farmácia", loja: "Loja ou internet", livro: "Livro" }; // onde você compra
 
 function plan_faltaComprar(urgencia) {
   return plan_dados.compras.filter(c => !c.comprado_em && !c.arquivado_em && (!urgencia || c.urgencia === urgencia));
@@ -2004,30 +2013,40 @@ function plan_avisoCompras() {
     <strong>🛒 ${urgentes.length === 1 ? "1 compra urgente" : `${urgentes.length} compras urgentes`}</strong>
     <span class="plan_detalhes">${plan_esc(urgentes.slice(0, 3).map(c => c.nome).join(", "))}${urgentes.length > 3 ? "…" : ""}</span></button>`;
 }
+// "3 para as marmitas + casa": a parte das receitas e a do dia a dia, na mesma linha
+function plan_textoMarmita(c) {
+  if (c.marmita_qtd === null || c.marmita_qtd === undefined) return "";
+  return `${c.marmita_qtd ? `${c.marmita_qtd} ` : ""}para as marmitas${c.para_casa ? " + casa" : ""}`;
+}
 function plan_linhaCompra(c) {
   return `<div class="plan_cartao plan_compra ${c.urgencia === "urgente" ? "plan_compra_urgente" : ""}">
     <button class="plan_compra_marcar" aria-label="Comprei ${plan_esc(c.nome)}" onclick="plan_comprei('${c.id}')"><span></span></button>
     <button class="plan_compra_nome" onclick="plan_abrirCompra('${c.id}')">${plan_esc(c.nome)}
-      <span class="plan_suave" style="display:block">${plan_TIPOS_COMPRA[c.tipo]}${plan_ORIGENS_COMPRA[c.origem] ? ` · ${plan_ORIGENS_COMPRA[c.origem]}` : ""}</span></button></div>`;
+      <span class="plan_suave" style="display:block">${plan_TIPOS_COMPRA[c.tipo]}${plan_textoMarmita(c) ? ` · ${plan_esc(plan_textoMarmita(c))}` : ""}${c.origem === "leitura" ? " · das leituras" : ""}</span></button></div>`;
 }
 function plan_telaCompras() {
   if (plan_dados.comprasFalhou) return `<div class="plan_vazio"><p><strong>Não consegui abrir as compras.</strong></p>
     <button class="plan_botao plan_botao_contorno" onclick="plan_recarregarCompras()">Tentar de novo</button></div>`;
   const nova = plan_estado.compra;
   const comprados = plan_dados.compras.filter(c => c.comprado_em && !c.arquivado_em).sort((a, b) => b.comprado_em.localeCompare(a.comprado_em));
+  const lugares = Object.keys(plan_TIPOS_COMPRA).filter(v => plan_faltaComprar().some(c => c.tipo === v));
+  const filtro = lugares.includes(plan_estado.filtroCompra) ? plan_estado.filtroCompra : "todos";
   return `
+    <button class="plan_botao plan_botao_contorno plan_botao_largo" style="margin-bottom:12px" onclick="plan_ir('mercado')">📋 Ver o que falta na lista de mercado</button>
     <form class="plan_cartao plan_compra_nova" onsubmit="event.preventDefault(); plan_porCompra()">
       <input class="plan_entrada" id="plan_compra_nome" aria-label="O que falta comprar" placeholder="O que falta comprar?" autocomplete="off"
         value="${plan_esc(nova.nome)}" oninput="plan_estado.compra.nome = this.value">
       <div class="plan_chips">${Object.entries(plan_URGENCIAS).map(([v, n]) =>
         `<button type="button" class="plan_chip ${nova.urgencia === v ? "plan_escolhido" : ""}" aria-pressed="${nova.urgencia === v}" onclick="plan_estado.compra.urgencia='${v}'; plan_desenhar()">${n}</button>`).join("")}</div>
       <div class="plan_duas">
-        <select class="plan_entrada" aria-label="Tipo" onchange="plan_estado.compra.tipo = this.value">${Object.entries(plan_TIPOS_COMPRA).map(([v, n]) =>
+        <select class="plan_entrada" aria-label="Onde compra" onchange="plan_estado.compra.tipo = this.value">${Object.entries(plan_TIPOS_COMPRA).map(([v, n]) =>
           `<option value="${v}" ${nova.tipo === v ? "selected" : ""}>${n}</option>`).join("")}</select>
         <button class="plan_botao" type="submit">Pôr na lista</button></div>
     </form>
+    ${lugares.length > 1 ? `<div class="plan_chips" style="margin-top:14px">${["todos", ...lugares].map(v =>
+      `<button class="plan_chip ${filtro === v ? "plan_escolhido" : ""}" aria-pressed="${filtro === v}" onclick="plan_estado.filtroCompra='${v}'; plan_desenhar()">${plan_TIPOS_COMPRA[v] || "Tudo"}</button>`).join("")}</div>` : ""}
     ${Object.entries(plan_URGENCIAS).map(([v, n]) => {
-      const lista = plan_faltaComprar(v);
+      const lista = plan_faltaComprar(v).filter(c => filtro === "todos" || c.tipo === filtro);
       return lista.length ? `<h2 class="plan_titulo_secao">${n} (${lista.length})</h2>${lista.map(plan_linhaCompra).join("")}` : "";
     }).join("") || `<div class="plan_vazio"><p><strong>Nada para comprar.</strong></p></div>`}
     ${comprados.length ? `<details class="plan_arquivadas"><summary>Comprados nos últimos 60 dias (${comprados.length})</summary>${comprados.map(c => `
@@ -2039,12 +2058,13 @@ function plan_recarregarCompras() { plan_acao(async () => { await plan_lerCompra
 function plan_porCompra() {
   const c = plan_estado.compra, nome = c.nome.trim();
   if (!nome) return document.getElementById("plan_compra_nome").focus();
-  const igual = plan_faltaComprar().find(x => plan_palavras(x.nome).join(" ") === plan_palavras(nome).join(" "));
-  if (igual) return plan_avisar(`"${igual.nome}" já está na lista`);
+  const igual = plan_compraPendente(nome);
+  if (igual && igual.para_casa !== false) return plan_avisar(`"${igual.nome}" já está na lista`);
   plan_acao(async () => {
-    await plan_gravar("plan_compras", null, { nome, urgencia: c.urgencia, tipo: c.tipo });
-    c.nome = ""; // urgência e tipo ficam, para pôr vários seguidos
+    await plan_pedirParaCasa(nome, c.tipo, c.urgencia);
+    c.nome = ""; // urgência e lugar ficam, para pôr vários seguidos
     plan_desenhar();
+    if (igual) plan_avisar(`Juntei com "${igual.nome}" das marmitas`);
     document.getElementById("plan_compra_nome").focus();
   });
 }
@@ -2074,7 +2094,7 @@ function plan_telaCompra() {
     <form class="plan_cartao" onsubmit="event.preventDefault(); plan_salvarCompra()">
       ${plan_campoTexto("nome", "O que é?")}
       ${plan_campoChips("urgencia", "Urgência", plan_URGENCIAS)}
-      ${plan_campoChips("tipo", "Tipo", plan_TIPOS_COMPRA)}
+      ${plan_campoChips("tipo", "Onde você compra?", plan_TIPOS_COMPRA)}
       <p class="plan_erro" id="plan_form_erro" role="alert"></p>
       <button class="plan_botao plan_botao_largo" type="submit">Guardar</button>
       <div class="plan_grupo_botoes"><button type="button" class="plan_botao plan_botao_contorno" onclick="plan_arquivar('plan_compras','${plan_rascunho.id}',true)">Desisti, tirar da lista</button></div>
@@ -2143,22 +2163,30 @@ function plan_lerIngrediente(texto) {
   return { quanto: b ? a / b : a, unidade: (achou[2] || "").toLowerCase(), nome: achou[3].trim() };
 }
 function plan_chaveCompra(nome) { return plan_palavras(nome.replace(/\(.*\)\s*$/, "")).map(p => p.replace(/s$/, "")).join(" "); }
+// Soma quantidades escritas: "3" + "2" = "5"; "800 g" + "2 dentes" = "800 g + 2 dentes"
+function plan_juntarSoma(somas, unidade, quanto) {
+  const u = Object.keys(somas).find(x => x.replace(/s$/, "") === unidade.replace(/s$/, "")) ?? unidade;
+  somas[u] = (somas[u] || 0) + quanto;
+}
+function plan_textoSomas(somas) {
+  // Sem unidade (cebola, tomate) arredonda para cima: ninguém compra meia cebola
+  return Object.entries(somas).map(([u, q]) => u ? `${String(Math.round(q * 100) / 100).replace(".", ",")} ${u}` : `${Math.ceil(q)}`).join(" + ");
+}
+function plan_somarTextos(a, b) {
+  const somas = {};
+  [a, b].filter(Boolean).flatMap(t => t.split(" + ")).forEach(t => { const x = plan_lerIngrediente(`${t} x`); if (x.quanto) plan_juntarSoma(somas, x.unidade, x.quanto); });
+  return plan_textoSomas(somas);
+}
+// Devolve [{ nome, qtd }], já com o nome da lista de mercado quando ela conhece o item
 function plan_somarIngredientes(ids) {
   const itens = new Map();
   ids.flatMap(id => plan_receita(id).ingredientes).map(plan_lerIngrediente).forEach(({ nome, quanto, unidade }) => {
-    const chave = plan_chaveCompra(nome);
+    const oficial = plan_itemDoMercado(nome), chave = plan_chaveOficial(nome);
     if (!chave) return;
-    if (!itens.has(chave)) itens.set(chave, { nome: nome[0].toUpperCase() + nome.slice(1), somas: {} });
-    if (quanto) {
-      const somas = itens.get(chave).somas, u = Object.keys(somas).find(x => x.replace(/s$/, "") === unidade.replace(/s$/, "")) ?? unidade;
-      somas[u] = (somas[u] || 0) + quanto;
-    }
+    if (!itens.has(chave)) itens.set(chave, { nome: oficial ? oficial.nome : nome[0].toUpperCase() + nome.slice(1), tipo: oficial ? oficial.tipo : "mercado", somas: {} });
+    if (quanto) plan_juntarSoma(itens.get(chave).somas, unidade, quanto);
   });
-  return [...itens.values()].map(({ nome, somas }) => {
-    // Sem unidade (cebola, tomate) arredonda para cima: ninguém compra meia cebola
-    const partes = Object.entries(somas).map(([u, q]) => u ? `${String(Math.round(q * 100) / 100).replace(".", ",")} ${u}` : `${Math.ceil(q)}`);
-    return partes.length ? `${nome} (${partes.join(" + ")})` : nome;
-  });
+  return [...itens.values()].map(({ nome, tipo, somas }) => ({ nome, tipo, qtd: plan_textoSomas(somas) }));
 }
 
 /* ----- Tela principal ----- */
@@ -2169,18 +2197,18 @@ function plan_telaMarmitas() {
   const receitas = plan_dados.receitas.filter(x => !x.arquivada_em), preparos = plan_preparos();
   return `
     <button class="plan_voltar" onclick="plan_ir('mais')">‹ Voltar</button>
-    ${receitas.length ? `<button class="plan_botao plan_botao_largo" onclick="plan_abrirCardapio()">Escolher as da semana</button>` : ""}
+    <div class="${receitas.length ? "plan_duas" : "plan_grupo_botoes"}" style="margin-top:0">
+      ${receitas.length ? `<button class="plan_botao" onclick="plan_abrirCardapio()">Escolher as da semana</button>` : ""}
+      ${plan_dados.receitas.length ? "" : `<button class="plan_botao" onclick="plan_importarReceitas()">Trazer as ${plan_RECEITAS_PRONTAS.length} receitas do meu documento</button>`}
+      <button class="plan_botao plan_botao_contorno" onclick="plan_abrirReceita()">Nova receita</button></div>
     ${preparos.length ? `<h2 class="plan_titulo_secao">Combinado</h2>${preparos.map(p => `<div class="plan_cartao">
       <strong>${plan_DIAS[plan_diaDaSemana(p.dia)]}, ${plan_dataCurta(p.dia)} · ${plan_textoMinutos(p.tarefa.minutos_estimados)}</strong>
       <span class="plan_passo">${plan_esc(p.receitas.map(x => x.nome).join(", "))}</span>
       <div class="plan_chips" style="margin-top:12px"><button class="plan_botao plan_botao_contorno plan_botao_pequeno" onclick="plan_folhaReceitas('${p.tarefa.id}')">Ver receitas</button>
       <button class="plan_botao plan_botao_contorno plan_botao_pequeno" onclick="plan_cancelarPreparo('${p.tarefa.id}')">Cancelar</button></div></div>`).join("")}` : ""}
-    <h2 class="plan_titulo_secao">Receitas</h2>
+    ${receitas.length ? `<h2 class="plan_titulo_secao">Receitas</h2>` : ""}
     ${receitas.map(x => `<button class="plan_cartao" onclick="plan_abrirReceita('${x.id}')"><strong>${plan_esc(x.nome)}</strong>
       <span class="plan_detalhes">${plan_textoMinutos(plan_tempoReceita(x))}${plan_ultimoTempo([x.id]) ? " da última vez" : ""}${x.rende ? ` · rende ${x.rende}` : ""}</span></button>`).join("")}
-    <div class="plan_grupo_botoes" style="margin-top:0">
-      ${plan_dados.receitas.length ? "" : `<button class="plan_botao" onclick="plan_importarReceitas()">Trazer as ${plan_RECEITAS_PRONTAS.length} receitas do meu documento</button>`}
-      <button class="plan_botao plan_botao_contorno" onclick="plan_abrirReceita()">Nova receita</button></div>
     ${plan_listaArquivados("plan_receitas", plan_dados.receitas.filter(x => x.arquivada_em))}`;
 }
 function plan_textoDaReceita(x) {
@@ -2295,11 +2323,17 @@ function plan_salvarCardapio() {
       hora += minutos[i];
       return linha;
     }));
-    const naLista = plan_faltaComprar().map(c => plan_chaveCompra(c.nome));
-    const itens = plan_somarIngredientes(r.receitas).filter(nome => !naLista.includes(plan_chaveCompra(nome)));
-    p.compras = p.compras || await plan_gravarVarias("plan_compras", itens.map(nome => ({ nome, urgencia: "preciso", tipo: "dia_a_dia", origem: "marmita" })));
+    // O que já está em Compras ganha a quantidade na mesma linha; o resto entra como item novo
+    p.pedidos = p.pedidos || plan_somarIngredientes(r.receitas).map(x => ({ ...x, linha: (plan_compraPendente(x.nome) || {}).id }));
+    p.compras = p.compras || await plan_gravarVarias("plan_compras", p.pedidos.filter(x => !x.linha)
+      .map(x => ({ nome: x.nome, urgencia: "preciso", tipo: x.tipo, origem: "marmita", marmita_qtd: x.qtd, para_casa: false })));
+    for (const x of p.pedidos.filter(y => y.linha && !y.somado)) {
+      const c = plan_dados.compras.find(y => y.id === x.linha);
+      await plan_gravar("plan_compras", c.id, { marmita_qtd: plan_somarTextos(c.marmita_qtd, x.qtd) });
+      x.somado = true;
+    }
     plan_ir("marmitas");
-    plan_avisar(`Combinado! ${p.compras.length} ${p.compras.length === 1 ? "item novo" : "itens novos"} em Compras`);
+    plan_avisar(`Combinado! ${p.pedidos.length} ${p.pedidos.length === 1 ? "ingrediente" : "ingredientes"} em Compras`);
   });
 }
 function plan_cancelarPreparo(tarefaId) {
@@ -2369,7 +2403,7 @@ function plan_ondeParei(l) {
 }
 function plan_passoLeitura(l) {
   if (plan_ehTexto(l)) return l.pagina ? `Abrir na pág. ${l.pagina}` : "Ler só a primeira página";
-  if (plan_temEpisodio(l)) return `Dar play no episódio ${(l.episodio || 0) + 1}`;
+  if (plan_temEpisodio(l)) return `Dar play ${l.temporada ? `na temporada ${l.temporada}, episódio` : "no episódio"} ${(l.episodio || 0) + 1}`;
   return "Dar play";
 }
 // Link direto, se houver. Se não, abre o Drive procurando pelo nome do arquivo
@@ -2448,16 +2482,21 @@ let plan_desfazerLeitura = null;
 function plan_folhaPagina(id, desfazer) {
   const l = plan_leitura(id);
   plan_desfazerLeitura = desfazer;
-  const pergunta = plan_ehTexto(l) ? "Em que página parou?" : plan_temEpisodio(l) ? "Em que episódio parou?" : "Terminou o filme?";
+  const pergunta = plan_ehTexto(l) ? "Em que página parou?" : plan_temEpisodio(l) ? "Onde você parou?" : "Terminou o filme?";
   const numero = plan_ehTexto(l) ? l.pagina : (l.episodio || 0) + 1;
   plan_abrirFolha(`<h2>${pergunta}</h2><p class="plan_suave">${plan_esc(l.titulo)}</p>
     <form onsubmit="event.preventDefault(); plan_guardarPagina('${id}', false)">
-      ${l.tipo === "filme" ? "" : `<input class="plan_entrada" id="plan_onde_numero" type="number" inputmode="numeric" min="0" aria-label="${pergunta}" value="${numero || ""}">`}
+      ${plan_temEpisodio(l) ? `<div class="plan_duas">
+        <label class="plan_campo" style="margin:0"><span>Temporada</span>
+          <input class="plan_entrada" id="plan_onde_temporada" type="number" inputmode="numeric" min="1" value="${l.temporada || ""}"></label>
+        <label class="plan_campo" style="margin:0"><span>Episódio</span>
+          <input class="plan_entrada" id="plan_onde_numero" type="number" inputmode="numeric" min="0" value="${numero}"></label></div>`
+        : l.tipo === "filme" ? "" : `<input class="plan_entrada" id="plan_onde_numero" type="number" inputmode="numeric" min="0" aria-label="${pergunta}" value="${numero || ""}">`}
       <label class="plan_campo" style="margin-top:14px"><span>Do que se trata? (pode pular)</span>
         <textarea class="plan_entrada" id="plan_onde_resumo" style="min-height:80px">${plan_esc(l.resumo || "")}</textarea></label>
       <div class="plan_grupo_botoes" style="margin-top:0">
         <button class="plan_botao" type="submit">Guardar</button>
-        <button class="plan_botao plan_botao_contorno" type="button" onclick="plan_guardarPagina('${id}', true)">${plan_ehTexto(l) ? "Terminei de ler tudo" : "Terminei de ver"}</button>
+        <button class="plan_botao plan_botao_contorno" type="button" onclick="plan_guardarPagina('${id}', true)">${plan_ehTexto(l) ? "Terminei de ler tudo" : plan_temEpisodio(l) ? "Terminei a série inteira" : "Terminei de ver"}</button>
         <button class="plan_voltar" type="button" onclick="plan_desfazerLeitura()">Desfazer, não ${plan_ehTexto(l) ? "li" : "vi"} agora</button></div>
     </form>`);
 }
@@ -2466,6 +2505,8 @@ function plan_guardarPagina(id, terminou) {
   const numero = campo && campo.value !== "" ? Math.max(0, Math.round(Number(campo.value))) : null;
   const mudar = { resumo: document.getElementById("plan_onde_resumo").value.trim() || null };
   if (numero !== null) mudar[plan_ehTexto(l) ? "pagina" : "episodio"] = numero;
+  const temporada = document.getElementById("plan_onde_temporada");
+  if (temporada) mudar.temporada = Math.round(Number(temporada.value)) || null; // vazio = sem temporada
   if (terminou) mudar.estado = "terminado";
   plan_acao(async () => {
     await plan_gravar("plan_leituras", id, mudar);
@@ -2873,6 +2914,167 @@ async function plan_copiar() {
   const campo = document.getElementById("plan_texto_ia");
   try { await navigator.clipboard.writeText(campo.value); plan_fecharFolha(); plan_avisar("Copiado! Cole numa conversa com o Claude"); }
   catch (e) { campo.focus(); campo.select(); plan_avisar("O texto está selecionado: copie com o menu do aparelho"); }
+}
+
+/* =========================================================
+   8i. LISTA DE MERCADO
+   É a lista do que você costuma ter em casa. Ela não esvazia:
+   tocar em "Falta" manda o item para Compras. Também é ela que
+   diz o nome oficial de cada coisa, para nada entrar em dobro.
+   ========================================================= */
+function plan_itensMercado() { return plan_dados.mercado.filter(m => !m.arquivado_em).sort((a, b) => a.ordem - b.ordem); }
+function plan_itemDoMercado(nome) {
+  const chave = plan_chaveCompra(nome);
+  return plan_itensMercado().find(m => plan_chaveCompra(m.nome) === chave) || plan_itensMercado().find(m => m.apelidos.includes(chave));
+}
+function plan_chaveOficial(nome) { const m = plan_itemDoMercado(nome); return plan_chaveCompra(m ? m.nome : nome); }
+function plan_compraPendente(nome) { const chave = plan_chaveOficial(nome); return plan_faltaComprar().find(c => plan_chaveOficial(c.nome) === chave); }
+
+// Põe em Compras para a casa. Se o item já está lá por causa das marmitas, usa a mesma linha.
+async function plan_pedirParaCasa(nome, tipo, urgencia = "preciso") {
+  const c = plan_compraPendente(nome), ordem = Object.keys(plan_URGENCIAS);
+  if (!c) return plan_gravar("plan_compras", null, { nome, tipo, urgencia });
+  return plan_gravar("plan_compras", c.id, { para_casa: true, urgencia: ordem[Math.min(ordem.indexOf(c.urgencia), ordem.indexOf(urgencia))] });
+}
+function plan_falta(id) {
+  const m = plan_dados.mercado.find(x => x.id === id), antes = plan_compraPendente(m.nome);
+  plan_acao(async () => {
+    const c = await plan_pedirParaCasa(m.nome, m.tipo);
+    plan_desenhar();
+    plan_avisar(`${m.nome}: em Compras`, () => plan_acao(async () => {
+      await plan_gravar("plan_compras", c.id, antes ? { para_casa: false } : { arquivado_em: new Date().toISOString() });
+      plan_desenhar(); plan_avisar("Desfeito");
+    }));
+  });
+}
+
+/* ----- "É a mesma coisa?" -----
+   Procura ingredientes das receitas com nome parecido com o da lista. Você confirma uma vez só. */
+function plan_parParecido() {
+  const comuns = ["com", "para", "sem"], fortes = n => plan_chaveCompra(n).split(" ").filter(p => p.length >= 3 && !comuns.includes(p));
+  const ingredientes = new Map();
+  plan_dados.receitas.filter(x => !x.arquivada_em).flatMap(x => x.ingredientes).map(i => plan_lerIngrediente(i).nome)
+    .forEach(n => { if (!plan_itemDoMercado(n)) ingredientes.set(plan_chaveCompra(n), n); });
+  for (const [chave, nome] of ingredientes) {
+    const m = plan_itensMercado().find(x => !x.diferentes.includes(chave) && fortes(x.nome).some(p => fortes(nome).includes(p)));
+    if (m) return { m, chave, nome };
+  }
+  return null;
+}
+function plan_responderPar(id, chave, igual) {
+  plan_acao(async () => {
+    const m = plan_dados.mercado.find(x => x.id === id);
+    await plan_gravar("plan_mercado", id, igual ? { apelidos: [...m.apelidos, chave] } : { diferentes: [...m.diferentes, chave] });
+    // Se os dois nomes já estavam em Compras, viram uma linha só
+    const linhas = igual ? plan_faltaComprar().filter(c => plan_chaveOficial(c.nome) === plan_chaveCompra(m.nome)) : [];
+    for (const outra of linhas.slice(1)) {
+      const c = plan_dados.compras.find(x => x.id === linhas[0].id), marmita = [c, outra].some(x => x.marmita_qtd !== null && x.marmita_qtd !== undefined);
+      await plan_gravar("plan_compras", c.id, { nome: m.nome, para_casa: c.para_casa || outra.para_casa, marmita_qtd: marmita ? plan_somarTextos(c.marmita_qtd, outra.marmita_qtd) : null });
+      await plan_gravar("plan_compras", outra.id, { arquivado_em: new Date().toISOString() });
+    }
+    plan_desenhar();
+  });
+}
+
+/* ----- Telas ----- */
+function plan_telaMercado() {
+  const voltar = `<button class="plan_voltar" onclick="plan_ir('compras')">‹ Voltar para Compras</button>`;
+  if (plan_dados.mercadoFalhou) return `${voltar}<div class="plan_vazio"><p><strong>Não consegui abrir a lista de mercado.</strong></p>
+    <button class="plan_botao plan_botao_contorno" onclick="plan_acao(async () => { await plan_lerMercado(); plan_desenhar(); })">Tentar de novo</button></div>`;
+  const itens = plan_itensMercado(), par = plan_parParecido();
+  return `${voltar}
+    ${par ? `<div class="plan_cartao plan_costura"><span class="plan_suave">É a mesma coisa?</span>
+      <strong style="display:block">"${plan_esc(par.m.nome)}" da lista e "${plan_esc(par.nome)}" das receitas</strong>
+      <div class="plan_chips" style="margin-top:10px"><button class="plan_chip" onclick="plan_responderPar('${par.m.id}','${par.chave}',true)">Sim, junte</button>
+      <button class="plan_chip" onclick="plan_responderPar('${par.m.id}','${par.chave}',false)">Não, são diferentes</button></div></div>` : ""}
+    ${itens.length ? `<p class="plan_suave">Olhe o armário e toque só no que falta.</p>` : `<div class="plan_vazio"><p><strong>Sua lista está vazia.</strong></p>
+      <button class="plan_botao" onclick="plan_estado.colar=''; plan_ir('colarMercado')">Colar minha lista</button></div>`}
+    ${itens.map(m => {
+      const c = plan_compraPendente(m.nome);
+      return `<div class="plan_cartao plan_mercado_linha">
+        <button class="plan_compra_nome" onclick="plan_abrirItemMercado('${m.id}')">${plan_esc(m.nome)}
+          ${c ? `<span class="plan_suave" style="display:block">✓ em Compras${plan_textoMarmita(c) ? `: ${plan_esc(plan_textoMarmita(c))}` : ""}</span>` : ""}</button>
+        ${!c ? `<button class="plan_botao plan_botao_pequeno" aria-label="Falta ${plan_esc(m.nome)}" onclick="plan_falta('${m.id}')">Falta</button>`
+          : !c.para_casa ? `<button class="plan_botao plan_botao_contorno plan_botao_pequeno" aria-label="Falta ${plan_esc(m.nome)} para casa também" onclick="plan_falta('${m.id}')">+ casa</button>` : ""}</div>`;
+    }).join("")}
+    <form class="plan_cartao plan_compra_nova" style="margin-top:16px" onsubmit="event.preventDefault(); plan_porMercado()">
+      <input class="plan_entrada" id="plan_mercado_nome" aria-label="Novo item da lista de mercado" placeholder="Acrescentar à lista de mercado" autocomplete="off"
+        value="${plan_esc(plan_estado.itemMercado)}" oninput="plan_estado.itemMercado = this.value">
+      <button class="plan_botao plan_botao_contorno" type="submit">Acrescentar</button></form>
+    ${itens.length ? `<button class="plan_voltar" onclick="plan_estado.colar=''; plan_ir('colarMercado')">Colar vários de uma vez</button>` : ""}
+    ${plan_listaArquivados("plan_mercado", plan_dados.mercado.filter(m => m.arquivado_em))}`;
+}
+// Uma linha por item. Tira marcadores ("-", "•", "[ ]", "1.") e ignora o que já existe
+function plan_lerColados(texto) {
+  const vistos = new Set(plan_itensMercado().map(m => plan_chaveCompra(m.nome))), novos = [];
+  texto.split(/\r?\n/).forEach(linha => {
+    const semMarca = linha.replace(/^\s*(?:[-*•·–☐☑✓✔]+|\[.?\]|\d+[.)])\s*/u, "").replace(/^\[.?\]\s*/, "").replace(/[;,.:]+\s*$/, "").trim();
+    const limpa = plan_lerIngrediente(semMarca).nome; // "2 kg de arroz" vira "arroz"
+    const chave = plan_chaveCompra(limpa);
+    if (!chave || vistos.has(chave)) return;
+    vistos.add(chave);
+    novos.push(limpa[0].toUpperCase() + limpa.slice(1));
+  });
+  return novos;
+}
+async function plan_gravarNoMercado(nomes) {
+  const ultima = Math.max(0, ...plan_dados.mercado.map(m => m.ordem));
+  return plan_gravarVarias("plan_mercado", nomes.map((nome, i) => ({ nome, ordem: ultima + i + 1 })));
+}
+function plan_porMercado() {
+  const nome = plan_estado.itemMercado.trim();
+  if (!nome) return document.getElementById("plan_mercado_nome").focus();
+  if (plan_itemDoMercado(nome)) return plan_avisar(`"${plan_itemDoMercado(nome).nome}" já está na lista de mercado`);
+  plan_acao(async () => {
+    await plan_gravarNoMercado([nome]);
+    plan_estado.itemMercado = "";
+    plan_desenhar();
+    document.getElementById("plan_mercado_nome").focus();
+  });
+}
+function plan_telaColarMercado() {
+  return `
+    <button class="plan_voltar" onclick="plan_ir('mercado')">‹ Voltar</button>
+    <form class="plan_cartao" onsubmit="event.preventDefault(); plan_guardarColados()">
+      <label class="plan_campo"><span>Cole a sua lista, um item por linha</span>
+        <textarea class="plan_entrada" style="min-height:45vh" placeholder="Arroz\nFeijão\nCafé"
+          oninput="plan_estado.colar = this.value; document.getElementById('plan_colar_conta').textContent = plan_textoColados()">${plan_esc(plan_estado.colar)}</textarea></label>
+      <p><strong id="plan_colar_conta">${plan_textoColados()}</strong></p>
+      <button class="plan_botao plan_botao_largo" type="submit">Guardar na lista de mercado</button></form>`;
+}
+function plan_textoColados() { const n = plan_lerColados(plan_estado.colar).length; return n === 1 ? "1 item novo" : `${n} itens novos`; }
+function plan_guardarColados() {
+  const nomes = plan_lerColados(plan_estado.colar);
+  if (!nomes.length) return plan_avisar("Nenhum item novo");
+  plan_acao(async () => {
+    await plan_gravarNoMercado(nomes);
+    plan_estado.colar = "";
+    plan_ir("mercado");
+    plan_avisar(nomes.length === 1 ? "1 item guardado" : `${nomes.length} itens guardados`);
+  });
+}
+function plan_abrirItemMercado(id) { plan_rascunho = { ...plan_dados.mercado.find(m => m.id === id) }; plan_ir("itemMercado"); }
+function plan_telaItemMercado() {
+  return `
+    <button class="plan_voltar" onclick="plan_ir('mercado')">‹ Voltar</button>
+    <form class="plan_cartao" onsubmit="event.preventDefault(); plan_salvarItemMercado()">
+      ${plan_campoTexto("nome", "Nome")}
+      ${plan_campoChips("tipo", "Onde você compra?", plan_TIPOS_COMPRA)}
+      ${plan_rascunho.apelidos.length ? `<p class="plan_suave">Nas receitas também aparece como: ${plan_esc(plan_rascunho.apelidos.join(", "))}</p>` : ""}
+      <p class="plan_erro" id="plan_form_erro" role="alert"></p>
+      <button class="plan_botao plan_botao_largo" type="submit">Guardar</button>
+      <div class="plan_grupo_botoes"><button type="button" class="plan_botao plan_botao_contorno" onclick="plan_arquivar('plan_mercado','${plan_rascunho.id}',true)">Tirar da lista de mercado</button></div>
+    </form>`;
+}
+function plan_salvarItemMercado() {
+  const r = plan_rascunho, nome = r.nome.trim(), igual = nome && plan_itemDoMercado(nome);
+  if (!nome) return plan_mostrarErro("Falta o nome.");
+  if (igual && igual.id !== r.id) return plan_mostrarErro(`"${igual.nome}" já está na lista.`);
+  plan_acao(async () => {
+    await plan_gravar("plan_mercado", r.id, { nome, tipo: r.tipo });
+    plan_ir("mercado");
+    plan_avisar("Guardado");
+  });
 }
 
 /* =========================================================

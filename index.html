@@ -729,10 +729,12 @@ async function plan_iniciarSessao() {
   try {
     await plan_carregarTudo();
     const ligada = plan_dados.agenda.find(a => a.situacao === "aceita" && a.foco_inicio);
-    const querAgora = location.hash === "#agora"; // veio do painel de entrada, pelo endereço /planejador/#agora
-    if (querAgora) history.replaceState(null, "", location.pathname + location.search); // usa uma vez só
-    if (ligada) plan_abrirFoco(ligada.id); // o relógio estava ligado: volta para ele
-    else plan_ir(querAgora ? "agora" : "hoje");
+    // Endereços diretos, usados pelo painel de entrada (/inicio). O login, se precisar, vem antes.
+    const pedida = { "#eagora": "agora", "#agora": "agora", "#compras": "compras" }[location.hash];
+    if (pedida) history.replaceState(null, "", location.pathname + location.search); // usa uma vez só
+    if (pedida === "compras") plan_ir("compras"); // no mercado, a lista vem antes; o relógio do foco continua contando
+    else if (ligada) plan_abrirFoco(ligada.id); // o relógio estava ligado: volta para ele
+    else plan_ir(pedida || "hoje");
   } catch (erro) {
     console.error("[plan] carregar:", erro);
     plan_ir("erro");

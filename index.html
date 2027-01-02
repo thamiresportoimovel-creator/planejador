@@ -244,6 +244,18 @@ textarea.plan_entrada { min-height: 120px; resize: vertical; }
 /* Lista de mercado */
 .plan_mercado_linha { display: flex; align-items: center; gap: 10px; padding: 6px 12px 6px 16px; }
 .plan_mercado_linha .plan_botao { flex: none; }
+/* Semana e compromissos */
+.plan_dia_titulo { display: flex; align-items: center; justify-content: space-between; margin: 18px 4px 6px; }
+.plan_dia_titulo h2 { font-size: 16px; margin: 0; }
+.plan_dia_hoje h2 { color: var(--plan_azul); }
+.plan_dia_mais { border: 0; background: none; color: var(--plan_azul); font-size: 24px; width: 48px; height: 44px; cursor: pointer; }
+.plan_dia_itens { background: var(--plan_cartao); border: 1px solid var(--plan_borda); border-radius: 14px; overflow: hidden; }
+.plan_dia_item { display: flex; gap: 10px; width: 100%; min-height: 44px; align-items: center; padding: 8px 14px; border: 0; background: none; text-align: left; }
+button.plan_dia_item { cursor: pointer; }
+.plan_dia_item + .plan_dia_item { border-top: 1px solid var(--plan_borda); }
+.plan_dia_item > span:first-child { flex: none; width: 92px; font-size: 14px; color: var(--plan_suave); font-variant-numeric: tabular-nums; }
+.plan_dia_item > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+.plan_dia_compromisso { background: var(--plan_azul_claro); font-weight: 600; }
 /* Modo foco: só a tarefa, mais nada */
 body.plan_em_foco { background: #1E3A8A; }
 body.plan_em_foco .plan_topo { display: none; }
@@ -353,8 +365,8 @@ const plan_DIAS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"]; // 0 = dom
    Cada mudança é gravada primeiro no armário; só depois que
    ele confirma, a mesa é atualizada.
    ========================================================= */
-const plan_dados = { tarefas: [], horarios: [], agenda: [], registros: [], costura: [], costuraFalhou: false, estudo: [], estudoFalhou: false, cursos: [], cursosFalhou: false, compras: [], comprasFalhou: false, mercado: [], mercadoFalhou: false, receitas: [], cardapio: [], cozinhas: [], marmitasFalhou: false, leituras: [], leiturasFalhou: false, dias: [], diasFalhou: false, historico: null, sugestoes: [] };
-const plan_LISTA_DA_TABELA = { plan_tarefas: "tarefas", plan_horarios_fixos: "horarios", plan_agenda: "agenda", plan_registros: "registros", plan_compras: "compras", plan_receitas: "receitas", plan_cardapio: "cardapio", plan_leituras: "leituras", plan_dias: "dias", plan_mercado: "mercado" };
+const plan_dados = { tarefas: [], horarios: [], agenda: [], registros: [], costura: [], costuraFalhou: false, estudo: [], estudoFalhou: false, cursos: [], cursosFalhou: false, compromissos: [], compromissosFalhou: false, compras: [], comprasFalhou: false, mercado: [], mercadoFalhou: false, receitas: [], cardapio: [], cozinhas: [], marmitasFalhou: false, leituras: [], leiturasFalhou: false, dias: [], diasFalhou: false, historico: null, sugestoes: [] };
+const plan_LISTA_DA_TABELA = { plan_tarefas: "tarefas", plan_horarios_fixos: "horarios", plan_agenda: "agenda", plan_registros: "registros", plan_compras: "compras", plan_receitas: "receitas", plan_cardapio: "cardapio", plan_leituras: "leituras", plan_dias: "dias", plan_mercado: "mercado", plan_compromissos: "compromissos" };
 
 async function plan_executar(consulta) {
   const { data, error } = await consulta;
@@ -362,7 +374,7 @@ async function plan_executar(consulta) {
   return data;
 }
 async function plan_carregarTudo() {
-  const costura = Promise.all([plan_lerCostura(), plan_lerEstudo(), plan_lerCursos(), plan_lerSugestoes(), plan_lerCompras(), plan_lerMarmitas(), plan_lerLeituras(), plan_lerDias(), plan_lerMercado()]);
+  const costura = Promise.all([plan_lerCostura(), plan_lerEstudo(), plan_lerCursos(), plan_lerSugestoes(), plan_lerCompras(), plan_lerMarmitas(), plan_lerLeituras(), plan_lerDias(), plan_lerMercado(), plan_lerCompromissos()]);
   const [tarefas, horarios, agenda, registros] = await Promise.all([
     plan_executar(plan_banco.from("plan_tarefas").select("*").order("criado_em")),
     plan_executar(plan_banco.from("plan_horarios_fixos").select("*").order("inicio")),
@@ -408,6 +420,12 @@ async function plan_lerMercado() {
     plan_dados.mercado = await plan_executar(plan_banco.from("plan_mercado").select("*").order("ordem"));
     plan_dados.mercadoFalhou = false;
   } catch (erro) { console.error("[plan] mercado:", erro); plan_dados.mercadoFalhou = true; }
+}
+async function plan_lerCompromissos() {
+  try {
+    plan_dados.compromissos = await plan_executar(plan_banco.from("plan_compromissos").select("*").gte("dia", plan_dataEm(-14)).order("dia"));
+    plan_dados.compromissosFalhou = false;
+  } catch (erro) { console.error("[plan] compromissos:", erro); plan_dados.compromissosFalhou = true; }
 }
 async function plan_lerDias() {
   try {
@@ -555,7 +573,10 @@ function plan_faixasDoDia(quantosDias, horarios) {
   // Corta o dia em pedacinhos, em cada hora em que algo começa ou termina.
   // Se dois horários se cruzam, vale o mais curto: o almoço (1h) aparece
   // no meio do trabalho (9h), e não separado dele.
-  ocupadas.sort((a, b) => (a.fim - a.ini) - (b.fim - b.ini) || a.ini - b.ini);
+  // Compromisso vale mais que tudo: vai para a frente da fila
+  plan_pedacosDeCompromisso(data).forEach(c => ocupadas.push({ ...c, tipo: "compromisso" }));
+  const peso = o => o.tipo === "compromisso" ? 0 : 1;
+  ocupadas.sort((a, b) => peso(a) - peso(b) || (a.fim - a.ini) - (b.fim - b.ini) || a.ini - b.ini);
   const cortes = [...new Set([0, 1440, ...ocupadas.flatMap(o => [o.ini, o.fim])])].sort((a, b) => a - b);
   const faixas = [];
   cortes.slice(0, -1).forEach((ini, i) => {
@@ -619,11 +640,12 @@ function plan_salvarTarefa() {
 
 function plan_salvarHorario() {
   const r = plan_rascunho;
-  const nome = r.nome.trim() || plan_TIPOS_HORARIO[r.tipo];
+  const estudo = r.tipo === "aula" ? r.estudo || null : null;
+  const nome = r.nome.trim() || (estudo ? `Aula de ${plan_opcoesDeEstudo()[estudo] || estudo}` : plan_TIPOS_HORARIO[r.tipo]);
   if (!r.dias_semana.length) return plan_mostrarErro("Escolha pelo menos um dia da semana.");
   if (!r.inicio || !r.fim) return plan_mostrarErro("Preencha a hora em que começa e a hora em que termina.");
   if (r.inicio === r.fim) return plan_mostrarErro("O começo e o fim estão iguais.");
-  const campos = { nome, tipo: r.tipo, dias_semana: r.dias_semana, inicio: r.inicio, fim: r.fim };
+  const campos = { nome, tipo: r.tipo, dias_semana: r.dias_semana, inicio: r.inicio, fim: r.fim, estudo };
   plan_acao(async () => {
     await plan_gravar("plan_horarios_fixos", r.id, campos);
     plan_ir("semana");
@@ -655,13 +677,13 @@ function plan_encerrarPausa(id) {
 
 // Arquivar = guardar no armário. Nada é apagado: a ficha só ganha a data
 // em que foi arquivada. Restaurar é esvaziar essa data.
-const plan_CAMPO_ARQUIVO = { plan_tarefas: "arquivada_em", plan_horarios_fixos: "arquivado_em", plan_compras: "arquivado_em", plan_receitas: "arquivada_em", plan_leituras: "arquivada_em", plan_mercado: "arquivado_em" };
-const plan_TELA_DA_TABELA = { plan_tarefas: "tarefas", plan_horarios_fixos: "semana", plan_compras: "compras", plan_receitas: "marmitas", plan_leituras: "leituras", plan_mercado: "mercado" };
+const plan_CAMPO_ARQUIVO = { plan_tarefas: "arquivada_em", plan_horarios_fixos: "arquivado_em", plan_compras: "arquivado_em", plan_receitas: "arquivada_em", plan_leituras: "arquivada_em", plan_mercado: "arquivado_em", plan_compromissos: "arquivado_em" };
+const plan_TELA_DA_TABELA = { plan_tarefas: "tarefas", plan_horarios_fixos: "semana", plan_compras: "compras", plan_receitas: "marmitas", plan_leituras: "leituras", plan_mercado: "mercado", plan_compromissos: "hoje" };
 function plan_arquivar(tabela, id, arquivar) {
   plan_acao(async () => {
     const ficha = await plan_gravar(tabela, id, { [plan_CAMPO_ARQUIVO[tabela]]: arquivar ? new Date().toISOString() : null });
     plan_ir(plan_TELA_DA_TABELA[tabela]);
-    plan_avisar(`${ficha.nome || ficha.titulo}: ${arquivar ? "arquivado" : "de volta"}`,
+    plan_avisar(`${ficha.privado ? "Compromisso" : ficha.nome || ficha.titulo}: ${arquivar ? "arquivado" : "de volta"}`,
       arquivar ? () => plan_arquivar(tabela, id, false) : null);
   });
 }
@@ -669,7 +691,7 @@ function plan_arquivar(tabela, id, arquivar) {
 /* =========================================================
    5. NAVEGAÇÃO ENTRE TELAS
    ========================================================= */
-const plan_estado = { tela: "carregando", dia: 0, hojeDia: 0, foco: null, recusadas: [], extras: 0, encomenda: null, semana: 0, abaRelatorio: "semana", buscaLeitura: "", tipoLeitura: "todos", tempo: 0, energia: "", agoraRecusadas: [], descansando: false, revelado: "", compra: { nome: "", urgencia: "preciso", tipo: "mercado" }, filtroCompra: "todos", itemMercado: "", colar: "", email: "", mensagem: "", mais: false };
+const plan_estado = { tela: "carregando", dia: 0, hojeDia: 0, foco: null, recusadas: [], extras: 0, encomenda: null, semana: 0, abaRelatorio: "semana", buscaLeitura: "", tipoLeitura: "todos", tempo: 0, energia: "", agoraRecusadas: [], descansando: false, revelado: "", semanaVista: 0, conflitoDia: "", livreAgora: false, compra: { nome: "", urgencia: "preciso", tipo: "mercado" }, filtroCompra: "todos", itemMercado: "", colar: "", email: "", mensagem: "", mais: false };
 const plan_TELAS_SEM_BARRA = ["login", "carregando", "erro", "foco"];
 
 function plan_ir(tela) {
@@ -686,7 +708,8 @@ function plan_desenhar() {
     compras: plan_telaCompras, compra: plan_telaCompra, mais: plan_telaMais,
     marmitas: plan_telaMarmitas, receita: plan_telaReceita, cardapio: plan_telaCardapio,
     leituras: plan_telaLeituras, leitura: plan_telaLeitura, importar: plan_telaImportar, relatorio: plan_telaRelatorio,
-    mercado: plan_telaMercado, itemMercado: plan_telaItemMercado, colarMercado: plan_telaColarMercado
+    mercado: plan_telaMercado, itemMercado: plan_telaItemMercado, colarMercado: plan_telaColarMercado,
+    compromisso: plan_telaCompromisso
   };
   // Se a tarefa do foco já foi encerrada (aqui ou em outro aparelho), volta ao Hoje
   if (plan_estado.tela === "foco" && !plan_agendaDoFoco()) { plan_estado.tela = "hoje"; plan_soltarTela(); }
@@ -694,7 +717,7 @@ function plan_desenhar() {
   document.body.classList.toggle("plan_em_foco", tela === "foco");
   document.body.classList.toggle("plan_sem_barra", plan_TELAS_SEM_BARRA.includes(tela));
   document.getElementById("plan_tela").innerHTML = telas[tela]();
-  document.getElementById("plan_nav_hoje").classList.toggle("plan_ativo", tela === "hoje");
+  document.getElementById("plan_nav_hoje").classList.toggle("plan_ativo", tela === "hoje" || tela === "compromisso");
   document.getElementById("plan_nav_agora").classList.toggle("plan_ativo", tela === "agora");
   document.getElementById("plan_nav_tarefas").classList.toggle("plan_ativo", ["tarefas", "tarefa", "estudo"].includes(tela));
   document.getElementById("plan_nav_compras").classList.toggle("plan_ativo", ["compras", "compra", "mercado", "itemMercado", "colarMercado"].includes(tela));
@@ -741,7 +764,7 @@ async function plan_entrar() {
 async function plan_sair() {
   // "local" = sai só neste aparelho (os outros continuam conectados)
   try { await plan_banco.auth.signOut({ scope: "local" }); } catch (e) { /* segue para a tela de entrar */ }
-  Object.assign(plan_dados, { tarefas: [], horarios: [], agenda: [], registros: [], costura: [], costuraFalhou: false, estudo: [], estudoFalhou: false, cursos: [], cursosFalhou: false, compras: [], comprasFalhou: false, mercado: [], mercadoFalhou: false, receitas: [], cardapio: [], cozinhas: [], marmitasFalhou: false, leituras: [], leiturasFalhou: false, dias: [], diasFalhou: false, historico: null, sugestoes: [] });
+  Object.assign(plan_dados, { tarefas: [], horarios: [], agenda: [], registros: [], costura: [], costuraFalhou: false, estudo: [], estudoFalhou: false, cursos: [], cursosFalhou: false, compromissos: [], compromissosFalhou: false, compras: [], comprasFalhou: false, mercado: [], mercadoFalhou: false, receitas: [], cardapio: [], cozinhas: [], marmitasFalhou: false, leituras: [], leiturasFalhou: false, dias: [], diasFalhou: false, historico: null, sugestoes: [] });
   plan_fecharFolha();
   plan_ir("login");
 }
@@ -863,6 +886,33 @@ function plan_detalhesEstudo(t) {
 }
 function plan_revelar(origem) { plan_estado.revelado = plan_estado.revelado === origem ? "" : origem; plan_desenhar(); }
 
+/* ----- Passar a limpo -----
+   Em dia de aula, a tarefa do estudo é a mesma, mas vem DEPOIS da aula, curta
+   e com outro passo. Como não se cria outra tarefa, não há como dobrar. */
+const plan_MINUTOS_LIMPO = 15;
+// A que horas termina a última aula deste estudo naquele dia (null = não tem aula)
+function plan_fimDaAula(t, data) {
+  if (!plan_ehEstudo(t)) return null;
+  const aulas = plan_dados.horarios.filter(h => h.tipo === "aula" && h.estudo && `estudo_${h.estudo}` === t.origem && !h.arquivado_em
+    && h.dias_semana.includes(plan_diaDaSemana(data)) && !plan_emPausa(h, data)).map(h => {
+      const ini = plan_paraMinutos(h.inicio), fim = plan_paraMinutos(h.fim);
+      return fim > ini ? fim : 1440;
+    });
+  return aulas.length ? Math.max(...aulas) : null;
+}
+function plan_passoDaAgenda(a, t) {
+  const fim = plan_fimDaAula(t, a.dia);
+  if (fim === null || plan_paraMinutos(a.hora) < fim) return plan_proximoPasso(t);
+  return `Passar a limpo a aula de ${a.dia === plan_hojeTexto() ? "hoje" : plan_dataCurta(a.dia)}`;
+}
+// Ainda falta passar a limpo? O que foi estudado antes da aula não conta
+function plan_faltaLimpar(t, data, fim) {
+  const doDia = plan_dados.agenda.filter(a => a.tarefa_id === t.id && a.dia === data && a.situacao !== "cancelada");
+  if (doDia.some(a => a.situacao === "aceita" || plan_paraMinutos(a.hora) >= fim)) return false;
+  return !plan_dados.registros.some(x => x.tarefa_id === t.id && !x.anulado_em && x.resultado !== "nao_fiz" && plan_dataLocal(x.registrado_em) === data
+    && new Date(x.registrado_em).getHours() * 60 + new Date(x.registrado_em).getMinutes() >= fim);
+}
+
 // O próximo passo: a primeira parte que falta ou, sem partes, o primeiro passo
 function plan_proximoPasso(t) {
   if (plan_leituraDa(t)) return plan_passoLeitura(plan_leituraDa(t));
@@ -945,7 +995,7 @@ function plan_espacosLivres(dias) {
     if (!f.livre) return;
     // Folga antes da primeira tarefa: 1h depois de acordar, 30 min depois do trabalho ou da aula
     const antes = i > 0 ? faixas[i - 1].dono.tipo : "";
-    const folga = { sono: 60, trabalho: 30, aula: 30 }[antes] || 0;
+    const folga = { sono: 60, trabalho: 30, aula: 30, compromisso: 30 }[antes] || 0;
     let ini = Math.max(f.ini + folga, minimo), fim = f.fim;
     if (!temSono) { ini = Math.max(ini, 420); fim = Math.min(fim, 1350); } // sem sono cadastrado: das 7h às 22h30
     if (fim - ini >= 10) espacos.push({ ini, fim });
@@ -976,6 +1026,8 @@ function plan_candidatas(data) {
   const feitas = plan_dados.registros.filter(x => !x.anulado_em && x.resultado !== "nao_fiz");
   return plan_dados.tarefas.filter(t => {
     if (plan_leituraDa(t) || plan_cursoArquivado(t) || (t.origem && !plan_ehEstudo(t)) || t.arquivada_em || t.concluida_em || plan_estado.recusadas.includes(t.id)) return false;
+    const fimAula = plan_fimDaAula(t, data);
+    if (fimAula !== null) return plan_faltaLimpar(t, data, fimAula); // dia de aula: passar a limpo, seja qual for a repetição
     if (plan_dados.agenda.some(a => a.tarefa_id === t.id && a.dia === data && a.situacao !== "cancelada")) return false;
     if (feitas.some(x => x.tarefa_id === t.id && plan_diaDoEsforco(x.registrado_em) === data)) return false;
     // Pendente volta no dia seguinte, seja qual for o dia da repetição
@@ -995,7 +1047,7 @@ function plan_ordenar(lista, data) {
   const ultima = t => plan_dados.registros.filter(x => x.tarefa_id === t.id && !x.anulado_em).map(x => x.registrado_em).sort().pop() || "";
   const rotina = t => t.repeticao === "uma_vez" ? 1 : 0;
   return [...lista].sort((a, b) =>
-    (plan_vence(b, data) - plan_vence(a, data)) || (plan_pendente(b) - plan_pendente(a)) || (a.prioridade - b.prioridade) || (rotina(a) - rotina(b)) ||
+    (plan_vence(b, data) - plan_vence(a, data)) || ((plan_fimDaAula(b, data) !== null) - (plan_fimDaAula(a, data) !== null)) || (plan_pendente(b) - plan_pendente(a)) || (a.prioridade - b.prioridade) || (rotina(a) - rotina(b)) ||
     (a.prazo || "9999").localeCompare(b.prazo || "9999") || ultima(a).localeCompare(ultima(b)));
 }
 
@@ -1015,7 +1067,7 @@ function plan_montarDia(dias) {
   const almoco = plan_almocoDoDia(dias);
   if (almoco && !doDia.some(a => plan_ehDoAlmoco(a, almoco))) {
     const agora = new Date(), passou = dias === 0 && agora.getHours() * 60 + agora.getMinutes() > almoco.fim - 30;
-    const noCelular = candidatas.filter(t => t.no_celular);
+    const noCelular = candidatas.filter(t => t.no_celular && plan_fimDaAula(t, data) === null);
     const urgente = noCelular.find(t => plan_urgente(t, data));
     const lendo = plan_leiturasLiberadas().filter(l => l.estado === "andamento" && l.no_celular && l.tipo !== "filme" && !plan_estado.recusadas.includes(l.tarefa_id))
       .map(l => plan_tarefa(l.tarefa_id)).filter(Boolean)[0];
@@ -1047,12 +1099,14 @@ function plan_montarDia(dias) {
   }
   for (const t of candidatas) {
     if (vagas <= 0) break;
-    const minutos = plan_minutosQueFaltam(t);
-    const ini = plan_acharHora(espacos, minutos, t.periodo_preferido);
+    const fimAula = plan_fimDaAula(t, data);
+    const minutos = fimAula === null ? plan_minutosQueFaltam(t) : plan_MINUTOS_LIMPO;
+    const ini = fimAula === null ? plan_acharHora(espacos, minutos, t.periodo_preferido)
+      : plan_acharHora(espacos.map(e => ({ ini: Math.max(e.ini, fimAula), fim: e.fim })), minutos, "qualquer");
     if (ini === null) { naoCoube.push(t); continue; }
     itens.push({ tarefa: t, hora: ini, minutos,
       motivo: plan_vence(t, data) ? (t.prazo < plan_hojeTexto() ? "Já venceu" : t.prazo === plan_hojeTexto() ? "Vence hoje" : "Vence amanhã")
-        : plan_ehEstudo(t) ? plan_proximoPasso(t) : plan_textoContinua(t) });
+        : fimAula !== null ? "Depois da aula: passar a limpo" : plan_ehEstudo(t) ? plan_proximoPasso(t) : plan_textoContinua(t) });
     espacos = plan_tirarDosEspacos(espacos, ini, ini + minutos);
     vagas--;
   }
@@ -1095,7 +1149,7 @@ function plan_blocoCostura() {
 let plan_proposta = { itens: [] }; // o que está na tela esperando o "Aceitar"
 
 function plan_verDia(dias) {
-  Object.assign(plan_estado, { hojeDia: dias, foco: null, recusadas: [], extras: 0 });
+  Object.assign(plan_estado, { hojeDia: dias, semanaVista: 0, foco: null, recusadas: [], extras: 0 });
   plan_desenhar();
 }
 function plan_cartaoAgora(a) {
@@ -1105,7 +1159,7 @@ function plan_cartaoAgora(a) {
     <section class="plan_agora">
       <div class="plan_agora_hora">${quando} · ${a.hora.slice(0, 5)} · ${plan_textoMinutos(a.minutos)}</div>
       <div class="plan_agora_nome">${plan_esc(plan_nome(t))}</div>
-      <div class="plan_agora_passo">👉 ${plan_esc(plan_proximoPasso(t))}</div>
+      <div class="plan_agora_passo">👉 ${plan_esc(plan_passoDaAgenda(a, t))}</div>
       ${plan_partes(t).length ? plan_partesDoCartao(a, t) : ""}
       ${plan_ehEstudo(t) ? plan_detalhesEstudo(t) : t.onde_parei ? `<p class="plan_agora_parei">📍 Parei em: ${plan_esc(t.onde_parei)}</p>` : ""}
       <div class="plan_agora_botoes">
@@ -1167,7 +1221,12 @@ function plan_linhaAgenda(a) {
     <span class="plan_item_texto">${plan_esc(plan_nome(plan_tarefa(a.tarefa_id)))}</span>
     <span class="plan_suave">${a.dia < plan_hojeTexto() ? plan_dataCurta(a.dia) : plan_textoMinutos(a.minutos)}</span></button>`;
 }
+function plan_chipsDoDia() {
+  return `<div class="plan_chips">${[[0, `Hoje, ${plan_dataCurta(plan_dataEm(0))}`], [1, "Amanhã"], ["semana", "Semana"]].map(([d, n]) =>
+    `<button class="plan_chip ${d === plan_estado.hojeDia ? "plan_escolhido" : ""}" aria-pressed="${d === plan_estado.hojeDia}" onclick="plan_verDia(${d === "semana" ? "'semana'" : d})">${n}</button>`).join("")}</div>`;
+}
 function plan_telaHoje() {
+  if (plan_estado.hojeDia === "semana") return plan_chipsDoDia() + plan_htmlAgendaSemana();
   const dias = plan_estado.hojeDia, data = plan_dataEm(dias);
   const abertas = plan_agendaAberta(data);
   const atrasadas = dias === 0 ? plan_atrasadas() : [];
@@ -1189,8 +1248,8 @@ function plan_telaHoje() {
     vazio = `<div class="plan_vazio">${vazio}</div>`;
   }
   return `
-    <div class="plan_chips">${["Hoje", "Amanhã"].map((n, d) =>
-      `<button class="plan_chip ${d === dias ? "plan_escolhido" : ""}" aria-pressed="${d === dias}" onclick="plan_verDia(${d})">${n}, ${plan_dataCurta(plan_dataEm(d))}</button>`).join("")}</div>
+    ${plan_chipsDoDia()}
+    ${plan_compromissosDoDia(data).map(plan_cartaoCompromisso).join("")}
     ${dias === 0 ? plan_blocoCostura() : ""}
     ${dias === 0 ? plan_avisoRelatorio() + plan_perguntaDoDia() : ""}
     ${dias === 0 ? plan_avisoAdiantar() : ""}
@@ -1289,7 +1348,7 @@ function plan_telaFoco() {
   return `
     <section class="plan_foco">
       <div class="plan_foco_nome">${plan_esc(plan_nome(t))}</div>
-      <h2 class="plan_foco_passo">${plan_esc(plan_proximoPasso(t))}</h2>
+      <h2 class="plan_foco_passo">${plan_esc(plan_passoDaAgenda(a, t))}</h2>
       ${plan_ehEstudo(t) ? plan_detalhesEstudo(t) : t.onde_parei ? `<p>📍 Parei em: ${plan_esc(t.onde_parei)}</p>` : ""}
       <div class="plan_foco_relogio" id="plan_relogio" role="timer">${plan_textoRelogio(a)}</div>
       <p class="plan_foco_frase" id="plan_foco_frase" role="status">${plan_fraseDoFoco(a)}</p>
@@ -1518,6 +1577,7 @@ function plan_marcar(tarefaId, agendaId, dia, hora) {
     plan_ir("hoje");
     const quando = dia === plan_hojeTexto() ? "hoje" : dia === plan_dataEm(1) ? "amanhã" : plan_dataCurta(dia);
     plan_avisar(`Marcado: ${quando} às ${hora.slice(0, 5)}`, desfazer);
+    if (plan_estado.conflitoDia) plan_conferirConflitos(plan_estado.conflitoDia); // ainda há outra em cima do compromisso?
   });
 }
 
@@ -1539,6 +1599,132 @@ setInterval(() => {
 }, 60000);
 
 /* =========================================================
+   6c-2. COMPROMISSOS DE UMA VEZ SÓ
+   Nada é proposto em cima deles. O privado aparece como
+   "Compromisso"; o nome só se vê ao tocar.
+   ========================================================= */
+const plan_PERIODOS_COMPROMISSO = { manha: "Manhã", tarde: "Tarde", noite: "Noite", dia: "Dia todo", horario: "Horário certo" };
+const plan_HORAS_PERIODO = { manha: ["05:00", "12:00"], tarde: ["12:00", "18:00"], noite: ["18:00", "24:00"], dia: ["00:00", "24:00"] };
+
+function plan_compromissosDoDia(data) {
+  return plan_dados.compromissos.filter(c => c.dia === data && !c.arquivado_em).sort((a, b) => a.inicio.localeCompare(b.inicio));
+}
+function plan_nomeCompromisso(c) { return c.privado ? "🔒 Compromisso" : c.nome; }
+function plan_textoHorasCompromisso(c) {
+  return c.periodo === "horario" ? `${c.inicio.slice(0, 5)}–${c.fim.slice(0, 5)}` : plan_PERIODOS_COMPROMISSO[c.periodo];
+}
+// Os minutos ocupados naquele dia, incluindo o que veio da véspera e passou da meia-noite
+function plan_pedacosDeCompromisso(data) {
+  const corta = (c, resto) => {
+    const ini = plan_paraMinutos(c.inicio), fim = plan_paraMinutos(c.fim), atravessa = fim <= ini;
+    if (resto) return atravessa && fim > 0 ? [{ ini: 0, fim, nome: plan_nomeCompromisso(c) }] : [];
+    return [{ ini, fim: atravessa ? 1440 : fim, nome: plan_nomeCompromisso(c) }];
+  };
+  return [...plan_compromissosDoDia(data).flatMap(c => corta(c, false)), ...plan_compromissosDoDia(plan_somarDias(data, -1)).flatMap(c => corta(c, true))];
+}
+function plan_minutoAgora() { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); }
+function plan_compromissoDeAgora() { const m = plan_minutoAgora(); return plan_pedacosDeCompromisso(plan_hojeTexto()).find(c => m >= c.ini && m < c.fim); }
+// Quantos minutos até o próximo compromisso de hoje (sem nenhum = muito tempo)
+function plan_ateOCompromisso() {
+  const m = plan_minutoAgora(), proximos = plan_pedacosDeCompromisso(plan_hojeTexto()).filter(c => c.ini > m).map(c => c.ini - m);
+  return proximos.length ? Math.min(...proximos) : 9999;
+}
+function plan_cartaoCompromisso(c) {
+  return `<button class="plan_cartao plan_dia_compromisso" style="margin-top:12px" onclick="plan_abrirCompromisso('${c.id}')">📌 ${plan_esc(plan_textoHorasCompromisso(c))} · ${plan_esc(plan_nomeCompromisso(c))}</button>`;
+}
+function plan_abrirCompromisso(id = null, dia = plan_hojeTexto()) {
+  const c = plan_dados.compromissos.find(x => x.id === id);
+  plan_rascunho = c ? { ...c, inicio: c.inicio.slice(0, 5), fim: c.fim.slice(0, 5) }
+    : { id: null, nome: "", dia, periodo: "", inicio: "", fim: "", privado: false };
+  if (c && c.periodo !== "horario") Object.assign(plan_rascunho, { inicio: "", fim: "" });
+  plan_ir("compromisso");
+}
+function plan_telaCompromisso() {
+  const r = plan_rascunho;
+  return `
+    <button class="plan_voltar" onclick="plan_ir('hoje')">‹ Voltar</button>
+    <form class="plan_cartao" onsubmit="event.preventDefault(); plan_salvarCompromisso()">
+      ${plan_campoTexto("nome", "O que é?", "Jantar na casa da Ana")}
+      ${plan_campoTexto("dia", `Que dia?${r.dia ? ` (${plan_DIAS[plan_diaDaSemana(r.dia)]})` : ""}`, "", "date").replace("<input ", `<input onchange="plan_desenhar()" `)}
+      ${plan_campoChips("periodo", "Quanto do dia?", plan_PERIODOS_COMPROMISSO)}
+      ${r.periodo === "horario" ? `<div class="plan_duas">${plan_campoTexto("inicio", "Começa", "", "time")}${plan_campoTexto("fim", "Termina", "", "time")}</div>` : ""}
+      ${plan_campoChips("privado", "Esconder o nome? (na página inicial aparece só Compromisso)", { false: "Não", true: "🔒 Sim" })}
+      <p class="plan_erro" id="plan_form_erro" role="alert"></p>
+      <button class="plan_botao plan_botao_largo" type="submit">Guardar</button>
+      ${r.id ? `<div class="plan_grupo_botoes"><button type="button" class="plan_botao plan_botao_contorno" onclick="plan_arquivar('plan_compromissos','${r.id}',true)">Cancelar este compromisso</button></div>` : ""}
+    </form>`;
+}
+function plan_salvarCompromisso() {
+  const r = plan_rascunho, nome = r.nome.trim();
+  if (!nome) return plan_mostrarErro("Falta o nome.");
+  if (!r.dia) return plan_mostrarErro("Falta o dia.");
+  if (!r.periodo) return plan_mostrarErro("Escolha quanto do dia: por exemplo, Noite.");
+  const [inicio, fim] = plan_HORAS_PERIODO[r.periodo] || [r.inicio, r.fim];
+  if (!inicio || !fim) return plan_mostrarErro("Preencha a hora em que começa e a hora em que termina.");
+  if (inicio === fim) return plan_mostrarErro("O começo e o fim estão iguais.");
+  plan_acao(async () => {
+    await plan_gravar("plan_compromissos", r.id, { nome, dia: r.dia, periodo: r.periodo, inicio, fim, privado: String(r.privado) === "true" });
+    plan_ir("hoje");
+    plan_avisar(`Guardado: ${plan_DIAS[plan_diaDaSemana(r.dia)]}, ${plan_dataCurta(r.dia)}`);
+    plan_conferirConflitos(r.dia);
+  });
+}
+// Tarefas já combinadas em cima do compromisso: mostra e pergunta. Nunca tira nada sozinho.
+function plan_conferirConflitos(dia) {
+  const pedacos = plan_pedacosDeCompromisso(dia);
+  const batem = dia < plan_hojeTexto() ? [] : plan_agendaAberta(dia).filter(a => { const i = plan_paraMinutos(a.hora); return pedacos.some(c => i < c.fim && i + a.minutos > c.ini); });
+  plan_estado.conflitoDia = batem.length ? dia : "";
+  if (!batem.length) return;
+  plan_abrirFolha(`<h2>${batem.length === 1 ? "Uma tarefa já estava combinada" : `${batem.length} tarefas já estavam combinadas`} nesse horário</h2>
+    ${batem.map(a => `<div class="plan_cartao plan_linha"><span>${a.hora.slice(0, 5)} · ${plan_esc(plan_nome(plan_tarefa(a.tarefa_id)))}</span>
+      <button class="plan_botao plan_botao_pequeno" onclick="plan_folhaHora('${a.tarefa_id}','${a.id}')">Adiar</button></div>`).join("")}
+    <button class="plan_botao plan_botao_contorno plan_botao_largo" onclick="plan_estado.conflitoDia=''; plan_fecharFolha()">Deixar como está</button>`);
+}
+
+/* ----- A semana, de segunda a domingo ----- */
+function plan_itensDoDia(data) {
+  const itens = plan_dados.horarios.filter(h => !h.arquivado_em && h.tipo !== "sono" && h.dias_semana.includes(plan_diaDaSemana(data)) && !plan_emPausa(h, data))
+    .map(h => ({ ordem: h.inicio, hora: `${h.inicio.slice(0, 5)}–${h.fim.slice(0, 5)}`, texto: `${h.tipo === "aula" ? "🎓 " : ""}${h.nome}` }));
+  plan_compromissosDoDia(data).forEach(c => itens.push({ ordem: c.inicio, hora: plan_textoHorasCompromisso(c), texto: `📌 ${plan_nomeCompromisso(c)}`, abrir: `plan_abrirCompromisso('${c.id}')`, classe: "plan_dia_compromisso" }));
+  plan_dados.agenda.filter(a => a.dia === data && plan_tarefa(a.tarefa_id)).forEach(a => {
+    const registro = plan_registroDa(a.id), feita = registro && registro.resultado !== "nao_fiz";
+    if (a.situacao === "aceita" || (a.situacao === "encerrada" && feita)) itens.push({ ordem: a.hora, hora: a.hora.slice(0, 5), texto: `${feita ? "✓" : "○"} ${plan_nome(plan_tarefa(a.tarefa_id))}` });
+  });
+  return itens.sort((a, b) => a.ordem.localeCompare(b.ordem));
+}
+function plan_htmlDia(data) {
+  const itens = plan_itensDoDia(data), hoje = data === plan_hojeTexto();
+  return `<section class="${hoje ? "plan_dia_hoje" : ""}"><div class="plan_dia_titulo"><h2>${plan_DIAS[plan_diaDaSemana(data)]}, ${plan_dataCurta(data)}${hoje ? " · hoje" : ""}</h2>
+      ${data >= plan_hojeTexto() ? `<button class="plan_dia_mais" aria-label="Novo compromisso em ${plan_dataCurta(data)}" onclick="plan_abrirCompromisso(null,'${data}')">+</button>` : ""}</div>
+    <div class="plan_dia_itens">${itens.map(i => i.abrir
+      ? `<button class="plan_dia_item ${i.classe}" onclick="${i.abrir}"><span>${plan_esc(i.hora)}</span><span>${plan_esc(i.texto)}</span></button>`
+      : `<div class="plan_dia_item"><span>${plan_esc(i.hora)}</span><span>${plan_esc(i.texto)}</span></div>`).join("") || `<div class="plan_dia_item"><span>Livre</span><span></span></div>`}</div></section>`;
+}
+function plan_htmlAgendaSemana() {
+  const q = plan_estado.semanaVista, segunda = plan_dataEm(-((new Date().getDay() + 6) % 7) + q * 7);
+  const dias = [0, 1, 2, 3, 4, 5, 6].map(n => plan_somarDias(segunda, n)), passados = dias.filter(d => d < plan_hojeTexto());
+  const recolher = q === 0 && passados.length > 0;
+  return `
+    <button class="plan_botao plan_botao_largo" style="margin-top:12px" onclick="plan_abrirCompromisso()">Novo compromisso</button>
+    ${plan_dados.compromissosFalhou ? `<p class="plan_suave">Não consegui ler os compromissos agora. O resto funciona normalmente.</p>` : ""}
+    <div class="plan_setas"><button class="plan_botao plan_botao_contorno" aria-label="Semana anterior" ${q <= -1 ? "disabled" : ""} onclick="plan_estado.semanaVista--; plan_desenhar()">‹</button>
+      <strong>${plan_dataCurta(dias[0])} a ${plan_dataCurta(dias[6])}</strong>
+      <button class="plan_botao plan_botao_contorno" aria-label="Próxima semana" ${q >= 8 ? "disabled" : ""} onclick="plan_estado.semanaVista++; plan_desenhar()">›</button></div>
+    ${recolher ? `<details class="plan_arquivadas"><summary>Dias que já passaram (${passados.length})</summary>${passados.map(plan_htmlDia).join("")}</details>` : ""}
+    ${(recolher ? dias.filter(d => !passados.includes(d)) : dias).map(plan_htmlDia).join("")}
+    <p class="plan_suave">○ combinada · ✓ feita · 🎓 aula · 📌 compromisso. O sono não aparece aqui.</p>
+    ${plan_listaArquivados("plan_compromissos", plan_dados.compromissos.filter(c => c.arquivado_em && c.dia >= plan_hojeTexto()).map(c => ({ ...c, nome: plan_nomeCompromisso(c) })))}`;
+}
+
+/* ----- Aulas ligadas a um estudo ----- */
+function plan_opcoesDeEstudo() { return { ingles: "Inglês", obi: "Obi", ...Object.fromEntries(plan_dados.cursos.map(c => [c.estudo, c.nome])) }; }
+function plan_adivinharEstudo(h) { // pelo nome da aula; você confirma ao guardar
+  if (h.tipo !== "aula") return "";
+  const palavras = plan_palavras(h.nome), achou = Object.entries(plan_opcoesDeEstudo()).find(([, n]) => palavras.includes(plan_palavras(n)[0]));
+  return achou ? achou[0] : "";
+}
+
+/* =========================================================
    6d. "E AGORA?"
    Você diz o tempo e a energia; o app dá no máximo 3 opções,
    de categorias diferentes, nesta ordem:
@@ -1557,7 +1743,8 @@ function plan_recusas(tarefaId) {
     .reduce((soma, x) => soma + (x.escolhida ? -2 : 1), 0);
 }
 function plan_opcoesAgora() {
-  const { tempo, energia } = plan_estado, hoje = plan_hojeTexto(), hora = new Date().getHours();
+  const falta = plan_ateOCompromisso(), { energia } = plan_estado, tempo = Math.min(plan_estado.tempo, falta); // não passa por cima do próximo compromisso
+  const hoje = plan_hojeTexto(), hora = new Date().getHours(), agoraMin = hora * 60 + new Date().getMinutes();
   const alvo = plan_NIVEL[energia], semCasa = hora >= plan_CASA_ATE || hora < 5;
   const distancia = o => Math.abs(o.nivel - alvo);
   const nova = o => !plan_estado.agoraRecusadas.includes(o.chave);
@@ -1573,7 +1760,10 @@ function plan_opcoesAgora() {
   const lista = [...new Set([...marcadas.map(a => plan_tarefa(a.tarefa_id)), ...plan_candidatas(hoje)])];
   const tarefas = lista.map(t => {
     const vence = plan_vence(t, hoje), partes = plan_partes(t).length, umaParte = partes ? Math.max(5, Math.round(t.minutos_estimados / partes / 5) * 5) : 0;
-    let minutos = plan_minutosQueFaltam(t), titulo = plan_nome(t);
+    const fimAula = plan_fimDaAula(t, hoje), marcada = marcadas.find(a => a.tarefa_id === t.id);
+    if (fimAula !== null && !marcada && agoraMin < fimAula) return null; // hoje tem aula: o estudo vem depois dela
+    const limpar = fimAula !== null && agoraMin >= fimAula && (!marcada || plan_paraMinutos(marcada.hora) >= fimAula);
+    let minutos = limpar ? plan_MINUTOS_LIMPO : plan_minutosQueFaltam(t), titulo = plan_nome(t);
     if (minutos > tempo) {
       if (partes && umaParte <= tempo) { minutos = umaParte; titulo = `${plan_nome(t)}: só uma parte`; }
       else if (["estudo", "lazer"].includes(t.categoria)) { minutos = tempo; titulo = `${plan_nome(t)}: só um pouco`; }
@@ -1581,7 +1771,7 @@ function plan_opcoesAgora() {
     }
     const recusas = plan_recusas(t.id);
     const grupo = recusas >= 3 && !vence ? 5 : vence || t.categoria === "estudo" ? 2 : ["lazer", "descanso"].includes(t.categoria) ? 4 : 3;
-    return { chave: t.id, tarefa: t, agenda: marcadas.find(a => a.tarefa_id === t.id), categoria: t.categoria, nivel: plan_NIVEL[t.energia] || 2, titulo, passo: plan_proximoPasso(t), minutos, grupo, vence };
+    return { chave: t.id, tarefa: t, agenda: marcadas.find(a => a.tarefa_id === t.id), categoria: t.categoria, nivel: plan_NIVEL[t.energia] || 2, titulo, passo: limpar ? "Passar a limpo a aula de hoje" : plan_proximoPasso(t), minutos, grupo, vence };
   }).concat(plan_opcoesLeitura(tempo)).filter(o => o && nova(o) && !(semCasa && o.categoria === "casa") && !(energia === "cansada" && o.nivel === 3))
     .sort((a, b) => a.grupo - b.grupo || b.vence - a.vence || (a.ordem || 0) - (b.ordem || 0) || distancia(a) - distancia(b) || (a.tarefa ? a.tarefa.prioridade : 2) - (b.tarefa ? b.tarefa.prioridade : 2));
 
@@ -1602,9 +1792,15 @@ function plan_telaAgora() {
     `<button class="plan_chip ${String(e[campo]) === v ? "plan_escolhido" : ""}" aria-pressed="${String(e[campo]) === v}" onclick="plan_responderAgora('${campo}','${v}')">${n}</button>`).join("");
   if (e.descansando) return `<div class="plan_vazio" style="padding-top:60px"><p><strong>Bom descanso!</strong></p><p>Descansar também estava na lista. Pode fechar o app.</p>
     <button class="plan_botao plan_botao_contorno" onclick="plan_estado.descansando=false; plan_desenhar()">Voltar</button></div>`;
+  const ocupada = !e.livreAgora && plan_compromissoDeAgora();
+  if (ocupada) return `<div class="plan_vazio" style="padding-top:60px"><p><strong>📌 ${plan_esc(ocupada.nome)}${ocupada.fim < 1440 ? `, até ${plan_paraHora(ocupada.fim)}` : ""}</strong></p>
+    <p>Você tem um compromisso agora. Nada do Planejador neste horário.</p>
+    <button class="plan_botao plan_botao_contorno" onclick="plan_estado.livreAgora=true; plan_desenhar()">Já estou livre</button></div>`;
   plan_opcoes = e.tempo && e.energia ? plan_opcoesAgora() : [];
+  const ate = plan_ateOCompromisso();
   return `
     <h2 class="plan_titulo_secao">Quanto tempo você tem?</h2><div class="plan_chips">${chips("tempo", plan_TEMPOS)}</div>
+    ${ate < e.tempo ? `<p class="plan_suave">Você tem compromisso daqui a ${plan_textoMinutos(ate)}: só mostro o que cabe antes.</p>` : ""}
     <h2 class="plan_titulo_secao">Como está a energia?</h2><div class="plan_chips">${chips("energia", plan_DISPOSICAO)}</div>
     ${!e.tempo || !e.energia ? "" : `<h2 class="plan_titulo_secao">Escolha uma</h2>
       ${plan_opcoes.map((o, i) => `<div class="plan_cartao plan_opcao ${o.categoria === "costura" ? "plan_costura" : ""}">
@@ -1719,8 +1915,8 @@ function plan_abrirTarefa(id = null) {
 function plan_abrirHorario(id = null) {
   const h = plan_dados.horarios.find(x => x.id === id);
   plan_rascunho = h
-    ? { ...h, dias_semana: [...h.dias_semana], inicio: h.inicio.slice(0, 5), fim: h.fim.slice(0, 5) }
-    : { id: null, nome: "", tipo: "trabalho", dias_semana: [1, 2, 3, 4, 5], inicio: "", fim: "" };
+    ? { ...h, dias_semana: [...h.dias_semana], inicio: h.inicio.slice(0, 5), fim: h.fim.slice(0, 5), estudo: h.estudo || plan_adivinharEstudo(h) }
+    : { id: null, nome: "", tipo: "trabalho", dias_semana: [1, 2, 3, 4, 5], inicio: "", fim: "", estudo: "" };
   plan_ir("horario");
 }
 function plan_abrirPausa() {
@@ -2385,6 +2581,7 @@ function plan_salvarCardapio() {
     }
     plan_ir("marmitas");
     plan_avisar(`Combinado! ${p.pedidos.length} ${p.pedidos.length === 1 ? "ingrediente" : "ingredientes"} em Compras`);
+    plan_conferirConflitos(dia);
   });
 }
 function plan_cancelarPreparo(tarefaId) {
@@ -3170,6 +3367,7 @@ function plan_telaSemana() {
       <button class="plan_cartao" onclick="plan_abrirHorario('${h.id}')">
         <strong>${plan_esc(h.nome)}</strong>
         <span class="plan_detalhes">${h.inicio.slice(0, 5)} às ${h.fim.slice(0, 5)} · ${plan_textoDias(h.dias_semana)}</span>
+        ${h.tipo === "aula" ? `<span class="plan_motivo">${h.estudo ? `Passar a limpo no mesmo dia: ${plan_esc(plan_opcoesDeEstudo()[h.estudo] || h.estudo)}` : "Toque para dizer de qual estudo é"}</span>` : ""}
         ${plan_temPausa(h) ? `<span class="plan_passo">🏖️ ${plan_textoPausa(h)}</span>` : ""}
       </button>
       ${plan_temPausa(h) ? `<button class="plan_botao plan_botao_contorno plan_botao_pequeno plan_encerrar" onclick="plan_encerrarPausa('${h.id}')">Encerrar férias: ${plan_esc(h.nome)}</button>` : ""}`).join("")
@@ -3202,6 +3400,7 @@ function plan_telaHorario() {
     <button class="plan_voltar" onclick="plan_ir('semana')">‹ Voltar</button>
     <form class="plan_cartao" onsubmit="event.preventDefault(); plan_salvarHorario()">
       ${plan_campoChips("tipo", "O que é?", plan_TIPOS_HORARIO)}
+      ${plan_rascunho.tipo === "aula" ? plan_campoChips("estudo", "Esta aula é de qual estudo?", { ...plan_opcoesDeEstudo(), "": "Nenhum" }) : ""}
       ${plan_campoTexto("nome", "Nome (pode deixar vazio)", plan_TIPOS_HORARIO[plan_rascunho.tipo])}
       ${plan_campoDias()}
       <div class="plan_duas">

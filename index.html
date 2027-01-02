@@ -353,7 +353,7 @@ const plan_DIAS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"]; // 0 = dom
    Cada mudança é gravada primeiro no armário; só depois que
    ele confirma, a mesa é atualizada.
    ========================================================= */
-const plan_dados = { tarefas: [], horarios: [], agenda: [], registros: [], costura: [], costuraFalhou: false, estudo: [], estudoFalhou: false, compras: [], comprasFalhou: false, mercado: [], mercadoFalhou: false, receitas: [], cardapio: [], cozinhas: [], marmitasFalhou: false, leituras: [], leiturasFalhou: false, dias: [], diasFalhou: false, historico: null, sugestoes: [] };
+const plan_dados = { tarefas: [], horarios: [], agenda: [], registros: [], costura: [], costuraFalhou: false, estudo: [], estudoFalhou: false, cursos: [], cursosFalhou: false, compras: [], comprasFalhou: false, mercado: [], mercadoFalhou: false, receitas: [], cardapio: [], cozinhas: [], marmitasFalhou: false, leituras: [], leiturasFalhou: false, dias: [], diasFalhou: false, historico: null, sugestoes: [] };
 const plan_LISTA_DA_TABELA = { plan_tarefas: "tarefas", plan_horarios_fixos: "horarios", plan_agenda: "agenda", plan_registros: "registros", plan_compras: "compras", plan_receitas: "receitas", plan_cardapio: "cardapio", plan_leituras: "leituras", plan_dias: "dias", plan_mercado: "mercado" };
 
 async function plan_executar(consulta) {
@@ -362,7 +362,7 @@ async function plan_executar(consulta) {
   return data;
 }
 async function plan_carregarTudo() {
-  const costura = Promise.all([plan_lerCostura(), plan_lerEstudo(), plan_lerSugestoes(), plan_lerCompras(), plan_lerMarmitas(), plan_lerLeituras(), plan_lerDias(), plan_lerMercado()]);
+  const costura = Promise.all([plan_lerCostura(), plan_lerEstudo(), plan_lerCursos(), plan_lerSugestoes(), plan_lerCompras(), plan_lerMarmitas(), plan_lerLeituras(), plan_lerDias(), plan_lerMercado()]);
   const [tarefas, horarios, agenda, registros] = await Promise.all([
     plan_executar(plan_banco.from("plan_tarefas").select("*").order("criado_em")),
     plan_executar(plan_banco.from("plan_horarios_fixos").select("*").order("inicio")),
@@ -372,6 +372,7 @@ async function plan_carregarTudo() {
   ]);
   Object.assign(plan_dados, { tarefas, horarios, agenda, registros });
   await costura;
+  await plan_acertarNomesDosCursos();
 }
 // O histórico do "E agora?" só melhora as sugestões: se falhar, segue sem ele
 async function plan_lerSugestoes() {
@@ -432,6 +433,26 @@ async function plan_lerCompras() {
   } catch (erro) {
     console.error("[plan] compras:", erro);
     plan_dados.comprasFalhou = true;
+  }
+}
+// Cursos criados no Estudo (CNH e outros): SÓ LEITURA, pela janela est_cursos_resumo.
+// A proteção é separada: se ela falhar, Inglês e Obi continuam.
+async function plan_lerCursos() {
+  try {
+    plan_dados.cursos = await plan_executar(plan_banco.from("est_cursos_resumo").select("*").order("nome"));
+    plan_dados.cursosFalhou = false;
+  } catch (erro) {
+    console.error("[plan] cursos:", erro);
+    plan_dados.cursosFalhou = true;
+  }
+}
+// Se você mudar o nome do curso no Estudo, a tarefa acompanha (o painel reconhece pelo nome)
+async function plan_acertarNomesDosCursos() {
+  if (plan_dados.cursosFalhou) return;
+  for (const t of plan_dados.tarefas.filter(plan_ehCurso)) {
+    const nome = plan_resumoEstudo(t) && plan_infoEstudo(t.origem).nome;
+    if (!nome || nome === t.nome) continue;
+    try { await plan_gravar("plan_tarefas", t.id, { nome }); } catch (erro) { console.error("[plan] nome do curso:", erro); }
   }
 }
 // Inglês e Obi: SÓ LEITURA, pela janela est_resumo. Se falhar, o app avisa e segue.
@@ -720,7 +741,7 @@ async function plan_entrar() {
 async function plan_sair() {
   // "local" = sai só neste aparelho (os outros continuam conectados)
   try { await plan_banco.auth.signOut({ scope: "local" }); } catch (e) { /* segue para a tela de entrar */ }
-  Object.assign(plan_dados, { tarefas: [], horarios: [], agenda: [], registros: [], costura: [], costuraFalhou: false, estudo: [], estudoFalhou: false, compras: [], comprasFalhou: false, mercado: [], mercadoFalhou: false, receitas: [], cardapio: [], cozinhas: [], marmitasFalhou: false, leituras: [], leiturasFalhou: false, dias: [], diasFalhou: false, historico: null, sugestoes: [] });
+  Object.assign(plan_dados, { tarefas: [], horarios: [], agenda: [], registros: [], costura: [], costuraFalhou: false, estudo: [], estudoFalhou: false, cursos: [], cursosFalhou: false, compras: [], comprasFalhou: false, mercado: [], mercadoFalhou: false, receitas: [], cardapio: [], cozinhas: [], marmitasFalhou: false, leituras: [], leiturasFalhou: false, dias: [], diasFalhou: false, historico: null, sugestoes: [] });
   plan_fecharFolha();
   plan_ir("login");
 }
@@ -788,17 +809,30 @@ async function plan_garantirCostura() {
   const { id, ...campos } = plan_tarefaCostura();
   return id === "costura" ? plan_gravar("plan_tarefas", null, campos) : plan_tarefa(id);
 }
-/* Estudo: duas tarefas especiais (origem = "estudo_ingles" e "estudo_obi").
-   O Planejador guarda só QUANDO estudar. O QUE estudar vem da est_resumo e
-   nunca é copiado para as tabelas plan_. */
+/* Estudo: uma tarefa especial por estudo (origem = "estudo_" + código, como
+   "estudo_ingles", "estudo_obi" e "estudo_cnh").
+   O Planejador guarda só QUANDO estudar. O QUE estudar vem da est_resumo
+   (Inglês e Obi) ou da est_cursos_resumo (cursos) e nunca é copiado para as
+   tabelas plan_. O nome da tarefa de um curso é "Estudar " + nome do curso. */
 const plan_ENDERECO_ESTUDO = "../estudo/";
 const plan_RODADA = 10; // cartões por rodada no Estudo
 const plan_ESTUDOS = {
   estudo_ingles: { nome: "Estudar inglês", palavra: "ingles" },
   estudo_obi: { nome: "Estudar Obi", palavra: "obi" }
 };
-function plan_ehEstudo(t) { return !!plan_ESTUDOS[t.origem]; }
-function plan_resumoEstudo(t) { return plan_dados.estudo.find(e => `estudo_${e.estudo}` === t.origem); }
+function plan_ehEstudo(t) { return !!t.origem && t.origem.startsWith("estudo_"); }
+function plan_ehCurso(t) { return plan_ehEstudo(t) && !plan_ESTUDOS[t.origem]; }
+function plan_resumoEstudo(t) { return (plan_ehCurso(t) ? plan_dados.cursos : plan_dados.estudo).find(e => `estudo_${e.estudo}` === t.origem); }
+// Nome da tarefa e palavra para achar a tarefa comum parecida
+function plan_infoEstudo(origem) {
+  if (plan_ESTUDOS[origem]) return plan_ESTUDOS[origem];
+  const e = plan_resumoEstudo({ origem }), existe = plan_tarefaDoEstudo(origem);
+  if (e) return { nome: `Estudar ${e.nome.trim()}`, palavra: plan_palavras(e.nome)[0] || "" };
+  return { nome: existe ? existe.nome : "Estudar", palavra: "" };
+}
+// Curso que saiu da janela foi arquivado no Estudo: para de ser proposto, mas nada é apagado.
+// Se a leitura falhou, não dá para saber: nesse caso não conta como arquivado.
+function plan_cursoArquivado(t) { return plan_ehCurso(t) && !plan_dados.cursosFalhou && !plan_resumoEstudo(t); }
 // Sem resposta do Estudo, o Obi é tratado como privado, por garantia
 function plan_privado(t) { const e = plan_resumoEstudo(t); return e ? !!e.privado : t.origem === "estudo_obi"; }
 function plan_nome(t) {
@@ -806,7 +840,7 @@ function plan_nome(t) {
   if (leitura) return leitura.titulo;
   if (!plan_ehEstudo(t) || !plan_privado(t)) return t.nome;
   const e = plan_resumoEstudo(t);
-  return e ? e.nome : "Obi";
+  return e ? e.nome : t.origem === "estudo_obi" ? "Obi" : t.nome;
 }
 function plan_textoCartoes(n) { return n === 1 ? "1 cartão" : `${n} cartões`; }
 // Este texto aparece na tela sem toque: nunca pode trazer o conteúdo de um estudo privado
@@ -941,7 +975,7 @@ function plan_candidatas(data) {
   if (diaSemana === 1) segunda = data; // amanhã já é outra semana
   const feitas = plan_dados.registros.filter(x => !x.anulado_em && x.resultado !== "nao_fiz");
   return plan_dados.tarefas.filter(t => {
-    if (plan_leituraDa(t) || (t.origem && !plan_ehEstudo(t)) || t.arquivada_em || t.concluida_em || plan_estado.recusadas.includes(t.id)) return false;
+    if (plan_leituraDa(t) || plan_cursoArquivado(t) || (t.origem && !plan_ehEstudo(t)) || t.arquivada_em || t.concluida_em || plan_estado.recusadas.includes(t.id)) return false;
     if (plan_dados.agenda.some(a => a.tarefa_id === t.id && a.dia === data && a.situacao !== "cancelada")) return false;
     if (feitas.some(x => x.tarefa_id === t.id && plan_diaDoEsforco(x.registrado_em) === data)) return false;
     // Pendente volta no dia seguinte, seja qual for o dia da repetição
@@ -1162,6 +1196,7 @@ function plan_telaHoje() {
     ${dias === 0 ? plan_avisoAdiantar() : ""}
     ${dias === 0 ? plan_avisoCompras() : ""}
     ${dias === 0 && plan_dados.estudoFalhou ? `<p class="plan_suave">Não consegui ler o Estudo agora. O resto funciona normalmente.</p>` : ""}
+    ${dias === 0 && plan_dados.cursosFalhou ? `<p class="plan_suave">Não consegui ler os cursos do Estudo agora. O resto funciona normalmente.</p>` : ""}
     ${plan_convitePraLigar()}
     ${foco ? plan_cartaoAgora(foco) : ""}
     ${depois.length ? `<h2 class="plan_titulo_secao">Também combinado</h2>${depois.map(plan_linhaAgenda).join("")}` : ""}
@@ -1534,7 +1569,7 @@ function plan_opcoesAgora() {
   })).filter(nova).sort((a, b) => (energia === "cansada" ? Math.max(a.nivel, 2) - Math.max(b.nivel, 2) : 0));
 
   // 2) Tarefas que podem ser feitas agora
-  const marcadas = plan_dados.agenda.filter(a => a.situacao === "aceita" && a.dia <= hoje && plan_tarefa(a.tarefa_id) && !plan_leituraDa(plan_tarefa(a.tarefa_id)) && (!plan_tarefa(a.tarefa_id).origem || plan_ehEstudo(plan_tarefa(a.tarefa_id))));
+  const marcadas = plan_dados.agenda.filter(a => a.situacao === "aceita" && a.dia <= hoje && plan_tarefa(a.tarefa_id) && !plan_leituraDa(plan_tarefa(a.tarefa_id)) && (!plan_tarefa(a.tarefa_id).origem || plan_ehEstudo(plan_tarefa(a.tarefa_id))) && !plan_cursoArquivado(plan_tarefa(a.tarefa_id)));
   const lista = [...new Set([...marcadas.map(a => plan_tarefa(a.tarefa_id)), ...plan_candidatas(hoje)])];
   const tarefas = lista.map(t => {
     const vence = plan_vence(t, hoje), partes = plan_partes(t).length, umaParte = partes ? Math.max(5, Math.round(t.minutos_estimados / partes / 5) * 5) : 0;
@@ -1900,26 +1935,32 @@ function plan_telaTarefa() {
    ========================================================= */
 function plan_tarefaDoEstudo(origem) { return plan_dados.tarefas.find(t => t.origem === origem); }
 function plan_estudosPorLigar() {
-  return Object.keys(plan_ESTUDOS).filter(o => plan_resumoEstudo({ origem: o }) && !plan_tarefaDoEstudo(o));
+  return [...Object.keys(plan_ESTUDOS), ...plan_dados.cursos.map(e => `estudo_${e.estudo}`)].filter(o => plan_resumoEstudo({ origem: o }) && !plan_tarefaDoEstudo(o));
 }
 function plan_convitePraLigar() {
-  if (!plan_estudosPorLigar().length) return "";
-  return `<div class="plan_cartao" style="margin-top:12px"><strong>O Estudo está pronto para ser ligado</strong>
+  const primeiro = plan_estudosPorLigar()[0];
+  if (!primeiro) return "";
+  const titulo = plan_ehCurso({ origem: primeiro }) ? `Curso novo no Estudo: ${plan_esc(plan_resumoEstudo({ origem: primeiro }).nome)}` : "O Estudo está pronto para ser ligado";
+  return `<div class="plan_cartao" style="margin-top:12px"><strong>${titulo}</strong>
     <span class="plan_detalhes">Você confere tudo antes. Nada muda até tocar em Guardar.</span>
-    <button class="plan_botao plan_botao_pequeno" style="margin-top:10px" onclick="plan_abrirEstudo('${plan_estudosPorLigar()[0]}')">Ligar o Estudo</button></div>`;
+    <button class="plan_botao plan_botao_pequeno" style="margin-top:10px" onclick="plan_abrirEstudo('${plan_esc(primeiro)}')">${plan_ehCurso({ origem: primeiro }) ? "Escolher quando estudar" : "Ligar o Estudo"}</button></div>`;
 }
 function plan_listaEstudos() {
   const lista = plan_dados.tarefas.filter(plan_ehEstudo);
   if (!lista.length) return "";
   return `<h2 class="plan_titulo_secao">Do Estudo</h2>${lista.map(t => `
     <button class="plan_cartao" onclick="plan_abrirEstudo('${t.origem}')"><strong>${plan_esc(plan_nome(t))}</strong>
-      <span class="plan_detalhes">${plan_textoMinutos(t.minutos_estimados)} · ${plan_textoRepeticao(t)} · ${plan_PERIODOS[t.periodo_preferido].toLowerCase()}</span></button>`).join("")}`;
+      <span class="plan_detalhes">${plan_textoMinutos(t.minutos_estimados)} · ${plan_textoRepeticao(t)} · ${plan_PERIODOS[t.periodo_preferido].toLowerCase()}</span>
+      ${plan_cursoArquivado(t) ? `<span class="plan_detalhes">Arquivado no Estudo: não proponho mais</span>` : ""}</button>`).join("")}`;
 }
 // Tarefas comuns que podem virar a tarefa do Estudo
 function plan_comuns() { return plan_dados.tarefas.filter(t => !t.origem && !plan_leituraDa(t) && !t.arquivada_em && !t.concluida_em); }
 // Copia só as SUAS ESCOLHAS de horário. Nome, primeiro passo e onde parei não são copiados.
 function plan_escolhasDe(t, origem) {
   const e = plan_resumoEstudo({ origem });
+  // Curso novo: nada vem marcado, para você escolher. Os minutos só vêm se você já informou no Estudo
+  if (!t && plan_ehCurso({ origem })) return { repeticao: "vezes_por_semana", dias_semana: [], vezes_por_semana: 0, periodo_preferido: "", prioridade: 2,
+    minutos_estimados: (e && Number(e.minutos_estimados)) || 0, energia: "normal", no_celular: false };
   if (!t) return { repeticao: "vezes_por_semana", dias_semana: [], vezes_por_semana: 3, periodo_preferido: "qualquer", prioridade: 2,
     minutos_estimados: (e && Number(e.minutos_estimados)) || 25, energia: "normal", no_celular: false };
   return { repeticao: t.repeticao === "uma_vez" ? "vezes_por_semana" : t.repeticao, dias_semana: [...(t.dias_semana || [])],
@@ -1929,7 +1970,7 @@ function plan_escolhasDe(t, origem) {
 function plan_abrirEstudo(origem) {
   const existe = plan_tarefaDoEstudo(origem);
   // Sugere as tarefas comuns pelo nome; quem decide é você
-  const comuns = existe ? [] : plan_comuns().filter(t => plan_palavras(t.nome).includes(plan_ESTUDOS[origem].palavra)).map(t => t.id);
+  const comuns = existe ? [] : plan_comuns().filter(t => plan_palavras(t.nome).includes(plan_infoEstudo(origem).palavra)).map(t => t.id);
   plan_rascunho = { id: existe ? existe.id : null, origem, nova: !existe, comuns, ...plan_escolhasDe(existe || plan_tarefa(comuns[0]), origem) };
   plan_ir("estudo");
 }
@@ -1941,8 +1982,8 @@ function plan_alternarComum(id) {
 }
 function plan_combinadasDe(ids) { return plan_dados.agenda.filter(a => a.situacao === "aceita" && ids.includes(a.tarefa_id)); }
 function plan_telaEstudo() {
-  const r = plan_rascunho, nome = plan_nome({ origem: r.origem, nome: plan_ESTUDOS[r.origem].nome });
-  const minutos = plan_MINUTOS[r.minutos_estimados] ? plan_MINUTOS : { ...plan_MINUTOS, [r.minutos_estimados]: plan_textoMinutos(r.minutos_estimados) };
+  const r = plan_rascunho, nome = plan_nome({ origem: r.origem, nome: plan_infoEstudo(r.origem).nome });
+  const minutos = !Number(r.minutos_estimados) || plan_MINUTOS[r.minutos_estimados] ? plan_MINUTOS : { ...plan_MINUTOS, [r.minutos_estimados]: plan_textoMinutos(r.minutos_estimados) };
   const { uma_vez, ...repeticoes } = plan_REPETICOES;
   const escolhidas = r.comuns.map(plan_tarefa), horarios = plan_combinadasDe(r.comuns).length;
   const eraUmaVez = escolhidas[0] && escolhidas[0].repeticao === "uma_vez";
@@ -1964,7 +2005,7 @@ function plan_telaEstudo() {
       ${plan_campoChips("energia", "Quanta energia pede?", plan_ENERGIAS)}
       ${plan_campoChips("no_celular", "Dá para fazer no celular, no trabalho?", { true: "Sim", false: "Não" })}
       ${r.nova ? `<div class="plan_resumo_gravar"><strong>Ao tocar em Guardar:</strong><ul>
-        <li>Cria a tarefa especial "${plan_esc(plan_ESTUDOS[r.origem].nome)}"</li>
+        <li>Cria a tarefa especial "${plan_esc(plan_infoEstudo(r.origem).nome)}"</li>
         ${escolhidas.length ? escolhidas.map(t => `<li>Arquiva "${plan_esc(t.nome)}" (não apaga)</li>`).join("") : "<li>Não arquiva nenhuma tarefa</li>"}
         ${horarios ? `<li>Passa para ela ${horarios === 1 ? "1 horário já combinado" : `${horarios} horários já combinados`}</li>` : ""}</ul></div>` : ""}
       <p class="plan_erro" id="plan_form_erro" role="alert"></p>
@@ -1975,6 +2016,9 @@ function plan_telaEstudo() {
 function plan_salvarEstudo() {
   const r = plan_rascunho;
   if (r.repeticao === "dias_fixos" && !r.dias_semana.length) return plan_mostrarErro("Escolha pelo menos um dia da semana.");
+  if (r.repeticao === "vezes_por_semana" && !Number(r.vezes_por_semana)) return plan_mostrarErro("Escolha quantas vezes por semana.");
+  if (!r.periodo_preferido) return plan_mostrarErro("Escolha quando rende mais. Se tanto faz, toque em Qualquer hora.");
+  if (!Number(r.minutos_estimados)) return plan_mostrarErro("Escolha quanto tempo reservar.");
   const campos = {
     repeticao: r.repeticao, dias_semana: r.repeticao === "dias_fixos" ? r.dias_semana : null,
     vezes_por_semana: r.repeticao === "vezes_por_semana" ? Number(r.vezes_por_semana) : null,
@@ -1985,7 +2029,7 @@ function plan_salvarEstudo() {
     // 1) a tarefa especial, só com textos fixos: nada do conteúdo do Estudo
     const existe = plan_tarefaDoEstudo(r.origem);
     const especial = await plan_gravar("plan_tarefas", existe && existe.id, existe ? campos
-      : { ...campos, origem: r.origem, nome: plan_ESTUDOS[r.origem].nome, primeiro_passo: "Abrir o Estudo", categoria: "estudo" });
+      : { ...campos, origem: r.origem, nome: plan_infoEstudo(r.origem).nome, primeiro_passo: "Abrir o Estudo", categoria: "estudo" });
     if (r.nova) {
       // 2) os horários já combinados passam para ela (um por dia)
       for (const a of plan_combinadasDe(r.comuns)) {
